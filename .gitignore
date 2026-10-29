@@ -426,3 +426,26 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# ===== .NET / Visual Studio =====
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# ===== Node / React / Vite =====
+node_modules/
+dist/
+build/
+.npm
+*.log
+
+# ===== Docker & Entorno =====
+.env
+.env.local
+docker-compose.override.yml
+
+# ===== Archivos de sistema =====
+.DS_Store
+Thumbs.db
