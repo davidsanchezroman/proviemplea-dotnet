@@ -1,0 +1,45 @@
+services:
+  # 1. Base de Datos SQL Server 2022
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: proviemplea-db
+    restart: always
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=ProviEmplea2026!StrongPass
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql/data
+    networks:
+      - proviemplea-net
+
+  # 2. Backend .NET 8 (Contenedor base listo para desarrollo)
+  backend:
+    image: mcr.microsoft.com/dotnet/aspnet:8.0
+    container_name: proviemplea-backend
+    restart: always
+    ports:
+      - "5000:8080"
+    command: tail -f /dev/null
+    networks:
+      - proviemplea-net
+
+  # 3. Frontend React / Vite (Contenedor Nginx base listo para desarrollo)
+  frontend:
+    image: nginx:alpine
+    container_name: proviemplea-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    networks:
+      - proviemplea-net
+
+networks:
+  proviemplea-net:
+    driver: bridge
+
+volumes:
+  sqlserver_data:
+    driver: local
