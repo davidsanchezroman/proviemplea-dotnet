@@ -1,0 +1,45 @@
+using Microsoft.EntityFrameworkCore;
+using ProviEmplea.Data;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// 1. Configurar CORS para permitir comunicación con el Frontend React (Vite)
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReactApp",
+        policy => policy
+            .WithOrigins("http://localhost:5173", "http://localhost:3000") // Puertos comunes de React/Vite
+            .AllowAnyMethod()
+            .AllowAnyHeader());
+});
+
+// 2. Inyección de dependencias del DbContext
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// 3. Registrar Controladores y Swagger
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+var app = builder.Build();
+
+// 4. Habilitar Middleware en Desarrollo (Swagger)
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "ProviEmplea API v1");
+    });
+}
+
+// 5. Aplicar Política de CORS
+app.UseCors("AllowReactApp");
+
+// app.UseHttpsRedirection(); //comentada porque no se está usando HTTPS en desarrollo
+app.UseAuthorization();
+
+app.MapControllers();
+
+app.Run();

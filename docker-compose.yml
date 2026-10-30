@@ -10,8 +10,6 @@ services:
       - MSSQL_PID=Developer
     ports:
       - "1433:1433"
-    volumes:
-      - sqlserver_data:/var/opt/mssql/data
     networks:
       - proviemplea-net
 

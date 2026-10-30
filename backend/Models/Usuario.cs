@@ -1,0 +1,20 @@
+namespace ProviEmplea.Models;
+
+public class Usuario
+{
+    public int Id { get; set; }
+    public string Run { get; set; } = string.Empty;
+    public string NombreCompleto { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string? Telefono { get; set; }
+    public string? Direccion { get; set; }
+    public int ComunaId { get; set; }
+    public string TipoUsuario { get; set; } = "Vecino";
+    public DateTime FechaRegistro { get; set; } = DateTime.Now;
+    public bool Activo { get; set; } = true;
+
+    // Relaciones
+    public Comuna Comuna { get; set; } = null!;
+    public PerfilLaboral? PerfilLaboral { get; set; }
+    public Empresa? Empresa { get; set; }
+}
