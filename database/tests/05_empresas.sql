@@ -12,13 +12,21 @@ BEGIN TRAN;
 DECLARE @c INT, @cat INT, @uA INT, @uR INT, @uX INT, @e INT, @e2 INT;
 SET @c = (SELECT Id FROM Comunas WHERE Nombre = N'Providencia');
 SET @cat = (SELECT Id FROM CategoriasEmpleo WHERE Nombre = N'Otro');
-INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario) VALUES('EM-1','Admin','admin@andes.cl',@c,'Empresa'); SET @uA = SCOPE_IDENTITY();
-INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario) VALUES('EM-2','Reclutador','rrhh@andes.cl',@c,'Empresa'); SET @uR = SCOPE_IDENTITY();
-INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario) VALUES('EM-3','Otra','admin@sur.cl',@c,'Empresa'); SET @uX = SCOPE_IDENTITY();
+-- Correos con dominio .invalid (reservado): no chocan con datos reales o de demo.
+INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario) VALUES('EM-1','Admin','admin@prueba05.invalid',@c,'Empresa'); SET @uA = SCOPE_IDENTITY();
+INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario) VALUES('EM-2','Reclutador','rrhh@prueba05.invalid',@c,'Empresa'); SET @uR = SCOPE_IDENTITY();
+INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario) VALUES('EM-3','Otra','admin@otra05.invalid',@c,'Empresa'); SET @uX = SCOPE_IDENTITY();
 INSERT Empresas(UsuarioId,RutEmpresa,RazonSocial,SectorIndustrialId,TipoEmpresa,DominioCorreo)
-  VALUES(@uA,'EM-76','Andes SpA',@cat,'Mediana','andes.cl'); SET @e = SCOPE_IDENTITY();
-INSERT Empresas(UsuarioId,RutEmpresa,RazonSocial,SectorIndustrialId) VALUES(@uX,'EM-77','Sur Ltda',@cat); SET @e2 = SCOPE_IDENTITY();
+  VALUES(@uA,'EM-76','Prueba05 SpA',@cat,'Mediana','prueba05.invalid'); SET @e = SCOPE_IDENTITY();
+INSERT Empresas(UsuarioId,RutEmpresa,RazonSocial,SectorIndustrialId) VALUES(@uX,'EM-77','Otra05 Ltda',@cat); SET @e2 = SCOPE_IDENTITY();
 INSERT UsuariosEmpresa(UsuarioId,EmpresaId,Rol) VALUES(@uA,@e,'Administrador'),(@uR,@e,'Reclutador');
+-- Sin datos de prueba las violaciones darían falsos ACEPTADO/RECHAZADO: cortar aquí.
+IF @uA IS NULL OR @uR IS NULL OR @uX IS NULL OR @e IS NULL OR @e2 IS NULL
+   OR (SELECT COUNT(*) FROM UsuariosEmpresa WHERE EmpresaId = @e) <> 2
+BEGIN
+  PRINT 'ACEPTADO  no se pudieron crear los datos de prueba (¿datos previos en la BD?)';
+  ROLLBACK; RETURN;
+END
 PRINT 'OK  empresa con administrador y reclutador';
 
 DECLARE @t TABLE(n INT IDENTITY, prueba NVARCHAR(120), sqltxt NVARCHAR(MAX));
