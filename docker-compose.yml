@@ -1,7 +1,7 @@
 services:
-  # 1. Base de Datos SQL Server 2022
+  # 1. Base de Datos SQL Server 2019
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2019-latest
     container_name: proviemplea-db
     restart: always
     environment:
@@ -23,7 +23,7 @@ services:
 
   # 2. Migraciones del esquema: aplica los V*.sql pendientes y termina
   db-init:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2019-latest
     container_name: proviemplea-db-init
     depends_on:
       sqlserver:
