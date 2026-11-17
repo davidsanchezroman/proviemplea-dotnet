@@ -1,10 +1,10 @@
 # ProviEmplea
 
 Portal de empleo inverso y currículum ciego para la OMIL de Providencia.
-Backend .NET 8 (ASP.NET Core + EF Core) · SQL Server 2022 · frontend React/Vite (aún sin código) · Docker Compose.
+Backend .NET 8 (ASP.NET Core + EF Core) · SQL Server 2019 (requisito del municipio; no usar funciones exclusivas de 2022) · frontend React/Vite (aún sin código) · Docker Compose.
 
 ## Estructura
-- `backend/`: API (`ProviEmplea.Api.csproj`). `Controllers/`, `Models/` (entidades), `Data/ApplicationDbContext.cs`.
+- `backend/`: API (`ProviEmplea.Api.csproj`). `Controllers/` → `Services/` (lógica, interfaz `I*Service` registrada en `Program.cs`) → `Data/ApplicationDbContext.cs`; `DTOs/` (contratos de entrada/salida, nunca exponer PII), `Models/` (entidades).
 - `database/`: migraciones `V<n>__<nombre>.sql`, `migrate.sh` (las aplica), `tests/` (pruebas de integridad).
 - `docker-compose.yml`: `sqlserver` → `db-init` (migraciones) → `backend`; `frontend` es nginx vacío.
 
