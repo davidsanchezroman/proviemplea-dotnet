@@ -1,0 +1,46 @@
+using Microsoft.EntityFrameworkCore;
+using ProviEmplea.Data;
+using ProviEmplea.Models;
+
+namespace ProviEmplea.Api.Tests.Soporte;
+
+/// <summary>
+/// Contexto para pruebas con EF InMemory. La BD en memoria no ejecuta vistas SQL, así que
+/// vw_cv_ciego se reproduce aquí con las mismas reglas (solo vecinos activos, renta por rango).
+/// Lo que depende de SQL Server (búsqueda sin tildes, CI_AI) lo cubre database/tests/06_vitrina.sql.
+/// Si cambia la vista, actualizar también esta consulta.
+/// </summary>
+public class ContextoPruebas : ApplicationDbContext
+{
+    public ContextoPruebas(DbContextOptions<ContextoPruebas> options) : base(options) { }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<TalentoVitrina>().ToInMemoryQuery(() =>
+            from p in Set<PerfilLaboral>()
+            join u in Set<Usuario>() on p.UsuarioId equals u.Id
+            where u.TipoUsuario == "Vecino" && u.Activo
+            select new TalentoVitrina
+            {
+                CodigoTalento = CodigoTalento.Formatear(p.Id),
+                CarreraOcupacion = p.CarreraOcupacion,
+                NivelEducacional = p.NivelEducacional,
+                AnosExperiencia = p.AnosExperiencia,
+                CompetenciasTecnicas = p.CompetenciasTecnicas,
+                Idiomas = p.Idiomas,
+                DiscapacidadLey21015 = p.DiscapacidadLey21015,
+                RangoRentaOrden = p.PretensionRenta == null ? 0
+                    : p.PretensionRenta < 500_000 ? 1
+                    : p.PretensionRenta < 800_000 ? 2
+                    : p.PretensionRenta < 1_200_000 ? 3
+                    : p.PretensionRenta < 1_800_000 ? 4 : 5,
+                RangoRenta = p.PretensionRenta == null ? "No informada"
+                    : p.PretensionRenta < 500_000 ? "Menos de $500.000"
+                    : p.PretensionRenta < 800_000 ? "$500.000 - $799.999"
+                    : p.PretensionRenta < 1_200_000 ? "$800.000 - $1.199.999"
+                    : p.PretensionRenta < 1_800_000 ? "$1.200.000 - $1.799.999" : "$1.800.000 o más",
+            });
+    }
+}

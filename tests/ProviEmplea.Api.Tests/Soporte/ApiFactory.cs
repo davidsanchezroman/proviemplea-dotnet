@@ -29,7 +29,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
-            services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(_nombreBd));
+            services.RemoveAll<ApplicationDbContext>();
+            // ContextoPruebas reproduce vw_cv_ciego, que la BD en memoria no puede ejecutar.
+            services.AddDbContext<ApplicationDbContext, ContextoPruebas>(o => o.UseInMemoryDatabase(_nombreBd));
         });
     }
 

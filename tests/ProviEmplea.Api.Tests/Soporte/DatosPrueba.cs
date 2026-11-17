@@ -34,6 +34,28 @@ public static class DatosPrueba
         return tecnologia.Id;
     }
 
+    /// <summary>Crea un vecino con su perfil profesional; devuelve el código de talento.</summary>
+    public static string CrearVecinoConPerfil(ApplicationDbContext db, string email, string carrera, string nivel,
+        int anos, string? competencias, string? idiomas, decimal? renta, bool ley21015 = false, bool activo = true,
+        string nombre = "Vecino Prueba")
+    {
+        var usuarioId = CrearUsuario(db, email, "Clave2026!", activo: activo, nombre: nombre);
+        var perfil = new PerfilLaboral
+        {
+            UsuarioId = usuarioId,
+            CarreraOcupacion = carrera,
+            NivelEducacional = nivel,
+            AnosExperiencia = anos,
+            CompetenciasTecnicas = competencias,
+            Idiomas = idiomas,
+            PretensionRenta = renta,
+            DiscapacidadLey21015 = ley21015,
+        };
+        db.PerfilesLaborales.Add(perfil);
+        db.SaveChanges();
+        return CodigoTalento.Formatear(perfil.Id);
+    }
+
     /// <summary>Crea un usuario con contraseña hasheada (como lo haría el registro). Devuelve su Id.</summary>
     public static int CrearUsuario(ApplicationDbContext db, string email, string password,
         string tipo = "Vecino", string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez")
