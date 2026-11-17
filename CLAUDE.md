@@ -32,6 +32,10 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - Secretos solo en `.env` (ignorado por git). No agregues contraseñas a archivos versionados.
 - Comprobantes de residencia: `Almacenamiento:RutaComprobantes`. En Docker van al volumen `comprobantes_data` (`/app/uploads`); en local a `backend/uploads/` (ignorado). El backend corre como usuario `app`, no root.
 - Las rutas de la API van en minúsculas (`/api/vecinos/registro`).
+- **Autenticación JWT:** `POST /api/auth/login`. Clave en `JWT_KEY` (`.env`) → `Jwt__Key`; sin ella la API no arranca. Claims cortos: `sub` (id) y `role` (`Vecino`/`Empresa`/`AdminOMIL`), sin PII. Login limitado a 10 intentos/min por IP.
+- Endpoints del propio usuario usan `/me/` y toman el id del token (`User.Id()`), nunca de la URL. Protegerlos con `[Authorize(Roles = Roles.X)]`.
+- Textos libres que llegan a la vitrina pasan por `DetectorPii` (correo, teléfono, RUN, URL, nombre del vecino).
+- Probar con `curl` en Git Bash: escapar tildes en JSON (`Inglés`); Git Bash no envía UTF-8.
 
 ## Git
 - `main` protegida. Trabajo en `develop-gm`; no hacer commit en `develop` ni `main` sin pedirlo.
@@ -45,7 +49,9 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 
 ## Pendientes técnicos (recordar al usuario al tocar el tema)
 - **Vitrina solo con cuentas aprobadas:** `vw_cv_ciego` muestra vecinos `Activo = 1` aunque estén `Pendiente`. Al implementar la aprobación OMIL (PB_13) filtrar por `EstadoValidacion = 'Aprobada'` en una nueva migración y ajustar `database/tests/03_cv_ciego.sql`. El usuario pidió esperar.
-- **Login/autenticación:** aún no existe; el registro solo crea la cuenta.
+- **Login sin tarjeta en Trello:** se implementó en PB_09 (decisión del usuario); falta crear su tarjeta para trazabilidad.
+- **Sin cierre de sesión ni renovación de token:** el token dura 60 min; logout/refresh/revocación quedan para más adelante.
+- **Ley 21.015 es dato sensible (salud):** la vitrina la expone como filtro (RF_04); confirmar con la OMIL que el vecino consiente mostrarla.
 
 ## Agentes del proyecto
 - `db-validator`: migraciones + pruebas de BD, devuelve resumen.
