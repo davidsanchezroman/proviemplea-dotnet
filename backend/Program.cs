@@ -23,6 +23,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // 3. Servicios de aplicación (capa Services)
 builder.Services.AddScoped<IHealthService, HealthService>();
 builder.Services.AddScoped<IVecinoService, VecinoService>();
+builder.Services.AddScoped<IComunaService, ComunaService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.Configure<AlmacenamientoOptions>(builder.Configuration.GetSection(AlmacenamientoOptions.Seccion));
 builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
