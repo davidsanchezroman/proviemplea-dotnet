@@ -7,6 +7,9 @@ public class ApplicationDbContext : DbContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
+    /// <summary>Para contextos derivados (p. ej. el de pruebas con BD en memoria).</summary>
+    protected ApplicationDbContext(DbContextOptions options) : base(options) { }
+
     public DbSet<Region> Regiones => Set<Region>();
     public DbSet<Comuna> Comunas => Set<Comuna>();
     public DbSet<CategoriaEmpleo> CategoriasEmpleo => Set<CategoriaEmpleo>();
@@ -17,6 +20,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
     public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
+
+    /// <summary>Vitrina anonimizada (vw_cv_ciego). Solo lectura.</summary>
+    public DbSet<TalentoVitrina> Vitrina => Set<TalentoVitrina>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,5 +44,7 @@ public class ApplicationDbContext : DbContext
             e.HasOne(m => m.Empresa).WithMany(em => em.Miembros)
                 .HasForeignKey(m => m.EmpresaId).OnDelete(DeleteBehavior.NoAction);
         });
+
+        modelBuilder.Entity<TalentoVitrina>().HasNoKey().ToView("vw_cv_ciego");
     }
 }
