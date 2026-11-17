@@ -17,6 +17,7 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - Health: `curl localhost:5000/api/health` · Swagger (solo Development): `localhost:5000/swagger`.
 - Pruebas de BD: `MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps --entrypoint /bin/bash db-init /scripts/tests/run-tests.sh`
 - Pruebas de la API: `bash tests/run-tests.sh` (corre en contenedor `dotnet/sdk:8.0`; en local solo hay SDK/runtime .NET 10).
+- Datos de demo: `bash demo/cargar-demo.sh` (usa la API real; idempotente; contraseña de usuarios demo `Demo2026!`; espera 60 s si choca con el límite de login).
 - Build local: `dotnet build backend -p:UseAppHost=false` (sin ese flag falla por bloqueo de archivo del apphost).
 - Puertos: API 5000→8080 · frontend 3000 · SQL Server 1433 (`localhost,1433`, usuario `sa`, Trust server certificate).
 
@@ -36,7 +37,8 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - **Autenticación JWT:** `POST /api/auth/login`. Clave en `JWT_KEY` (`.env`) → `Jwt__Key`; sin ella la API no arranca. Claims cortos: `sub` (id) y `role` (`Vecino`/`Empresa`/`AdminOMIL`), sin PII. Login limitado a 10 intentos/min por IP.
 - Endpoints del propio usuario usan `/me/` y toman el id del token (`User.Id()`), nunca de la URL. Protegerlos con `[Authorize(Roles = Roles.X)]`.
 - Textos libres que llegan a la vitrina pasan por `DetectorPii` (correo, teléfono, RUN, URL, nombre del vecino).
-- **Vitrina** (`GET /api/talentos`): solo usuarios de empresas `Aprobada` (se revisa en BD, no en el token). Consulta exclusivamente `vw_cv_ciego` vía `Vitrina` (entidad sin clave). Columnas de texto de la vista en `Latin1_General_CI_AI` (búsqueda sin tildes).
+- **Panel OMIL** (`/api/admin/...`, rol `AdminOMIL`): aprobar/rechazar vecinos y empresas (rechazo exige motivo ≥ 10 caracteres), ver comprobantes. Cada decisión queda en `ValidacionesCuenta`. El primer admin se crea al iniciar desde `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`ADMIN_RUN` en `.env` (`InicializadorAdmin`).
+- **Vitrina** (`GET /api/talentos`): solo vecinos `Aprobada` (filtro en la vista, V11) y solo usuarios de empresas `Aprobada` (se revisa en BD, no en el token). Consulta exclusivamente `vw_cv_ciego` vía `Vitrina` (entidad sin clave). Columnas de texto de la vista en `Latin1_General_CI_AI` (búsqueda sin tildes).
 - **Si cambia `vw_cv_ciego`**, actualizar también `tests/.../Soporte/ContextoPruebas.cs`, que la reproduce para EF InMemory.
 - Pruebas de BD: usar correos `@*.invalid` y cortar con `ACEPTADO` si los datos de prueba no se crean (los datos de demo pueden chocar).
 - Probar con `curl` en Git Bash: escapar tildes en JSON (`Inglés`); Git Bash no envía UTF-8.
@@ -52,13 +54,13 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
   - **Nunca** agregar a Claude como autor ni coautor (sin `Co-Authored-By`). Si Claude participó en el código, cerrar el mensaje con la línea `Desarrollado con apoyo de Claude bajo dirección y revisión del autor.`
 
 ## Pendientes técnicos (recordar al usuario al tocar el tema)
-- **Vitrina solo con cuentas aprobadas:** `vw_cv_ciego` muestra vecinos `Activo = 1` aunque estén `Pendiente`. Al implementar la aprobación OMIL (PB_13) filtrar por `EstadoValidacion = 'Aprobada'` en una nueva migración y ajustar `database/tests/03_cv_ciego.sql`. El usuario pidió esperar.
 - **Login sin tarjeta en Trello:** se implementó en PB_09 (decisión del usuario); falta crear su tarjeta para trazabilidad.
 - **Sin cierre de sesión ni renovación de token:** el token dura 60 min; logout/refresh/revocación quedan para más adelante.
 - **Ley 21.015 es dato sensible (salud):** la vitrina la expone como filtro (RF_04); confirmar con la OMIL que el vecino consiente mostrarla.
 - **Empresas sin verificación por correo (RF_03):** no hay SMTP; cualquiera podría registrar una empresa con un dominio ajeno. Hoy la OMIL valida la empresa (PB_13). Falta el enlace de verificación por correo.
 - **Contraseña inicial de reclutadores:** la define el administrador; falta endpoint para cambiar contraseña.
-- **Aprobación manual de Andes SpA (demo):** se aprobó directo en la BD para probar la vitrina; PB_13 debe dar el endpoint de aprobación a la OMIL.
+- **Datos de prueba en la BD local:** vecinos 26 y 27 (`Clave2026!`, el usuario pidió conservarlos como evidencia) y Andes SpA (`admin@andes.cl`, aprobada directo en BD antes de PB_13) conviven con los datos de `demo/cargar-demo.sh`.
+- **Re-subir comprobante:** un vecino rechazado no puede cargar un comprobante nuevo; hoy debe acudir a la OMIL.
 
 ## Agentes del proyecto
 - `db-validator`: migraciones + pruebas de BD, devuelve resumen.
