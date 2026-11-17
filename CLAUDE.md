@@ -31,7 +31,13 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 
 ## Git
 - `main` protegida. Trabajo en `develop-gm`; no hacer commit en `develop` ni `main` sin pedirlo.
-- Commits en español, estilo Conventional Commits: `feat(db): ...`, `fix(infra): ...`.
+- **Un commit por cambio y por carpeta** (`database/`, `backend/`, `.claude/`, raíz…). No agrupar cambios no relacionados; si un diff mezcla varios, dividirlo antes de commitear.
+- Mensaje en español, Conventional Commits: `<tipo>(<ámbito opcional>): <descripción>`.
+  - Tipos: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`.
+  - Título: imperativo ("agregar", "corregir"; nunca "agregado"/"corrigiendo"), máximo 50 caracteres, sin punto final.
+  - Cuerpo solo si el cambio es complejo: línea en blanco tras el título, explica el porqué y el impacto (no el cómo), máximo 72 caracteres por línea.
+  - Ámbitos usados: `db`, `backend`, `infra`, `agents`.
+  - **Nunca** agregar a Claude como autor ni coautor (sin `Co-Authored-By`). Si Claude participó, cerrar el mensaje con la línea `Revisión de código con apoyo de Claude.`
 
 ## Agentes del proyecto
 - `db-validator`: migraciones + pruebas de BD, devuelve resumen.
