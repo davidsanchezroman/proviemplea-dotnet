@@ -1,2 +1,45 @@
 # proviemplea-dotnet
 Portal de empleo inverso y currículum ciego para la OMIL de Providencia.
+
+Backend .NET 8 (ASP.NET Core + EF Core) · SQL Server 2019 · Docker Compose.
+
+## Puesta en marcha
+
+Requisitos: Docker Desktop y Git Bash (en Windows).
+
+1. Crear el archivo de entorno a partir de la plantilla (`.env` no se versiona):
+   ```bash
+   cp .env.example .env
+   ```
+2. Editar `.env` y definir valores propios:
+   - `MSSQL_SA_PASSWORD`: contraseña de SQL Server (mínimo 8 caracteres, con mayúsculas, minúsculas, números y símbolos).
+   - `JWT_KEY`: clave para firmar los tokens de login. **Cada integrante genera la suya**, no se comparte:
+     ```bash
+     openssl rand -base64 48
+     ```
+     Sin esta clave el backend no arranca.
+3. Levantar el stack (aplica las migraciones de la BD automáticamente):
+   ```bash
+   docker compose up -d --build
+   ```
+4. Verificar:
+   - API: `curl localhost:5000/api/health` → `"status":"Healthy"`
+   - Swagger: <http://localhost:5000/swagger> (botón **Authorize** para endpoints con login)
+
+## Pruebas
+
+```bash
+# Pruebas de la API (xUnit, en contenedor .NET 8)
+bash tests/run-tests.sh
+
+# Pruebas de integridad de la base de datos
+MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps --entrypoint /bin/bash db-init /scripts/tests/run-tests.sh
+```
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `backend/` | Web API: `Controllers` → `Services` → `Data`, con `DTOs` y `Models` |
+| `database/` | Migraciones `V<n>__*.sql`, `migrate.sh` y pruebas de integridad |
+| `tests/` | Proyecto de pruebas xUnit de la API |
