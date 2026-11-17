@@ -46,7 +46,7 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
   - Título: imperativo ("agregar", "corregir"; nunca "agregado"/"corrigiendo"), máximo 50 caracteres, sin punto final.
   - Cuerpo solo si el cambio es complejo: línea en blanco tras el título, explica el porqué y el impacto (no el cómo), máximo 72 caracteres por línea.
   - Ámbitos usados: `db`, `backend`, `infra`, `agents`.
-  - **Nunca** agregar a Claude como autor ni coautor (sin `Co-Authored-By`). Si Claude participó en el código, cerrar el mensaje con la línea `Código desarrollado con apoyo de Claude bajo dirección y revisión del autor.`
+  - **Nunca** agregar a Claude como autor ni coautor (sin `Co-Authored-By`). Si Claude participó en el código, cerrar el mensaje con la línea `Desarrollado con apoyo de Claude bajo dirección y revisión del autor.`
 
 ## Pendientes técnicos (recordar al usuario al tocar el tema)
 - **Vitrina solo con cuentas aprobadas:** `vw_cv_ciego` muestra vecinos `Activo = 1` aunque estén `Pendiente`. Al implementar la aprobación OMIL (PB_13) filtrar por `EstadoValidacion = 'Aprobada'` en una nueva migración y ajustar `database/tests/03_cv_ciego.sql`. El usuario pidió esperar.
