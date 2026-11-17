@@ -20,6 +20,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
     public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
+    public DbSet<ValidacionCuenta> ValidacionesCuenta => Set<ValidacionCuenta>();
 
     /// <summary>Vitrina anonimizada (vw_cv_ciego). Solo lectura.</summary>
     public DbSet<TalentoVitrina> Vitrina => Set<TalentoVitrina>();
@@ -46,5 +47,11 @@ public class ApplicationDbContext : DbContext
         });
 
         modelBuilder.Entity<TalentoVitrina>().HasNoKey().ToView("vw_cv_ciego");
+
+        modelBuilder.Entity<ValidacionCuenta>(e =>
+        {
+            e.ToTable("ValidacionesCuenta");
+            e.HasOne(v => v.Admin).WithMany().HasForeignKey(v => v.AdminId).OnDelete(DeleteBehavior.NoAction);
+        });
     }
 }

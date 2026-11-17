@@ -13,6 +13,9 @@ public interface IAlmacenamientoComprobantes
 
     /// <summary>Elimina un archivo guardado. No falla si ya no existe.</summary>
     void Eliminar(string nombreArchivo);
+
+    /// <summary>Abre un archivo guardado para lectura, o null si no existe.</summary>
+    Stream? AbrirLectura(string nombreArchivo);
 }
 
 public record TipoArchivo(string ContentType, string Extension);

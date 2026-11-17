@@ -1,0 +1,166 @@
+using Microsoft.EntityFrameworkCore;
+using ProviEmplea.Auth;
+using ProviEmplea.Data;
+using ProviEmplea.DTOs;
+using ProviEmplea.Models;
+
+namespace ProviEmplea.Services;
+
+public class AdminService : IAdminService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly IAlmacenamientoComprobantes _almacenamiento;
+    private readonly TimeProvider _reloj;
+    private readonly ILogger<AdminService> _logger;
+
+    public AdminService(ApplicationDbContext db, IAlmacenamientoComprobantes almacenamiento, TimeProvider reloj, ILogger<AdminService> logger)
+    {
+        _db = db;
+        _almacenamiento = almacenamiento;
+        _reloj = reloj;
+        _logger = logger;
+    }
+
+    // ---------------- Vecinos ----------------
+
+    public async Task<PaginaDto<VecinoAdminDto>> ListarVecinosAsync(string estado, int pagina, int tamanoPagina, CancellationToken ct = default)
+    {
+        var consulta = _db.Usuarios.AsNoTracking()
+            .Where(u => u.TipoUsuario == Roles.Vecino && u.EstadoValidacion == estado);
+        var total = await consulta.CountAsync(ct);
+        var filas = await consulta
+            .OrderBy(u => u.FechaRegistro).ThenBy(u => u.Id)   // los más antiguos primero: se atienden por orden de llegada
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .Select(u => new VecinoAdminDto(u.Id, u.Run, u.NombreCompleto, u.Email, u.Telefono, u.Comuna.Nombre,
+                u.EstadoValidacion, u.Activo, u.FechaRegistro, u.ComprobantesResidencia.Count))
+            .ToListAsync(ct);
+        return Pagina(filas, total, pagina, tamanoPagina);
+    }
+
+    public async Task<Resultado<VecinoDetalleAdminDto>> ObtenerVecinoAsync(int vecinoId, CancellationToken ct = default)
+    {
+        var u = await _db.Usuarios.AsNoTracking()
+            .Include(x => x.Comuna).Include(x => x.ComprobantesResidencia).Include(x => x.PerfilLaboral)
+            .SingleOrDefaultAsync(x => x.Id == vecinoId && x.TipoUsuario == Roles.Vecino, ct);
+        if (u is null) return Resultado<VecinoDetalleAdminDto>.NoEncontrado("No existe un vecino con ese id.");
+
+        return Resultado<VecinoDetalleAdminDto>.Ok(new VecinoDetalleAdminDto(
+            AVecino(u, u.Comuna.Nombre),
+            u.Direccion,
+            u.PerfilLaboral is not null,
+            u.ComprobantesResidencia.OrderByDescending(c => c.FechaCarga)
+                .Select(c => new ComprobanteDto(c.Id, c.NombreArchivoOriginal, c.TipoContenido, c.TamanoBytes, c.FechaCarga)).ToList(),
+            await HistorialAsync(TiposCuenta.Vecino, u.Id, ct)));
+    }
+
+    public async Task<Resultado<VecinoAdminDto>> CambiarEstadoVecinoAsync(int adminId, int vecinoId, CambiarEstadoDto dto, CancellationToken ct = default)
+    {
+        var u = await _db.Usuarios.Include(x => x.Comuna)
+            .SingleOrDefaultAsync(x => x.Id == vecinoId && x.TipoUsuario == Roles.Vecino, ct);
+        if (u is null) return Resultado<VecinoAdminDto>.NoEncontrado("No existe un vecino con ese id.");
+
+        u.EstadoValidacion = dto.Estado;
+        Auditar(adminId, TiposCuenta.Vecino, u.Id, dto);
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Admin {AdminId} cambió el vecino {VecinoId} a {Estado}", adminId, u.Id, dto.Estado);
+        var comprobantes = await _db.ComprobantesResidencia.CountAsync(c => c.UsuarioId == u.Id, ct);
+        return Resultado<VecinoAdminDto>.Ok(AVecino(u, u.Comuna.Nombre, comprobantes));
+    }
+
+    // ---------------- Empresas ----------------
+
+    public async Task<PaginaDto<EmpresaAdminDto>> ListarEmpresasAsync(string estado, int pagina, int tamanoPagina, CancellationToken ct = default)
+    {
+        var consulta = _db.Empresas.AsNoTracking().Where(e => e.EstadoValidacion == estado);
+        var total = await consulta.CountAsync(ct);
+        var filas = await consulta
+            .OrderBy(e => e.FechaRegistro).ThenBy(e => e.Id)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .Select(e => new EmpresaAdminDto(e.Id, e.RutEmpresa, e.RazonSocial, e.SectorIndustrial.Nombre, e.TipoEmpresa,
+                e.DominioCorreo, e.Usuario.NombreCompleto, e.Usuario.Email, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count))
+            .ToListAsync(ct);
+        return Pagina(filas, total, pagina, tamanoPagina);
+    }
+
+    public async Task<Resultado<EmpresaDetalleAdminDto>> ObtenerEmpresaAsync(int empresaId, CancellationToken ct = default)
+    {
+        var e = await _db.Empresas.AsNoTracking()
+            .Include(x => x.SectorIndustrial).Include(x => x.Usuario).Include(x => x.Miembros).ThenInclude(m => m.Usuario)
+            .SingleOrDefaultAsync(x => x.Id == empresaId, ct);
+        if (e is null) return Resultado<EmpresaDetalleAdminDto>.NoEncontrado("No existe una empresa con ese id.");
+
+        return Resultado<EmpresaDetalleAdminDto>.Ok(new EmpresaDetalleAdminDto(
+            AEmpresa(e),
+            e.Beneficios,
+            e.Miembros.OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
+                .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email, m.Rol, m.Usuario.Activo, m.FechaAlta))
+                .ToList(),
+            await HistorialAsync(TiposCuenta.Empresa, e.Id, ct)));
+    }
+
+    public async Task<Resultado<EmpresaAdminDto>> CambiarEstadoEmpresaAsync(int adminId, int empresaId, CambiarEstadoDto dto, CancellationToken ct = default)
+    {
+        var e = await _db.Empresas
+            .Include(x => x.SectorIndustrial).Include(x => x.Usuario).Include(x => x.Miembros).ThenInclude(m => m.Usuario)
+            .SingleOrDefaultAsync(x => x.Id == empresaId, ct);
+        if (e is null) return Resultado<EmpresaAdminDto>.NoEncontrado("No existe una empresa con ese id.");
+
+        // La validación de la empresa habilita (o bloquea) a todos sus usuarios.
+        e.EstadoValidacion = dto.Estado;
+        foreach (var miembro in e.Miembros)
+            miembro.Usuario.EstadoValidacion = dto.Estado;
+        Auditar(adminId, TiposCuenta.Empresa, e.Id, dto);
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Admin {AdminId} cambió la empresa {EmpresaId} a {Estado}", adminId, e.Id, dto.Estado);
+        return Resultado<EmpresaAdminDto>.Ok(AEmpresa(e));
+    }
+
+    // ---------------- Comprobantes ----------------
+
+    public async Task<Resultado<ArchivoDto>> AbrirComprobanteAsync(int comprobanteId, CancellationToken ct = default)
+    {
+        var c = await _db.ComprobantesResidencia.AsNoTracking().SingleOrDefaultAsync(x => x.Id == comprobanteId, ct);
+        if (c is null) return Resultado<ArchivoDto>.NoEncontrado("No existe un comprobante con ese id.");
+
+        var stream = _almacenamiento.AbrirLectura(c.RutaAlmacenamiento);
+        if (stream is null)
+        {
+            _logger.LogError("Falta el archivo del comprobante {ComprobanteId} en el almacenamiento", c.Id);
+            return Resultado<ArchivoDto>.NoEncontrado("El archivo del comprobante no está disponible.");
+        }
+        return Resultado<ArchivoDto>.Ok(new ArchivoDto(stream, c.TipoContenido, c.NombreArchivoOriginal));
+    }
+
+    // ---------------- Auxiliares ----------------
+
+    private void Auditar(int adminId, string tipo, int cuentaId, CambiarEstadoDto dto) =>
+        _db.ValidacionesCuenta.Add(new ValidacionCuenta
+        {
+            TipoCuenta = tipo,
+            CuentaId = cuentaId,
+            EstadoNuevo = dto.Estado,
+            Motivo = string.IsNullOrWhiteSpace(dto.Motivo) ? null : dto.Motivo.Trim(),
+            AdminId = adminId,
+            Fecha = _reloj.GetUtcNow().UtcDateTime,
+        });
+
+    private async Task<IReadOnlyList<HistorialValidacionDto>> HistorialAsync(string tipo, int cuentaId, CancellationToken ct) =>
+        await _db.ValidacionesCuenta.AsNoTracking()
+            .Where(v => v.TipoCuenta == tipo && v.CuentaId == cuentaId)
+            .OrderByDescending(v => v.Fecha).ThenByDescending(v => v.Id)
+            .Select(v => new HistorialValidacionDto(v.EstadoNuevo, v.Motivo, v.Admin.NombreCompleto, v.Fecha))
+            .ToListAsync(ct);
+
+    private static VecinoAdminDto AVecino(Usuario u, string comuna, int? comprobantes = null) => new(
+        u.Id, u.Run, u.NombreCompleto, u.Email, u.Telefono, comuna, u.EstadoValidacion, u.Activo, u.FechaRegistro,
+        comprobantes ?? u.ComprobantesResidencia.Count);
+
+    private static EmpresaAdminDto AEmpresa(Empresa e) => new(
+        e.Id, e.RutEmpresa, e.RazonSocial, e.SectorIndustrial.Nombre, e.TipoEmpresa, e.DominioCorreo,
+        e.Usuario.NombreCompleto, e.Usuario.Email, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count);
+
+    private static PaginaDto<T> Pagina<T>(IReadOnlyList<T> filas, int total, int pagina, int tamano) =>
+        new(pagina, tamano, total, (int)Math.Ceiling(total / (double)tamano), filas);
+}

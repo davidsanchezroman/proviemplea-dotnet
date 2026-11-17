@@ -49,6 +49,13 @@ public class AlmacenamientoLocalComprobantes : IAlmacenamientoComprobantes
         return nombre;
     }
 
+    public Stream? AbrirLectura(string nombreArchivo)
+    {
+        // GetFileName descarta cualquier ruta: solo se leen archivos del directorio de comprobantes.
+        var ruta = Path.Combine(_directorio, Path.GetFileName(nombreArchivo));
+        return File.Exists(ruta) ? new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
+    }
+
     public void Eliminar(string nombreArchivo)
     {
         var ruta = Path.Combine(_directorio, Path.GetFileName(nombreArchivo));
