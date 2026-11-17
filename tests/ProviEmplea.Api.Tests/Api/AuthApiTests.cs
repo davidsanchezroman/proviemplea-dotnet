@@ -94,8 +94,10 @@ public sealed class AuthApiTests : IDisposable
         var cliente = await _app.ClienteAutenticadoAsync("vecina@test.cl", Clave);
         var token = cliente.DefaultRequestHeaders.Authorization!.Parameter!;
 
-        // Cambiar el último carácter de la firma invalida el token.
-        var alterado = token[..^1] + (token[^1] == 'A' ? 'B' : 'A');
+        // Cambiar un carácter del medio de la firma invalida el token. El último no sirve:
+        // en base64url lleva 2 bits de relleno y algunos cambios no alteran la firma decodificada.
+        var i = token.LastIndexOf('.') + (token.Length - token.LastIndexOf('.')) / 2;
+        var alterado = token[..i] + (token[i] == 'A' ? 'B' : 'A') + token[(i + 1)..];
         cliente.DefaultRequestHeaders.Authorization = new("Bearer", alterado);
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/vecinos/me/perfil")).StatusCode);
