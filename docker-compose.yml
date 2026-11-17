@@ -21,7 +21,7 @@ services:
     networks:
       - proviemplea-net
 
-  # 2. Inicialización del esquema (se ejecuta una vez y termina)
+  # 2. Migraciones del esquema: aplica los V*.sql pendientes y termina
   db-init:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: proviemplea-db-init
@@ -32,17 +32,7 @@ services:
       - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
     volumes:
       - ./database:/scripts:ro
-    entrypoint: ["/bin/bash", "-c"]
-    command:
-      - |
-        SQLCMD="/opt/mssql-tools18/bin/sqlcmd -S proviemplea-db -U sa -P $$MSSQL_SA_PASSWORD -C -b"
-        TABLES=$$($$SQLCMD -h -1 -W -Q "SET NOCOUNT ON; IF DB_ID('ProviEmpleaDB') IS NULL SELECT 0 ELSE SELECT COUNT(*) FROM ProviEmpleaDB.sys.tables")
-        if [ "$$TABLES" = "0" ]; then
-          echo "Aplicando V1__init_schema.sql..."
-          $$SQLCMD -i /scripts/V1__init_schema.sql && echo "Esquema creado."
-        else
-          echo "ProviEmpleaDB ya inicializada ($$TABLES tablas). Sin cambios."
-        fi
+    entrypoint: ["/bin/bash", "/scripts/migrate.sh"]
     networks:
       - proviemplea-net
 
