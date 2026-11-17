@@ -55,3 +55,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Expone Program al proyecto de pruebas (WebApplicationFactory<Program>).
+public partial class Program { }
