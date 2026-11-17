@@ -18,8 +18,15 @@ for file in $(ls /scripts/tests/[0-9]*.sql | sort -V); do
     continue
   fi
   echo "$output" | grep -v "Changed database context"
-  if echo "$output" | grep -q "^ACEPTADO"; then
+  # En cualquier posición: sqlcmd a veces antepone texto del script a un mensaje
+  # ("SET @1ACEPTADO ..."), y buscar solo "^ACEPTADO" dejaría pasar el fallo.
+  if echo "$output" | grep -q "ACEPTADO"; then
     echo "FALLO: ${name} aceptó datos que debían rechazarse"
+    fail=1
+  fi
+  if echo "$output" | grep -qE ".(OK  |RECHAZADO )"; then
+    echo "FALLO: ${name} produjo salida corrupta (texto antes de OK/RECHAZADO); revisar mensajes largos"
+    echo "$output" | grep -E ".(OK  |RECHAZADO )"
     fail=1
   fi
 done

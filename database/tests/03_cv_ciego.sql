@@ -48,7 +48,8 @@ IF @fila IS NULL PRINT 'ACEPTADO  el vecino activo no aparece en la vista'
 ELSE IF @fila LIKE '%CVC-11111111%' OR @fila LIKE '%Nombre Secreto%' OR @fila LIKE '%secreto@cvc.cl%'
      OR @fila LIKE '%56900000001%' OR @fila LIKE '%Calle Oculta%' OR @fila LIKE '%950000%'
   PRINT 'ACEPTADO  la fila contiene PII o renta exacta: ' + @fila
-ELSE PRINT 'OK  fila sin PII: ' + @fila;
+-- Mensaje corto: sqlcmd puede mezclar texto del script en la salida tras un PRINT largo.
+ELSE PRINT 'OK  fila sin PII (' + @cod + ')';
 
 IF (SELECT COUNT(*) FROM dbo.vw_cv_ciego v JOIN PerfilesLaborales p ON v.CodigoTalento = CONCAT('TAL-', RIGHT(CONCAT('000000', p.Id), 6))
     WHERE p.UsuarioId IN (@uI,@uE)) = 0
