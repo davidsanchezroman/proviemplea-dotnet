@@ -7,6 +7,7 @@ Backend .NET 8 (ASP.NET Core + EF Core) · SQL Server 2019 (requisito del munici
 - `backend/`: API (`ProviEmplea.Api.csproj`). `Controllers/` → `Services/` (lógica, interfaz `I*Service` registrada en `Program.cs`) → `Data/ApplicationDbContext.cs`; `DTOs/` (contratos de entrada/salida, nunca exponer PII), `Models/` (entidades).
 - `database/`: migraciones `V<n>__<nombre>.sql`, `migrate.sh` (las aplica), `tests/` (pruebas de integridad).
 - `docker-compose.yml`: `sqlserver` → `db-init` (migraciones) → `backend`; `frontend` es nginx vacío.
+- `tests/ProviEmplea.Api.Tests/`: xUnit. `Validation/` y `Services/` (unitarias, EF InMemory), `Api/` (HTTP real con `WebApplicationFactory`), `Soporte/` (helpers). Toda regla nueva de negocio o validación lleva su prueba aquí.
 
 ## Comandos
 Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exec` / `docker compose run` que reciba rutas Linux**, si no Git Bash las convierte a rutas de Windows.
@@ -15,6 +16,7 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - Perfil: `ASPNETCORE_ENVIRONMENT=Production docker compose up -d backend`.
 - Health: `curl localhost:5000/api/health` · Swagger (solo Development): `localhost:5000/swagger`.
 - Pruebas de BD: `MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps --entrypoint /bin/bash db-init /scripts/tests/run-tests.sh`
+- Pruebas de la API: `bash tests/run-tests.sh` (corre en contenedor `dotnet/sdk:8.0`; en local solo hay SDK/runtime .NET 10).
 - Build local: `dotnet build backend -p:UseAppHost=false` (sin ese flag falla por bloqueo de archivo del apphost).
 - Puertos: API 5000→8080 · frontend 3000 · SQL Server 1433 (`localhost,1433`, usuario `sa`, Trust server certificate).
 
