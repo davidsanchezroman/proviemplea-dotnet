@@ -10,6 +10,8 @@ public class PerfilLaboral
     public decimal? PretensionRenta { get; set; }
     public string? CompetenciasTecnicas { get; set; }
     public bool DiscapacidadLey21015 { get; set; }
+    public string? Idiomas { get; set; }
+    public DateTime FechaActualizacion { get; set; } = DateTime.UtcNow;
 
     // Relaciones
     public Usuario Usuario { get; set; } = null!;
