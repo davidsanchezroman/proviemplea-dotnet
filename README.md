@@ -26,6 +26,17 @@ Requisitos: Docker Desktop y Git Bash (en Windows).
    - API: `curl localhost:5000/api/health` → `"status":"Healthy"`
    - Swagger: <http://localhost:5000/swagger> (botón **Authorize** para endpoints con login)
 
+## Ejecutar el backend fuera de Docker (opcional)
+
+Con la BD del stack arriba, guarda tus secretos con `dotnet user-secrets`. Quedan en tu perfil de
+usuario, fuera del repo; **nunca** pongas contraseñas en `appsettings*.json`.
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=ProviEmpleaDB;User Id=sa;Password=<tu MSSQL_SA_PASSWORD>;TrustServerCertificate=true;" --project backend
+dotnet user-secrets set "Jwt:Key" "<tu JWT_KEY>" --project backend
+dotnet run --project backend
+```
+
 ## Pruebas
 
 ```bash
