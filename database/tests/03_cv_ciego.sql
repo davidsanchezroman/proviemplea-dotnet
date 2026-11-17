@@ -28,19 +28,22 @@ END
 
 -- 3) Con datos: ningun valor PII aparece en la fila; solo vecinos activos; rango de renta correcto
 BEGIN TRAN;
-DECLARE @r INT,@c INT,@uV INT,@uI INT,@uE INT,@pV INT;
+DECLARE @r INT,@c INT,@uV INT,@uI INT,@uE INT,@uP INT,@uR INT,@pV INT;
 INSERT Regiones(Nombre) VALUES('CVC Region'); SET @r=SCOPE_IDENTITY();
 INSERT Comunas(RegionId,Nombre) VALUES(@r,'CVC Comuna'); SET @c=SCOPE_IDENTITY();
-INSERT Usuarios(Run,NombreCompleto,Email,Telefono,Direccion,ComunaId,TipoUsuario)
-  VALUES('CVC-11111111-1','Nombre Secreto','secreto@cvc.cl','+56900000001','Calle Oculta 123',@c,'Vecino'); SET @uV=SCOPE_IDENTITY();
-INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,Activo)
-  VALUES('CVC-22222222-2','Inactivo','inactivo@cvc.cl',@c,'Vecino',0); SET @uI=SCOPE_IDENTITY();
+INSERT Usuarios(Run,NombreCompleto,Email,Telefono,Direccion,ComunaId,TipoUsuario,EstadoValidacion)
+  VALUES('CVC-11111111-1','Nombre Secreto','secreto@cvc.invalid','+56900000001','Calle Oculta 123',@c,'Vecino','Aprobada'); SET @uV=SCOPE_IDENTITY();
+INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,Activo,EstadoValidacion)
+  VALUES('CVC-22222222-2','Inactivo','inactivo@cvc.invalid',@c,'Vecino',0,'Aprobada'); SET @uI=SCOPE_IDENTITY();
+INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion)
+  VALUES('CVC-33333333-3','No Vecino','admin@cvc.invalid',@c,'AdminOMIL','Aprobada'); SET @uE=SCOPE_IDENTITY();
 INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario)
-  VALUES('CVC-33333333-3','No Vecino','admin@cvc.cl',@c,'AdminOMIL'); SET @uE=SCOPE_IDENTITY();
+  VALUES('CVC-44444444-4','Pendiente','pendiente@cvc.invalid',@c,'Vecino'); SET @uP=SCOPE_IDENTITY();
+INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion)
+  VALUES('CVC-55555555-5','Rechazado','rechazado@cvc.invalid',@c,'Vecino','Rechazada'); SET @uR=SCOPE_IDENTITY();
 INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional,PretensionRenta,CompetenciasTecnicas)
   VALUES(@uV,'Analista','Universitaria',950000,'SQL, C#'); SET @pV=SCOPE_IDENTITY();
-INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional) VALUES(@uI,'x','x');
-INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional) VALUES(@uE,'x','x');
+INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional) VALUES(@uI,'x','x'),(@uE,'x','x'),(@uP,'x','x'),(@uR,'x','x');
 
 DECLARE @cod NVARCHAR(20) = CONCAT('TAL-', RIGHT(CONCAT('000000', @pV), 6));
 DECLARE @fila NVARCHAR(MAX) = (SELECT * FROM dbo.vw_cv_ciego WHERE CodigoTalento = @cod FOR JSON PATH);
@@ -55,6 +58,11 @@ IF (SELECT COUNT(*) FROM dbo.vw_cv_ciego v JOIN PerfilesLaborales p ON v.CodigoT
     WHERE p.UsuarioId IN (@uI,@uE)) = 0
   PRINT 'OK  vecinos inactivos y usuarios no vecinos quedan fuera'
 ELSE PRINT 'ACEPTADO  la vista incluye inactivos o no vecinos';
+
+IF (SELECT COUNT(*) FROM dbo.vw_cv_ciego v JOIN PerfilesLaborales p ON v.CodigoTalento = CONCAT('TAL-', RIGHT(CONCAT('000000', p.Id), 6))
+    WHERE p.UsuarioId IN (@uP,@uR)) = 0
+  PRINT 'OK  vecinos pendientes y rechazados quedan fuera'
+ELSE PRINT 'ACEPTADO  la vista incluye vecinos no aprobados por la OMIL';
 
 IF (SELECT RangoRenta FROM dbo.vw_cv_ciego WHERE CodigoTalento = @cod) = N'$800.000 - $1.199.999'
   PRINT 'OK  renta 950000 se muestra como rango $800.000 - $1.199.999'
