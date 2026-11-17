@@ -34,12 +34,12 @@ public static class DatosPrueba
         return tecnologia.Id;
     }
 
-    /// <summary>Crea un vecino con su perfil profesional; devuelve el código de talento.</summary>
+    /// <summary>Crea un vecino con su perfil profesional (Aprobado por defecto, visible en la vitrina); devuelve el código de talento.</summary>
     public static string CrearVecinoConPerfil(ApplicationDbContext db, string email, string carrera, string nivel,
-        int anos, string? competencias, string? idiomas, decimal? renta, bool ley21015 = false, bool activo = true,
+        int anos, string? competencias, string? idiomas, decimal? renta, bool ley21015 = false, bool activo = true, string estado = "Aprobada",
         string nombre = "Vecino Prueba")
     {
-        var usuarioId = CrearUsuario(db, email, "Clave2026!", activo: activo, nombre: nombre);
+        var usuarioId = CrearUsuario(db, email, "Clave2026!", estado: estado, activo: activo, nombre: nombre);
         var perfil = new PerfilLaboral
         {
             UsuarioId = usuarioId,

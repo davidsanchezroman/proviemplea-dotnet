@@ -6,7 +6,7 @@ namespace ProviEmplea.Api.Tests.Soporte;
 
 /// <summary>
 /// Contexto para pruebas con EF InMemory. La BD en memoria no ejecuta vistas SQL, así que
-/// vw_cv_ciego se reproduce aquí con las mismas reglas (solo vecinos activos, renta por rango).
+/// vw_cv_ciego se reproduce aquí con las mismas reglas (solo vecinos activos y aprobados, renta por rango).
 /// Lo que depende de SQL Server (búsqueda sin tildes, CI_AI) lo cubre database/tests/06_vitrina.sql.
 /// Si cambia la vista, actualizar también esta consulta.
 /// </summary>
@@ -21,7 +21,7 @@ public class ContextoPruebas : ApplicationDbContext
         modelBuilder.Entity<TalentoVitrina>().ToInMemoryQuery(() =>
             from p in Set<PerfilLaboral>()
             join u in Set<Usuario>() on p.UsuarioId equals u.Id
-            where u.TipoUsuario == "Vecino" && u.Activo
+            where u.TipoUsuario == "Vecino" && u.Activo && u.EstadoValidacion == "Aprobada"
             select new TalentoVitrina
             {
                 CodigoTalento = CodigoTalento.Formatear(p.Id),

@@ -17,6 +17,10 @@ namespace ProviEmplea.Api.Tests.Soporte;
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _nombreBd = Guid.NewGuid().ToString();
+    private readonly IReadOnlyDictionary<string, string?> _ajustes;
+
+    /// <param name="ajustes">Configuración adicional (p. ej. AdminInicial:Email).</param>
+    public ApiFactory(IReadOnlyDictionary<string, string?>? ajustes = null) => _ajustes = ajustes ?? new Dictionary<string, string?>();
 
     public string DirectorioComprobantes { get; } =
         Path.Combine(Path.GetTempPath(), "proviemplea-tests", Guid.NewGuid().ToString("N"));
@@ -26,6 +30,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Testing");
         builder.UseSetting("Almacenamiento:RutaComprobantes", DirectorioComprobantes);
         builder.UseSetting("Jwt:Key", ClaveJwtPruebas);
+        foreach (var (clave, valor) in _ajustes)
+            builder.UseSetting(clave, valor);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
