@@ -43,6 +43,10 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
   - Ámbitos usados: `db`, `backend`, `infra`, `agents`.
   - **Nunca** agregar a Claude como autor ni coautor (sin `Co-Authored-By`). Si Claude participó, cerrar el mensaje con la línea `Revisión de código con apoyo de Claude.`
 
+## Pendientes técnicos (recordar al usuario al tocar el tema)
+- **Vitrina solo con cuentas aprobadas:** `vw_cv_ciego` muestra vecinos `Activo = 1` aunque estén `Pendiente`. Al implementar la aprobación OMIL (PB_13) filtrar por `EstadoValidacion = 'Aprobada'` en una nueva migración y ajustar `database/tests/03_cv_ciego.sql`. El usuario pidió esperar.
+- **Login/autenticación:** aún no existe; el registro solo crea la cuenta.
+
 ## Agentes del proyecto
 - `db-validator`: migraciones + pruebas de BD, devuelve resumen.
 - `docker-verifier`: stack, contenedores y endpoints, devuelve resumen.
