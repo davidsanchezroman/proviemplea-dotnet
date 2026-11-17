@@ -121,6 +121,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+await app.InicializarAdminAsync();
 
 app.Run();
 
