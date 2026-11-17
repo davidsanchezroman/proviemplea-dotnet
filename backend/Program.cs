@@ -1,5 +1,13 @@
+using System.Text;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using ProviEmplea.Auth;
+using ProviEmplea.Controllers;
 using ProviEmplea.Data;
 using ProviEmplea.Models;
 using ProviEmplea.Services;
@@ -21,22 +29,75 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // 3. Servicios de aplicación (capa Services)
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IHealthService, HealthService>();
 builder.Services.AddScoped<IVecinoService, VecinoService>();
 builder.Services.AddScoped<IComunaService, ComunaService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.Configure<AlmacenamientoOptions>(builder.Configuration.GetSection(AlmacenamientoOptions.Seccion));
 builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
 
-// 4. Registrar Controladores y Swagger
+// 4. Autenticación JWT. La clave se valida al iniciar: sin Jwt__Key la API no arranca.
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.Seccion))
+    .Validate(o => Encoding.UTF8.GetByteCount(o.Key ?? string.Empty) >= JwtOptions.BytesMinimosClave,
+        $"Falta la clave JWT o tiene menos de {JwtOptions.BytesMinimosClave} bytes. Defina Jwt__Key (JWT_KEY en .env).")
+    .ValidateOnStart();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((bearer, jwt) =>
+    {
+        bearer.MapInboundClaims = false; // conservar "sub" y "role" tal como se emiten
+        bearer.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidIssuer = jwt.Value.Issuer,
+            ValidAudience = jwt.Value.Audience,
+            IssuerSigningKey = new SymmetricSecurityKey(jwt.Value.ObtenerClaveValidada()),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            NameClaimType = TokenService.ClaimId,
+            RoleClaimType = TokenService.ClaimRol,
+            ClockSkew = TimeSpan.FromMinutes(1),
+        };
+    });
+builder.Services.AddAuthorization();
+
+// 5. Límite de intentos de login por IP (frena ataques de fuerza bruta)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(AuthController.PoliticaLimiteLogin, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+});
+
+// 6. Registrar Controladores y Swagger
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(c =>
+{
+    // Botón "Authorize" en Swagger para probar endpoints protegidos con el token del login.
+    var esquema = new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Token obtenido en POST /api/auth/login",
+        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" },
+    };
+    c.AddSecurityDefinition("Bearer", esquema);
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement { [esquema] = [] });
+});
 
 var app = builder.Build();
 
-// 5. Habilitar Middleware en Desarrollo (Swagger)
+// 7. Habilitar Middleware en Desarrollo (Swagger)
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -46,10 +107,12 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// 6. Aplicar Política de CORS
+// 8. Aplicar Política de CORS
 app.UseCors("AllowReactApp");
 
 // app.UseHttpsRedirection(); //comentada porque no se está usando HTTPS en desarrollo
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
