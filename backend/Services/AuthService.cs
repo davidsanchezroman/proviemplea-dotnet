@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ProviEmplea.Auth;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
 using ProviEmplea.Models;
@@ -53,10 +54,30 @@ public class AuthService : IAuthService
 
         // Solo se informa el rechazo cuando la contraseña es correcta.
         if (usuario.EstadoValidacion == EstadosValidacion.Rechazada)
+        {
+            var motivo = await MotivoRechazoAsync(usuario, ct);
             return ResultadoLogin.Falla(ErrorLogin.CuentaRechazada,
-                "Tu cuenta fue rechazada por la OMIL. Contacta a la oficina para más información.");
+                "Tu cuenta fue rechazada por la OMIL."
+                + (motivo is null ? "" : $" Motivo: {motivo}")
+                + " Contacta a la oficina para más información.");
+        }
 
         var (token, expira) = _tokens.Emitir(usuario);
         return ResultadoLogin.Ok(new LoginRespuestaDto(token, expira, usuario.Id, usuario.TipoUsuario, usuario.EstadoValidacion));
+    }
+
+    /// <summary>Último motivo registrado por la OMIL (de la cuenta del vecino o de la empresa del usuario).</summary>
+    private async Task<string?> MotivoRechazoAsync(Usuario usuario, CancellationToken ct)
+    {
+        var (tipo, cuentaId) = usuario.TipoUsuario == Roles.Empresa
+            ? (TiposCuenta.Empresa, await _db.UsuariosEmpresa.Where(m => m.UsuarioId == usuario.Id).Select(m => (int?)m.EmpresaId).SingleOrDefaultAsync(ct))
+            : (TiposCuenta.Vecino, (int?)usuario.Id);
+        if (cuentaId is null) return null;
+
+        return await _db.ValidacionesCuenta
+            .Where(v => v.TipoCuenta == tipo && v.CuentaId == cuentaId && v.EstadoNuevo == EstadosValidacion.Rechazada)
+            .OrderByDescending(v => v.Fecha).ThenByDescending(v => v.Id)
+            .Select(v => v.Motivo)
+            .FirstOrDefaultAsync(ct);
     }
 }
