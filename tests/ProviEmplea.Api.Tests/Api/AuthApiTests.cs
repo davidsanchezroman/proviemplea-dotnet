@@ -1,0 +1,103 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using ProviEmplea.Api.Tests.Soporte;
+
+namespace ProviEmplea.Api.Tests.Api;
+
+/// <summary>POST /api/auth/login: emisión del token y respuestas que no filtran información.</summary>
+public sealed class AuthApiTests : IDisposable
+{
+    private const string Ruta = "/api/auth/login";
+    private const string Clave = "Clave2026!";
+
+    private readonly ApiFactory _app = new();
+    private readonly HttpClient _cliente;
+
+    public AuthApiTests() => _cliente = _app.CreateClient();
+
+    public void Dispose() => _app.Dispose();
+
+    private Task<HttpResponseMessage> Login(string email, string password) =>
+        _cliente.PostAsJsonAsync(Ruta, new { email, password });
+
+    [Fact]
+    public async Task Credenciales_validas_devuelven_token_con_id_y_rol_sin_PII()
+    {
+        var id = _app.CrearUsuario("vecina@test.cl", Clave);
+
+        var respuesta = await Login("VECINA@test.cl", Clave);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var sesion = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(id, sesion.GetProperty("usuarioId").GetInt32());
+        Assert.Equal("Vecino", sesion.GetProperty("tipoUsuario").GetString());
+        Assert.Equal("Pendiente", sesion.GetProperty("estadoValidacion").GetString());
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(sesion.GetProperty("token").GetString());
+        Assert.Equal(id.ToString(), jwt.Subject);
+        Assert.Equal("Vecino", jwt.Claims.Single(c => c.Type == "role").Value);
+        Assert.Equal("ProviEmplea", jwt.Issuer);
+        Assert.True(jwt.ValidTo > DateTime.UtcNow.AddMinutes(50));
+        Assert.DoesNotContain(jwt.Claims, c => c.Value.Contains("vecina@test.cl") || c.Value.Contains("María"));
+    }
+
+    [Fact]
+    public async Task Clave_incorrecta_y_correo_inexistente_responden_igual()
+    {
+        _app.CrearUsuario("vecina@test.cl", Clave);
+
+        var claveMala = await Login("vecina@test.cl", "otra-clave");
+        var correoInexistente = await Login("nadie@test.cl", Clave);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, claveMala.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, correoInexistente.StatusCode);
+        var detalle1 = (await claveMala.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
+        var detalle2 = (await correoInexistente.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
+        Assert.Equal("Correo o contraseña incorrectos.", detalle1);
+        Assert.Equal(detalle1, detalle2);
+    }
+
+    [Fact]
+    public async Task Cuenta_desactivada_responde_401_generico()
+    {
+        _app.CrearUsuario("inactiva@test.cl", Clave, activo: false);
+
+        var respuesta = await Login("inactiva@test.cl", Clave);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Cuenta_rechazada_con_clave_correcta_responde_403()
+    {
+        _app.CrearUsuario("rechazada@test.cl", Clave, estado: "Rechazada");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await Login("rechazada@test.cl", Clave)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Login("rechazada@test.cl", "mala-clave")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Mas_de_10_intentos_por_minuto_responden_429()
+    {
+        for (var i = 0; i < 10; i++)
+            Assert.Equal(HttpStatusCode.Unauthorized, (await Login("nadie@test.cl", "x")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Login("nadie@test.cl", "x")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_alterado_es_rechazado()
+    {
+        _app.CrearUsuario("vecina@test.cl", Clave);
+        var cliente = await _app.ClienteAutenticadoAsync("vecina@test.cl", Clave);
+        var token = cliente.DefaultRequestHeaders.Authorization!.Parameter!;
+
+        // Cambiar el último carácter de la firma invalida el token.
+        var alterado = token[..^1] + (token[^1] == 'A' ? 'B' : 'A');
+        cliente.DefaultRequestHeaders.Authorization = new("Bearer", alterado);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/vecinos/me/perfil")).StatusCode);
+    }
+}
