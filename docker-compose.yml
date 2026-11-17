@@ -48,6 +48,9 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ConnectionStrings__DefaultConnection=Server=proviemplea-db,1433;Database=ProviEmpleaDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;
+      - Almacenamiento__RutaComprobantes=/app/uploads/comprobantes
+    volumes:
+      - comprobantes_data:/app/uploads
     ports:
       - "5000:8080"
     networks:
@@ -69,4 +72,6 @@ networks:
 
 volumes:
   sqlserver_data:
+    driver: local
+  comprobantes_data:
     driver: local
