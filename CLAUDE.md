@@ -27,8 +27,9 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - Borrar un usuario con postulaciones está bloqueado por diseño actual (FK NO ACTION en Postulaciones).
 
 ## Configuración
-- Orden: `appsettings.json` → `appsettings.{Env}.json` → variables de entorno (`ConnectionStrings__DefaultConnection`).
-- En Docker la cadena de conexión viene del compose; en Production `appsettings` no define ninguna.
+- Orden: `appsettings.json` → `appsettings.{Env}.json` → user-secrets (solo Development) → variables de entorno (`ConnectionStrings__DefaultConnection`).
+- Ningún `appsettings*.json` define cadena de conexión ni claves. En Docker vienen del compose; en local fuera de Docker, de `dotnet user-secrets` (ver README).
+- La contraseña de SA estuvo versionada en `appsettings.Development.json` (commits iniciales, ya en `origin`): considerarla comprometida.
 - Secretos solo en `.env` (ignorado por git). No agregues contraseñas a archivos versionados.
 - Comprobantes de residencia: `Almacenamiento:RutaComprobantes`. En Docker van al volumen `comprobantes_data` (`/app/uploads`); en local a `backend/uploads/` (ignorado). El backend corre como usuario `app`, no root.
 - Las rutas de la API van en minúsculas (`/api/vecinos/registro`).
