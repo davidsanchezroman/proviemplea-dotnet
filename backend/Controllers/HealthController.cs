@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using ProviEmplea.DTOs;
+using ProviEmplea.Services;
 
 namespace ProviEmplea.Controllers;
 
@@ -6,14 +8,22 @@ namespace ProviEmplea.Controllers;
 [Route("api/[controller]")]
 public class HealthController : ControllerBase
 {
-    [HttpGet]
-    public IActionResult Ping()
+    private readonly IHealthService _healthService;
+
+    public HealthController(IHealthService healthService)
     {
-        return Ok(new 
-        { 
-            status = "Healthy", 
-            message = "API de ProviEmplea (OMIL Providencia) operativa al 100%", 
-            timestamp = DateTime.UtcNow 
-        });
+        _healthService = healthService;
+    }
+
+    /// <summary>Devuelve 200 si la API y la base de datos responden; 503 si la base no está disponible.</summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(HealthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(HealthResponseDto), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<ActionResult<HealthResponseDto>> Get(CancellationToken cancellationToken)
+    {
+        var estado = await _healthService.ObtenerEstadoAsync(cancellationToken);
+        return estado.BaseDeDatosDisponible
+            ? Ok(estado)
+            : StatusCode(StatusCodes.Status503ServiceUnavailable, estado);
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using ProviEmplea.Data;
+using ProviEmplea.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,14 +18,17 @@ builder.Services.AddCors(options =>
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// 3. Registrar Controladores y Swagger
+// 3. Servicios de aplicación (capa Services)
+builder.Services.AddScoped<IHealthService, HealthService>();
+
+// 4. Registrar Controladores y Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// 4. Habilitar Middleware en Desarrollo (Swagger)
+// 5. Habilitar Middleware en Desarrollo (Swagger)
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -34,7 +38,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-// 5. Aplicar Política de CORS
+// 6. Aplicar Política de CORS
 app.UseCors("AllowReactApp");
 
 // app.UseHttpsRedirection(); //comentada porque no se está usando HTTPS en desarrollo
