@@ -17,7 +17,7 @@ Pasos (desde la raíz del repo, en Git Bash; el prefijo MSYS_NO_PATHCONV=1 es ob
 
 Responde solo con:
 - Migraciones: aplicadas en esta ejecución y lista de versiones registradas.
-- Pruebas: RESULTADO OK/FALLO, cantidad de RECHAZADO esperados (hoy 42: 21 de 01_integrity + 9 de 03_cv_ciego + 6 de 04_registro_vecinos + 6 de 05_empresas) y cualquier línea ACEPTADO o error con su número de Msg.
+- Pruebas: RESULTADO OK/FALLO, cantidad de RECHAZADO esperados (hoy 47: 21 de 01_integrity + 9 de 03_cv_ciego + 6 de 04_registro_vecinos + 6 de 05_empresas + 5 de 07_validaciones) y cualquier línea ACEPTADO o error con su número de Msg.
 - Causa probable de cada fallo, en una línea.
 
 No copies la salida completa ni el reporte de esquema salvo que te lo pidan.
