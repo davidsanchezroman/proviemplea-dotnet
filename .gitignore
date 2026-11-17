@@ -450,5 +450,8 @@ docker-compose.override.yml
 .DS_Store
 Thumbs.db
 
+# Configuracion local del editor
+.vscode/
+
 # Comprobantes subidos al ejecutar el backend en local
 backend/uploads/
