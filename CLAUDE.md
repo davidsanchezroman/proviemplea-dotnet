@@ -53,6 +53,9 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - **Login sin tarjeta en Trello:** se implementó en PB_09 (decisión del usuario); falta crear su tarjeta para trazabilidad.
 - **Sin cierre de sesión ni renovación de token:** el token dura 60 min; logout/refresh/revocación quedan para más adelante.
 - **Ley 21.015 es dato sensible (salud):** la vitrina la expone como filtro (RF_04); confirmar con la OMIL que el vecino consiente mostrarla.
+- **Empresas sin verificación por correo (RF_03):** no hay SMTP; cualquiera podría registrar una empresa con un dominio ajeno. Hoy la OMIL valida la empresa (PB_13). Falta el enlace de verificación por correo.
+- **Contraseña inicial de reclutadores:** la define el administrador; falta endpoint para cambiar contraseña.
+- **PB_11:** decidir si empresas en estado `Pendiente` pueden buscar en la vitrina (recomendado: solo `Aprobada`).
 
 ## Agentes del proyecto
 - `db-validator`: migraciones + pruebas de BD, devuelve resumen.
