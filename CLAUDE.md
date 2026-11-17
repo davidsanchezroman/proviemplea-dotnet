@@ -1,0 +1,38 @@
+# ProviEmplea
+
+Portal de empleo inverso y currículum ciego para la OMIL de Providencia.
+Backend .NET 8 (ASP.NET Core + EF Core) · SQL Server 2022 · frontend React/Vite (aún sin código) · Docker Compose.
+
+## Estructura
+- `backend/`: API (`ProviEmplea.Api.csproj`). `Controllers/`, `Models/` (entidades), `Data/ApplicationDbContext.cs`.
+- `database/`: migraciones `V<n>__<nombre>.sql`, `migrate.sh` (las aplica), `tests/` (pruebas de integridad).
+- `docker-compose.yml`: `sqlserver` → `db-init` (migraciones) → `backend`; `frontend` es nginx vacío.
+
+## Comandos
+Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exec` / `docker compose run` que reciba rutas Linux**, si no Git Bash las convierte a rutas de Windows.
+
+- Levantar: `docker compose up -d --build` (requiere `.env`; copiar de `.env.example`).
+- Perfil: `ASPNETCORE_ENVIRONMENT=Production docker compose up -d backend`.
+- Health: `curl localhost:5000/api/health` · Swagger (solo Development): `localhost:5000/swagger`.
+- Pruebas de BD: `MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps --entrypoint /bin/bash db-init /scripts/tests/run-tests.sh`
+- Build local: `dotnet build backend -p:UseAppHost=false` (sin ese flag falla por bloqueo de archivo del apphost).
+- Puertos: API 5000→8080 · frontend 3000 · SQL Server 1433 (`localhost,1433`, usuario `sa`, Trust server certificate).
+
+## Base de datos
+- Nunca edites una migración ya aplicada; crea `V<n+1>__*.sql`, idempotente (`IF OBJECT_ID(...) IS NULL`).
+- Las versiones aplicadas están en `dbo.__SchemaVersions`.
+- Si una restricción nueva cambia lo aceptado o rechazado, actualiza `database/tests/` (cada violación debe imprimir `RECHAZADO`).
+- Borrar un usuario con postulaciones está bloqueado por diseño actual (FK NO ACTION en Postulaciones).
+
+## Configuración
+- Orden: `appsettings.json` → `appsettings.{Env}.json` → variables de entorno (`ConnectionStrings__DefaultConnection`).
+- En Docker la cadena de conexión viene del compose; en Production `appsettings` no define ninguna.
+- Secretos solo en `.env` (ignorado por git). No agregues contraseñas a archivos versionados.
+
+## Git
+- `main` protegida. Trabajo en `develop-gm`; no hacer commit en `develop` ni `main` sin pedirlo.
+- Commits en español, estilo Conventional Commits: `feat(db): ...`, `fix(infra): ...`.
+
+## Agentes del proyecto
+- `db-validator`: migraciones + pruebas de BD, devuelve resumen.
+- `docker-verifier`: stack, contenedores y endpoints, devuelve resumen.
