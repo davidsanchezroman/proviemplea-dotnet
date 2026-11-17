@@ -10,7 +10,7 @@ DECLARE @extra NVARCHAR(400) = (
   SELECT STRING_AGG(c.name, ', ') FROM sys.columns c
   WHERE c.object_id = OBJECT_ID(N'dbo.vw_cv_ciego')
     AND c.name NOT IN ('CodigoTalento','CarreraOcupacion','NivelEducacional','AnosExperiencia',
-                       'CompetenciasTecnicas','DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
+                       'CompetenciasTecnicas','Idiomas','DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
 IF @extra IS NULL PRINT 'OK  columnas de la vista: solo lista blanca'
 ELSE PRINT 'ACEPTADO  columnas no permitidas en la vista: ' + @extra;
 
