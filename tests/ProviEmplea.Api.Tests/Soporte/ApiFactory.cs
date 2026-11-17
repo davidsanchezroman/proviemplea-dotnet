@@ -1,3 +1,6 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +25,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Almacenamiento:RutaComprobantes", DirectorioComprobantes);
+        builder.UseSetting("Jwt:Key", ClaveJwtPruebas);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
@@ -29,10 +33,39 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <summary>Clave solo para pruebas (la real viene de JWT_KEY en .env).</summary>
+    public const string ClaveJwtPruebas = "clave-de-pruebas-proviemplea-con-mas-de-32-bytes";
+
     public int SembrarComunas()
     {
         using var scope = Services.CreateScope();
         return DatosPrueba.SembrarComunas(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
+    }
+
+    public int CrearUsuario(string email, string password, string tipo = "Vecino",
+        string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez")
+    {
+        using var scope = Services.CreateScope();
+        return DatosPrueba.CrearUsuario(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+            email, password, tipo, estado, activo, nombre);
+    }
+
+    public void EnBd(Action<ApplicationDbContext> accion)
+    {
+        using var scope = Services.CreateScope();
+        accion(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
+    }
+
+    /// <summary>Cliente HTTP con el token del usuario indicado en el header Authorization.</summary>
+    public async Task<HttpClient> ClienteAutenticadoAsync(string email, string password)
+    {
+        var cliente = CreateClient();
+        var respuesta = await cliente.PostAsJsonAsync("/api/auth/login", new { email, password });
+        respuesta.EnsureSuccessStatusCode();
+        var sesion = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        cliente.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", sesion.GetProperty("token").GetString());
+        return cliente;
     }
 
     protected override void Dispose(bool disposing)

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using ProviEmplea.Data;
 using ProviEmplea.Models;
 
@@ -5,9 +6,12 @@ namespace ProviEmplea.Api.Tests.Soporte;
 
 public static class DatosPrueba
 {
-    /// <summary>Crea la región y dos comunas; devuelve el Id de Providencia.</summary>
+    /// <summary>Crea la región y tres comunas (si no existen); devuelve el Id de Providencia.</summary>
     public static int SembrarComunas(ApplicationDbContext db)
     {
+        var existente = db.Comunas.FirstOrDefault(c => c.EsProvidencia);
+        if (existente is not null) return existente.Id;
+
         var region = new Region { Nombre = "Metropolitana de Santiago" };
         var providencia = new Comuna { Nombre = "Providencia", EsProvidencia = true, Region = region };
         db.Comunas.AddRange(
@@ -16,5 +20,25 @@ public static class DatosPrueba
             new Comuna { Nombre = "Las Condes", Region = region });
         db.SaveChanges();
         return providencia.Id;
+    }
+
+    /// <summary>Crea un usuario con contraseña hasheada (como lo haría el registro). Devuelve su Id.</summary>
+    public static int CrearUsuario(ApplicationDbContext db, string email, string password,
+        string tipo = "Vecino", string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez")
+    {
+        var usuario = new Usuario
+        {
+            Run = $"{Random.Shared.Next(10_000_000, 25_000_000)}-{Random.Shared.Next(0, 10)}",
+            NombreCompleto = nombre,
+            Email = email,
+            ComunaId = SembrarComunas(db),
+            TipoUsuario = tipo,
+            EstadoValidacion = estado,
+            Activo = activo,
+        };
+        usuario.PasswordHash = new PasswordHasher<Usuario>().HashPassword(usuario, password);
+        db.Usuarios.Add(usuario);
+        db.SaveChanges();
+        return usuario.Id;
     }
 }
