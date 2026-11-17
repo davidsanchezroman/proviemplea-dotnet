@@ -15,6 +15,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<OfertaLaboral> OfertasLaborales => Set<OfertaLaboral>();
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
+    public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ProviEmplea.Data;
+using ProviEmplea.Models;
 using ProviEmplea.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +22,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 // 3. Servicios de aplicación (capa Services)
 builder.Services.AddScoped<IHealthService, HealthService>();
+builder.Services.AddScoped<IVecinoService, VecinoService>();
+builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
+builder.Services.Configure<AlmacenamientoOptions>(builder.Configuration.GetSection(AlmacenamientoOptions.Seccion));
+builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
 
 // 4. Registrar Controladores y Swagger
 builder.Services.AddControllers();
