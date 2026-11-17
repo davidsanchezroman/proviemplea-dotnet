@@ -36,6 +36,9 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - **Autenticación JWT:** `POST /api/auth/login`. Clave en `JWT_KEY` (`.env`) → `Jwt__Key`; sin ella la API no arranca. Claims cortos: `sub` (id) y `role` (`Vecino`/`Empresa`/`AdminOMIL`), sin PII. Login limitado a 10 intentos/min por IP.
 - Endpoints del propio usuario usan `/me/` y toman el id del token (`User.Id()`), nunca de la URL. Protegerlos con `[Authorize(Roles = Roles.X)]`.
 - Textos libres que llegan a la vitrina pasan por `DetectorPii` (correo, teléfono, RUN, URL, nombre del vecino).
+- **Vitrina** (`GET /api/talentos`): solo usuarios de empresas `Aprobada` (se revisa en BD, no en el token). Consulta exclusivamente `vw_cv_ciego` vía `Vitrina` (entidad sin clave). Columnas de texto de la vista en `Latin1_General_CI_AI` (búsqueda sin tildes).
+- **Si cambia `vw_cv_ciego`**, actualizar también `tests/.../Soporte/ContextoPruebas.cs`, que la reproduce para EF InMemory.
+- Pruebas de BD: usar correos `@*.invalid` y cortar con `ACEPTADO` si los datos de prueba no se crean (los datos de demo pueden chocar).
 - Probar con `curl` en Git Bash: escapar tildes en JSON (`Inglés`); Git Bash no envía UTF-8.
 
 ## Git
@@ -55,7 +58,7 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - **Ley 21.015 es dato sensible (salud):** la vitrina la expone como filtro (RF_04); confirmar con la OMIL que el vecino consiente mostrarla.
 - **Empresas sin verificación por correo (RF_03):** no hay SMTP; cualquiera podría registrar una empresa con un dominio ajeno. Hoy la OMIL valida la empresa (PB_13). Falta el enlace de verificación por correo.
 - **Contraseña inicial de reclutadores:** la define el administrador; falta endpoint para cambiar contraseña.
-- **PB_11:** decidir si empresas en estado `Pendiente` pueden buscar en la vitrina (recomendado: solo `Aprobada`).
+- **Aprobación manual de Andes SpA (demo):** se aprobó directo en la BD para probar la vitrina; PB_13 debe dar el endpoint de aprobación a la OMIL.
 
 ## Agentes del proyecto
 - `db-validator`: migraciones + pruebas de BD, devuelve resumen.
