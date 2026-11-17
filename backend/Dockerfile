@@ -14,4 +14,7 @@ RUN dotnet publish -c Release -o /app/publish --no-restore -p:UseAppHost=false
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Directorio de comprobantes con dueño "app": el volumen hereda estos permisos al crearse.
+RUN mkdir -p /app/uploads/comprobantes && chown -R $APP_UID /app/uploads
+USER $APP_UID
 ENTRYPOINT ["dotnet", "ProviEmplea.Api.dll"]
