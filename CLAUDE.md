@@ -28,6 +28,8 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
 - Orden: `appsettings.json` → `appsettings.{Env}.json` → variables de entorno (`ConnectionStrings__DefaultConnection`).
 - En Docker la cadena de conexión viene del compose; en Production `appsettings` no define ninguna.
 - Secretos solo en `.env` (ignorado por git). No agregues contraseñas a archivos versionados.
+- Comprobantes de residencia: `Almacenamiento:RutaComprobantes`. En Docker van al volumen `comprobantes_data` (`/app/uploads`); en local a `backend/uploads/` (ignorado). El backend corre como usuario `app`, no root.
+- Las rutas de la API van en minúsculas (`/api/vecinos/registro`).
 
 ## Git
 - `main` protegida. Trabajo en `develop-gm`; no hacer commit en `develop` ni `main` sin pedirlo.
