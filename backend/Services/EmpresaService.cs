@@ -1,0 +1,216 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using ProviEmplea.Auth;
+using ProviEmplea.Data;
+using ProviEmplea.DTOs;
+using ProviEmplea.Models;
+using ProviEmplea.Validation;
+
+namespace ProviEmplea.Services;
+
+public class EmpresaService : IEmpresaService
+{
+    private const string MensajeCuentaExistente = "Ya existe una cuenta registrada con ese RUN o correo.";
+    private const string MensajeSinEmpresa = "Tu usuario no está asociado a una empresa activa.";
+    private const string MensajeSoloAdministrador = "Solo el administrador de la empresa puede realizar esta acción.";
+
+    private readonly ApplicationDbContext _db;
+    private readonly IPasswordHasher<Usuario> _hasher;
+    private readonly ILogger<EmpresaService> _logger;
+
+    public EmpresaService(ApplicationDbContext db, IPasswordHasher<Usuario> hasher, ILogger<EmpresaService> logger)
+    {
+        _db = db;
+        _hasher = hasher;
+        _logger = logger;
+    }
+
+    public async Task<Resultado<RegistroEmpresaRespuestaDto>> RegistrarAsync(RegistroEmpresaDto dto, CancellationToken ct = default)
+    {
+        var run = RunChileno.Normalizar(dto.Run)!;
+        var rutEmpresa = RunChileno.Normalizar(dto.RutEmpresa)!;
+        var email = dto.Email.Trim().ToLowerInvariant();
+
+        if (!await _db.Comunas.AnyAsync(c => c.Id == dto.ComunaId, ct))
+            return Resultado<RegistroEmpresaRespuestaDto>.Invalido(nameof(dto.ComunaId), "La comuna indicada no existe.");
+        if (!await _db.CategoriasEmpleo.AnyAsync(c => c.Id == dto.SectorIndustrialId, ct))
+            return Resultado<RegistroEmpresaRespuestaDto>.Invalido(nameof(dto.SectorIndustrialId), "El rubro indicado no existe.");
+
+        // El RUT de una empresa es público: se puede informar que ya está registrada.
+        if (await _db.Empresas.AnyAsync(e => e.RutEmpresa == rutEmpresa, ct))
+            return Resultado<RegistroEmpresaRespuestaDto>.Conflicto("Ya existe una empresa registrada con ese RUT.");
+        if (await _db.Usuarios.AnyAsync(u => u.Run == run || u.Email == email, ct))
+            return Resultado<RegistroEmpresaRespuestaDto>.Conflicto(MensajeCuentaExistente);
+
+        var representante = new Usuario
+        {
+            Run = run,
+            NombreCompleto = dto.NombreCompleto.Trim(),
+            Email = email,
+            Telefono = Limpiar(dto.Telefono),
+            ComunaId = dto.ComunaId,
+            TipoUsuario = Roles.Empresa,
+            EstadoValidacion = EstadosValidacion.Pendiente,
+        };
+        representante.PasswordHash = _hasher.HashPassword(representante, dto.Password);
+
+        var empresa = new Empresa
+        {
+            Usuario = representante,
+            RutEmpresa = rutEmpresa,
+            RazonSocial = dto.RazonSocial.Trim(),
+            SectorIndustrialId = dto.SectorIndustrialId,
+            TipoEmpresa = dto.TipoEmpresa,
+            Beneficios = Limpiar(dto.Beneficios),
+            DominioCorreo = CorreoCorporativo.Dominio(email),
+            EstadoValidacion = EstadosValidacion.Pendiente,
+        };
+        empresa.Miembros.Add(new UsuarioEmpresa { Usuario = representante, Rol = RolesEmpresa.Administrador });
+        _db.Empresas.Add(empresa);
+
+        if (!await GuardarAsync(ct))
+            return Resultado<RegistroEmpresaRespuestaDto>.Conflicto(MensajeCuentaExistente);
+
+        _logger.LogInformation("Empresa {EmpresaId} registrada por el usuario {UsuarioId}", empresa.Id, representante.Id);
+        return Resultado<RegistroEmpresaRespuestaDto>.Ok(new RegistroEmpresaRespuestaDto(
+            empresa.Id, representante.Id, empresa.RazonSocial, empresa.EstadoValidacion,
+            "Registro recibido. La OMIL validará la empresa antes de habilitar la búsqueda de talentos."));
+    }
+
+    public async Task<Resultado<EmpresaPerfilDto>> ObtenerAsync(int usuarioId, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct);
+        return membresia is null
+            ? Resultado<EmpresaPerfilDto>.NoEncontrado(MensajeSinEmpresa)
+            : Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
+    }
+
+    public async Task<Resultado<EmpresaPerfilDto>> ActualizarAsync(int usuarioId, ActualizarEmpresaDto dto, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct, rastrear: true);
+        if (membresia is null) return Resultado<EmpresaPerfilDto>.NoEncontrado(MensajeSinEmpresa);
+        if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<EmpresaPerfilDto>.Prohibido(MensajeSoloAdministrador);
+
+        var sector = await _db.CategoriasEmpleo.FindAsync([dto.SectorIndustrialId], ct);
+        if (sector is null)
+            return Resultado<EmpresaPerfilDto>.Invalido(nameof(dto.SectorIndustrialId), "El rubro indicado no existe.");
+
+        var empresa = membresia.Empresa;
+        empresa.RazonSocial = dto.RazonSocial.Trim();
+        empresa.SectorIndustrialId = sector.Id;
+        empresa.SectorIndustrial = sector;
+        empresa.TipoEmpresa = dto.TipoEmpresa;
+        empresa.Beneficios = Limpiar(dto.Beneficios);
+        await _db.SaveChangesAsync(ct);
+
+        return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
+    }
+
+    public async Task<Resultado<IReadOnlyList<MiembroEmpresaDto>>> ListarMiembrosAsync(int usuarioId, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct);
+        if (membresia is null) return Resultado<IReadOnlyList<MiembroEmpresaDto>>.NoEncontrado(MensajeSinEmpresa);
+
+        var miembros = await _db.UsuariosEmpresa.AsNoTracking()
+            .Where(m => m.EmpresaId == membresia.EmpresaId)
+            .OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
+            .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email, m.Rol, m.Usuario.Activo, m.FechaAlta))
+            .ToListAsync(ct);
+        return Resultado<IReadOnlyList<MiembroEmpresaDto>>.Ok(miembros);
+    }
+
+    public async Task<Resultado<MiembroEmpresaDto>> AgregarReclutadorAsync(int usuarioId, NuevoReclutadorDto dto, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct);
+        if (membresia is null) return Resultado<MiembroEmpresaDto>.NoEncontrado(MensajeSinEmpresa);
+        if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<MiembroEmpresaDto>.Prohibido(MensajeSoloAdministrador);
+
+        var email = dto.Email.Trim().ToLowerInvariant();
+        var dominioEmpresa = membresia.Empresa.DominioCorreo;
+        if (dominioEmpresa is null || CorreoCorporativo.Dominio(email) != dominioEmpresa)
+            return Resultado<MiembroEmpresaDto>.Invalido(nameof(dto.Email),
+                $"El correo del reclutador debe ser del dominio de la empresa (@{dominioEmpresa}).");
+
+        var run = RunChileno.Normalizar(dto.Run)!;
+        if (await _db.Usuarios.AnyAsync(u => u.Run == run || u.Email == email, ct))
+            return Resultado<MiembroEmpresaDto>.Conflicto(MensajeCuentaExistente);
+
+        // El reclutador hereda la comuna del administrador y el estado de validación de la empresa.
+        var comunaId = await _db.Usuarios.Where(u => u.Id == usuarioId).Select(u => u.ComunaId).SingleAsync(ct);
+        var reclutador = new Usuario
+        {
+            Run = run,
+            NombreCompleto = dto.NombreCompleto.Trim(),
+            Email = email,
+            Telefono = Limpiar(dto.Telefono),
+            ComunaId = comunaId,
+            TipoUsuario = Roles.Empresa,
+            EstadoValidacion = membresia.Empresa.EstadoValidacion,
+        };
+        reclutador.PasswordHash = _hasher.HashPassword(reclutador, dto.Password);
+        var nuevaMembresia = new UsuarioEmpresa { Usuario = reclutador, EmpresaId = membresia.EmpresaId, Rol = RolesEmpresa.Reclutador };
+        _db.UsuariosEmpresa.Add(nuevaMembresia);
+
+        if (!await GuardarAsync(ct))
+            return Resultado<MiembroEmpresaDto>.Conflicto(MensajeCuentaExistente);
+
+        _logger.LogInformation("Usuario {AdminId} agregó al reclutador {UsuarioId} a la empresa {EmpresaId}",
+            usuarioId, reclutador.Id, membresia.EmpresaId);
+        return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
+            reclutador.Id, reclutador.NombreCompleto, reclutador.Email, nuevaMembresia.Rol, reclutador.Activo, nuevaMembresia.FechaAlta));
+    }
+
+    public async Task<Resultado<MiembroEmpresaDto>> DesactivarMiembroAsync(int usuarioId, int miembroId, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct);
+        if (membresia is null) return Resultado<MiembroEmpresaDto>.NoEncontrado(MensajeSinEmpresa);
+        if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<MiembroEmpresaDto>.Prohibido(MensajeSoloAdministrador);
+        if (miembroId == usuarioId)
+            return Resultado<MiembroEmpresaDto>.Prohibido("No puedes desactivar tu propia cuenta de administrador.");
+
+        // Un usuario de otra empresa responde igual que uno inexistente.
+        var objetivo = await _db.UsuariosEmpresa.Include(m => m.Usuario)
+            .SingleOrDefaultAsync(m => m.UsuarioId == miembroId && m.EmpresaId == membresia.EmpresaId, ct);
+        if (objetivo is null) return Resultado<MiembroEmpresaDto>.NoEncontrado("El usuario no pertenece a tu empresa.");
+        if (objetivo.Rol == RolesEmpresa.Administrador)
+            return Resultado<MiembroEmpresaDto>.Prohibido("No se puede desactivar a un administrador.");
+
+        objetivo.Usuario.Activo = false;
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Usuario {AdminId} desactivó al reclutador {UsuarioId}", usuarioId, miembroId);
+
+        return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
+            objetivo.UsuarioId, objetivo.Usuario.NombreCompleto, objetivo.Usuario.Email, objetivo.Rol, false, objetivo.FechaAlta));
+    }
+
+    /// <summary>Membresía del usuario si está activo; incluye empresa y rubro.</summary>
+    private Task<UsuarioEmpresa?> MembresiaAsync(int usuarioId, CancellationToken ct, bool rastrear = false)
+    {
+        var consulta = _db.UsuariosEmpresa
+            .Include(m => m.Empresa).ThenInclude(e => e.SectorIndustrial)
+            .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo);
+        return (rastrear ? consulta : consulta.AsNoTracking()).SingleOrDefaultAsync(ct);
+    }
+
+    /// <summary>Guarda; devuelve false si un RUN, correo o RUT duplicado entró en paralelo.</summary>
+    private async Task<bool> GuardarAsync(CancellationToken ct)
+    {
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 or 2601 })
+        {
+            return false;
+        }
+    }
+
+    private static string? Limpiar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    private static EmpresaPerfilDto APerfil(UsuarioEmpresa m) => new(
+        m.Empresa.Id, m.Empresa.RutEmpresa, m.Empresa.RazonSocial, m.Empresa.SectorIndustrialId,
+        m.Empresa.SectorIndustrial.Nombre, m.Empresa.TipoEmpresa, m.Empresa.Beneficios,
+        m.Empresa.DominioCorreo, m.Empresa.EstadoValidacion, m.Rol);
+}

@@ -1,0 +1,124 @@
+using System.ComponentModel.DataAnnotations;
+using ProviEmplea.Validation;
+
+namespace ProviEmplea.DTOs;
+
+/// <summary>Registro de una empresa y de su representante (queda como Administrador de la cuenta).</summary>
+public class RegistroEmpresaDto
+{
+    // --- Representante ---
+    /// <example>15.432.876-9</example>
+    [Required(ErrorMessage = "El RUN del representante es obligatorio.")]
+    [Run]
+    public string Run { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "El nombre del representante es obligatorio.")]
+    [StringLength(150, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 150 caracteres.")]
+    public string NombreCompleto { get; set; } = string.Empty;
+
+    /// <example>rrhh@andes.cl</example>
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [EmailAddress(ErrorMessage = "El correo no es válido.")]
+    [CorreoCorporativo]
+    [StringLength(100)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "La contraseña es obligatoria.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "La contraseña debe tener entre 8 y 128 caracteres.")]
+    public string Password { get; set; } = string.Empty;
+
+    [Phone(ErrorMessage = "El teléfono no es válido.")]
+    [StringLength(20)]
+    public string? Telefono { get; set; }
+
+    // --- Empresa ---
+    /// <example>76.123.456-0</example>
+    [Required(ErrorMessage = "El RUT de la empresa es obligatorio.")]
+    [RutEmpresa]
+    public string RutEmpresa { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "La razón social es obligatoria.")]
+    [StringLength(150, MinimumLength = 2, ErrorMessage = "La razón social debe tener entre 2 y 150 caracteres.")]
+    public string RazonSocial { get; set; } = string.Empty;
+
+    /// <summary>Id del rubro (GET /api/rubros).</summary>
+    [Range(1, int.MaxValue, ErrorMessage = "Debe indicar el rubro.")]
+    public int SectorIndustrialId { get; set; }
+
+    /// <summary>Comuna de la empresa (GET /api/comunas).</summary>
+    [Range(1, int.MaxValue, ErrorMessage = "Debe indicar la comuna.")]
+    public int ComunaId { get; set; }
+
+    /// <example>Mediana</example>
+    [Required(ErrorMessage = "El tipo de empresa es obligatorio.")]
+    [AllowedValues("Micro", "Pequeña", "Mediana", "Grande", "Sin fines de lucro", "Pública",
+        ErrorMessage = "Tipo no válido. Use: Micro, Pequeña, Mediana, Grande, Sin fines de lucro o Pública.")]
+    public string TipoEmpresa { get; set; } = string.Empty;
+
+    /// <example>Seguro complementario, horario flexible</example>
+    [StringLength(500)]
+    public string? Beneficios { get; set; }
+}
+
+public record RegistroEmpresaRespuestaDto(int EmpresaId, int UsuarioId, string RazonSocial, string EstadoValidacion, string Mensaje);
+
+/// <summary>Datos editables del perfil corporativo. El RUT no se modifica.</summary>
+public class ActualizarEmpresaDto
+{
+    [Required(ErrorMessage = "La razón social es obligatoria.")]
+    [StringLength(150, MinimumLength = 2)]
+    public string RazonSocial { get; set; } = string.Empty;
+
+    [Range(1, int.MaxValue, ErrorMessage = "Debe indicar el rubro.")]
+    public int SectorIndustrialId { get; set; }
+
+    [Required(ErrorMessage = "El tipo de empresa es obligatorio.")]
+    [AllowedValues("Micro", "Pequeña", "Mediana", "Grande", "Sin fines de lucro", "Pública",
+        ErrorMessage = "Tipo no válido. Use: Micro, Pequeña, Mediana, Grande, Sin fines de lucro o Pública.")]
+    public string TipoEmpresa { get; set; } = string.Empty;
+
+    [StringLength(500)]
+    public string? Beneficios { get; set; }
+}
+
+public record EmpresaPerfilDto(
+    int Id,
+    string RutEmpresa,
+    string RazonSocial,
+    int SectorIndustrialId,
+    string Rubro,
+    string? TipoEmpresa,
+    string? Beneficios,
+    string? DominioCorreo,
+    string EstadoValidacion,
+    string MiRol);
+
+/// <summary>Reclutador de RR.HH. que el Administrador agrega a la cuenta de la empresa.</summary>
+public class NuevoReclutadorDto
+{
+    [Required(ErrorMessage = "El RUN es obligatorio.")]
+    [Run]
+    public string Run { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "El nombre es obligatorio.")]
+    [StringLength(150, MinimumLength = 3)]
+    public string NombreCompleto { get; set; } = string.Empty;
+
+    /// <summary>Debe tener el mismo dominio que el correo de la empresa.</summary>
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [EmailAddress(ErrorMessage = "El correo no es válido.")]
+    [StringLength(100)]
+    public string Email { get; set; } = string.Empty;
+
+    /// <summary>Contraseña inicial; el reclutador debería cambiarla (pendiente: cambio de contraseña).</summary>
+    [Required(ErrorMessage = "La contraseña inicial es obligatoria.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "La contraseña debe tener entre 8 y 128 caracteres.")]
+    public string Password { get; set; } = string.Empty;
+
+    [Phone] [StringLength(20)]
+    public string? Telefono { get; set; }
+}
+
+public record MiembroEmpresaDto(int UsuarioId, string NombreCompleto, string Email, string Rol, bool Activo, DateTime FechaAltaUtc);
+
+public record RubroDto(int Id, string Nombre, string? Descripcion);

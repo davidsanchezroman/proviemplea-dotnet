@@ -1,0 +1,23 @@
+using ProviEmplea.DTOs;
+
+namespace ProviEmplea.Services;
+
+public interface IEmpresaService
+{
+    Task<Resultado<RegistroEmpresaRespuestaDto>> RegistrarAsync(RegistroEmpresaDto dto, CancellationToken ct = default);
+
+    /// <summary>Empresa del usuario autenticado (cualquier rol).</summary>
+    Task<Resultado<EmpresaPerfilDto>> ObtenerAsync(int usuarioId, CancellationToken ct = default);
+
+    /// <summary>Solo Administrador.</summary>
+    Task<Resultado<EmpresaPerfilDto>> ActualizarAsync(int usuarioId, ActualizarEmpresaDto dto, CancellationToken ct = default);
+
+    /// <summary>Usuarios de la empresa del usuario autenticado (cualquier rol).</summary>
+    Task<Resultado<IReadOnlyList<MiembroEmpresaDto>>> ListarMiembrosAsync(int usuarioId, CancellationToken ct = default);
+
+    /// <summary>Solo Administrador. El correo debe ser del dominio de la empresa.</summary>
+    Task<Resultado<MiembroEmpresaDto>> AgregarReclutadorAsync(int usuarioId, NuevoReclutadorDto dto, CancellationToken ct = default);
+
+    /// <summary>Solo Administrador. Desactiva (no borra) a un reclutador de su empresa.</summary>
+    Task<Resultado<MiembroEmpresaDto>> DesactivarMiembroAsync(int usuarioId, int miembroId, CancellationToken ct = default);
+}

@@ -16,6 +16,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<OfertaLaboral> OfertasLaborales => Set<OfertaLaboral>();
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
+    public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,5 +26,17 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Postulacion>()
             .HasIndex(p => new { p.OfertaLaboralId, p.PerfilLaboralId })
             .IsUnique();
+
+        // Miembros de empresa: PK = UsuarioId (un usuario, una empresa). Igual que en V7,
+        // la FK a Empresas no borra en cascada (evita dos rutas de cascada en SQL Server).
+        modelBuilder.Entity<UsuarioEmpresa>(e =>
+        {
+            e.ToTable("UsuariosEmpresa");
+            e.HasKey(m => m.UsuarioId);
+            e.HasOne(m => m.Usuario).WithOne(u => u.MembresiaEmpresa)
+                .HasForeignKey<UsuarioEmpresa>(m => m.UsuarioId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(m => m.Empresa).WithMany(em => em.Miembros)
+                .HasForeignKey(m => m.EmpresaId).OnDelete(DeleteBehavior.NoAction);
+        });
     }
 }

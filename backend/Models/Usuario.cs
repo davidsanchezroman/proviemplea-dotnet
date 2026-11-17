@@ -19,6 +19,7 @@ public class Usuario
     public Comuna Comuna { get; set; } = null!;
     public PerfilLaboral? PerfilLaboral { get; set; }
     public Empresa? Empresa { get; set; }
+    public UsuarioEmpresa? MembresiaEmpresa { get; set; }
     public ICollection<ComprobanteResidencia> ComprobantesResidencia { get; set; } = new List<ComprobanteResidencia>();
 }
 
