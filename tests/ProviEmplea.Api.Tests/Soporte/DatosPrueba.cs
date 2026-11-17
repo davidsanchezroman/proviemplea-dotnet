@@ -22,6 +22,18 @@ public static class DatosPrueba
         return providencia.Id;
     }
 
+    /// <summary>Crea los rubros "Tecnología" y "Otro" (si no existen); devuelve el Id de "Tecnología".</summary>
+    public static int SembrarRubros(ApplicationDbContext db)
+    {
+        var existente = db.CategoriasEmpleo.FirstOrDefault(c => c.Nombre == "Tecnología");
+        if (existente is not null) return existente.Id;
+
+        var tecnologia = new CategoriaEmpleo { Nombre = "Tecnología" };
+        db.CategoriasEmpleo.AddRange(new CategoriaEmpleo { Nombre = "Otro" }, tecnologia, new CategoriaEmpleo { Nombre = "Salud" });
+        db.SaveChanges();
+        return tecnologia.Id;
+    }
+
     /// <summary>Crea un usuario con contraseña hasheada (como lo haría el registro). Devuelve su Id.</summary>
     public static int CrearUsuario(ApplicationDbContext db, string email, string password,
         string tipo = "Vecino", string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez")

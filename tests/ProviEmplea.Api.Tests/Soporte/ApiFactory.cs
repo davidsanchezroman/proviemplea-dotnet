@@ -42,6 +42,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         return DatosPrueba.SembrarComunas(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
 
+    public int SembrarRubros()
+    {
+        using var scope = Services.CreateScope();
+        return DatosPrueba.SembrarRubros(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
+    }
+
     public int CrearUsuario(string email, string password, string tipo = "Vecino",
         string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez")
     {
