@@ -18,6 +18,9 @@ Requisitos: Docker Desktop y Git Bash (en Windows).
      openssl rand -base64 48
      ```
      Sin esta clave el backend no arranca.
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_RUN`, `ADMIN_NOMBRE`: primer administrador OMIL, que se crea al iniciar
+     la API si el correo no existe. Contraseña de al menos 12 caracteres y RUN con dígito verificador válido.
+     Sin él nadie puede aprobar cuentas.
 3. Levantar el stack (aplica las migraciones de la BD automáticamente):
    ```bash
    docker compose up -d --build
@@ -25,6 +28,11 @@ Requisitos: Docker Desktop y Git Bash (en Windows).
 4. Verificar:
    - API: `curl localhost:5000/api/health` → `"status":"Healthy"`
    - Swagger: <http://localhost:5000/swagger> (botón **Authorize** para endpoints con login)
+5. (Opcional) Cargar datos de demostración: 8 vecinos y 2 empresas ficticias, contraseña `Demo2026!`.
+   Usa la API real y se puede ejecutar varias veces:
+   ```bash
+   bash demo/cargar-demo.sh
+   ```
 
 ## Ejecutar el backend fuera de Docker (opcional)
 
