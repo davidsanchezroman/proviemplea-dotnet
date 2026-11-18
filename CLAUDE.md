@@ -51,7 +51,7 @@ Entorno Windows con Git Bash. **Antepón `MSYS_NO_PATHCONV=1` a todo `docker exe
   - Título: imperativo ("agregar", "corregir"; nunca "agregado"/"corrigiendo"), máximo 50 caracteres, sin punto final.
   - Cuerpo solo si el cambio es complejo: línea en blanco tras el título, explica el porqué y el impacto (no el cómo), máximo 72 caracteres por línea.
   - Ámbitos usados: `db`, `backend`, `infra`, `agents`.
-  - **Nunca** agregar a Claude como autor ni coautor (sin `Co-Authored-By`). Si Claude participó en el código, cerrar el mensaje con la línea `Desarrollado con apoyo de Claude bajo dirección y revisión del autor.`
+  - **Nunca** agregar a Claude como autor ni coautor (sin `Co-Authored-By`). Si Claude participó en el código, cerrar el mensaje con la línea `Desarrollado por el equipo, revisado y testeado con apoyo de Claude.`
 
 ## Pendientes técnicos (recordar al usuario al tocar el tema)
 - **Login sin tarjeta en Trello:** se implementó en PB_09 (decisión del usuario); falta crear su tarjeta para trazabilidad.
