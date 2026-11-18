@@ -455,3 +455,6 @@ Thumbs.db
 
 # Comprobantes subidos al ejecutar el backend en local
 backend/uploads/
+
+# Instrucciones locales de Claude Code (no se versionan)
+CLAUDE.md
