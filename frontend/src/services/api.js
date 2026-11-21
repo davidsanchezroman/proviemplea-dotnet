@@ -1,0 +1,159 @@
+import axios from 'axios';
+import { API_BASE_URL } from '../constants/api';
+
+const api = axios.create({
+    baseURL: API_BASE_URL,
+    headers: { 'Content-Type': 'application/json' },
+    timeout: 10000,
+});
+
+api.interceptors.request.use(
+    (config) => {
+        const token = localStorage.getItem('token');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
+        return config;
+    },
+    (error) => Promise.reject(error)
+);
+
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
+    }
+);
+
+export const authService = {
+    login: (datos) => api.post('/auth/login', {
+        email: datos.correo ?? datos.email,
+        password: datos.password,
+    }),
+    registrarTalento: (datos) => {
+        const formData = new FormData();
+        Object.entries(datos).forEach(([key, value]) => {
+            if (value !== undefined && value !== null) formData.append(key, value);
+        });
+        return api.post('/vecinos/registro', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
+    registrarEmpresa: (datos) => api.post('/empresas/registro', datos),
+};
+
+export const catalogoService = {
+    getRubros: () => api.get('/rubros'),
+    getComunass: () => api.get('/comunas'),
+    getComunas: () => api.get('/comunas'),
+    getCompetencias: () => Promise.resolve({ data: [] }),
+    getIdiomas: () => Promise.resolve({ data: [] }),
+    getRangosRenta: () => Promise.resolve({ data: [] }),
+    getEstadosSeguimiento: () => Promise.resolve({ data: [] }),
+};
+
+export const talentoService = {
+    getPerfil: () => api.get('/vecinos/me/perfil'),
+    updatePerfil: (datos) => api.put('/vecinos/me/perfil', datos),
+    addEducacion: (datos) => api.post('/vecinos/me/perfil', datos),
+    updateEducacion: (id, datos) => api.put('/vecinos/me/perfil', datos),
+    deleteEducacion: () => Promise.resolve({ data: null }),
+    addLaboral: (datos) => api.put('/vecinos/me/perfil', datos),
+    updateLaboral: (id, datos) => api.put('/vecinos/me/perfil', datos),
+    deleteLaboral: () => Promise.resolve({ data: null }),
+    updateCompetencias: (datos) => api.put('/vecinos/me/perfil', datos),
+    updateIdiomas: (datos) => api.put('/vecinos/me/perfil', datos),
+    getMisSolicitudes: () => Promise.resolve({ data: [] }),
+    getEstadisticas: () => Promise.resolve({ data: [] }),
+    getHistorial: () => Promise.resolve({ data: [] }),
+};
+
+export const vitrinaService = {
+    getTalentos: (filtros) => api.get('/talentos', { params: filtros }),
+    getTalento: async (codigoTalento) => {
+        const res = await api.get('/talentos', {
+            params: { pagina: 1, tamanoPagina: 50 },
+        });
+        const talento = (res.data.resultados || [])
+            .find(item => item.codigoTalento === codigoTalento);
+        if (!talento) {
+            throw new Error('Talento no encontrado en la vitrina.');
+        }
+        return { data: talento };
+    },
+};
+
+export const archivoService = {
+    getMisArchivos: () => Promise.resolve({ data: [] }),
+    subirArchivo: (formData) => api.post('/comprobantes', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+    }),
+    eliminarArchivo: (id) => Promise.resolve({ data: null }),
+};
+
+export const perfeccionamientoService = {
+    getMisCursos: () => Promise.resolve({ data: [] }),
+    addCurso: (datos) => Promise.resolve({ data: datos }),
+    updateCurso: (id, datos) => Promise.resolve({ data: datos }),
+    deleteCurso: (id) => Promise.resolve({ data: null }),
+};
+
+export const empresaService = {
+    getPerfil: () => api.get('/empresas/me'),
+    updatePerfil: (datos) => api.put('/empresas/me', datos),
+    getUsuarios: () => api.get('/empresas/me/usuarios'),
+    addUsuario: (datos) => api.post('/empresas/me/usuarios', datos),
+    deleteUsuario: (id) => api.delete(`/empresas/me/usuarios/${id}`),
+    getSolicitudes: () => Promise.resolve({ data: [] }),
+};
+
+export const solicitudService = {
+    crear: () => Promise.reject(new Error('Las postulaciones todavía no están disponibles en la API.')),
+    getDetalle: (id) => Promise.resolve({ data: null }),
+    updateEstado: (id, datos) => Promise.resolve({ data: null }),
+    updateNotas: (id, datos) => Promise.resolve({ data: null }),
+};
+
+export const adminService = {
+    getUsuarios: ({ estado = 'Pendiente', pagina = 1, tamanoPagina = 20 } = {}) =>
+        api.get('/admin/vecinos', { params: { estado, pagina, tamanoPagina } }),
+    validarUsuario: (id, datos) => api.patch(`/admin/vecinos/${id}/estado`, {
+        estado: datos.estado ?? datos.estado_validacion,
+        motivo: datos.motivo,
+    }),
+    getTalentos: (filtros = {}) => api.get('/admin/vecinos', { params: filtros }),
+    marcarContratado: (id, datos) => api.patch(`/admin/vecinos/${id}/estado`, datos),
+    getEmpresas: ({ estado = 'Pendiente', pagina = 1, tamanoPagina = 20 } = {}) =>
+        api.get('/admin/empresas', { params: { estado, pagina, tamanoPagina } }),
+    getEmpresa: (id) => api.get(`/admin/empresas/${id}`),
+    getVecino: (id) => api.get(`/admin/vecinos/${id}`),
+    getComprobante: (id) => api.get(`/admin/comprobantes/${id}/archivo`, { responseType: 'blob' }),
+    validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
+    getSolicitudes: () => Promise.resolve({ data: [] }),
+    getEstadisticas: async () => {
+        const [talentosAprobados, talentosPendientes, empresasAprobadas, empresasPendientes] =
+            await Promise.all([
+                api.get('/admin/vecinos', { params: { estado: 'Aprobada', pagina: 1, tamanoPagina: 1 } }),
+                api.get('/admin/vecinos', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
+                api.get('/admin/empresas', { params: { estado: 'Aprobada', pagina: 1, tamanoPagina: 1 } }),
+                api.get('/admin/empresas', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
+            ]);
+        return {
+            data: {
+                total_talentos: talentosAprobados.data.totalResultados,
+                total_empresas: empresasAprobadas.data.totalResultados,
+                solicitudes_activas: 0,
+                pendientes_validacion: talentosPendientes.data.totalResultados + empresasPendientes.data.totalResultados,
+                contratados: 0,
+                procesos_activos: 0,
+            },
+        };
+    },
+};
+
+export default api;
