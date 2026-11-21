@@ -64,7 +64,8 @@ services:
 
   # 4. Frontend (Nginx base hasta que exista el código React/Vite)
   frontend:
-    image: nginx:alpine
+    build:
+      context: ./frontend
     container_name: proviemplea-frontend
     restart: always
     ports:
