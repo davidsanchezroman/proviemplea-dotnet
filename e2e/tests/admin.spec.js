@@ -56,5 +56,22 @@ test.describe('Panel OMIL', () => {
     }).then((r) => r.json());
     expect(detalle.vecino.estadoValidacion).toBe('Rechazada');
     expect(detalle.historial.length).toBeGreaterThan(0);
+    // La ficha muestra el historial con el motivo (antes solo estaba en la API).
+    await expect(page.getByText('Motivo: El comprobante no es legible (prueba E2E).')).toBeVisible();
+  });
+
+  test('E2E-24 "Rechazar" desde el listado lleva a la ficha para indicar el motivo', async ({ page }) => {
+    const { id } = await registrarVecinoPrueba();
+    await page.goto('/admin/talentos');
+    const fila = page.locator('tr', { hasText: `ID: ${id}` });
+    await fila.getByRole('link', { name: 'Rechazar' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/talentos/${id}$`));
+
+    // Limpieza: se rechaza con motivo para que el vecino de prueba no quede pendiente en la demo.
+    await page.getByPlaceholder('Motivo obligatorio al rechazar (mínimo 10 caracteres)')
+      .fill('Vecino de prueba E2E, se rechaza al terminar.');
+    const patch = page.waitForResponse((r) => r.url().includes(`/api/admin/vecinos/${id}/estado`));
+    await page.getByRole('button', { name: 'Rechazar' }).click();
+    expect((await patch).status()).toBe(200);
   });
 });
