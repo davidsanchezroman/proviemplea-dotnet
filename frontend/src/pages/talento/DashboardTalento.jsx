@@ -14,7 +14,7 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import {
     User, FileText, Briefcase, Clock, Eye,
-    ArrowRight, CheckCircle, AlertTriangle, Upload
+    ArrowRight, AlertTriangle, Upload
 } from 'lucide-react';
 
 const DashboardTalento = () => {
@@ -74,7 +74,8 @@ const DashboardTalento = () => {
                             </Link>
                         </div>
 
-                        {/* Banner validación pendiente */}
+                        {/* Banner validación pendiente: solo mientras la OMIL no aprueba la cuenta */}
+                        {usuario?.estadoValidacion === 'Pendiente' && (
                         <div className="bg-yellow-50 border border-yellow-200 rounded-2xl p-5
               flex items-start gap-4">
                             <div className="w-10 h-10 bg-yellow-100 rounded-xl flex items-center
@@ -97,6 +98,7 @@ const DashboardTalento = () => {
                                 Subir documentos
                             </Link>
                         </div>
+                        )}
 
                         {/* KPIs */}
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
