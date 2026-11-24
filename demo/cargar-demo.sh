@@ -47,7 +47,8 @@ dv() { local b=$1 s=0 f=2 i r; for ((i=${#b}-1; i>=0; i--)); do s=$((s + ${b:i:1
 
 login() { local r; r=$(json POST "{\"email\":\"$1\",\"password\":\"$CLAVE\"}" /api/auth/login); [ "$(codigo "$r")" = 200 ] && cuerpo "$r"; }
 
-printf '%%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%%%EOF\n' > "$TMP/comprobante.pdf"
+# Comprobante de ejemplo legible y rotulado como ficticio (la OMIL lo abre desde la ficha del vecino).
+cp "$RAIZ/demo/comprobante-demo.pdf" "$TMP/comprobante.pdf"
 
 ADMIN=$(json POST "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" /api/auth/login)
 [ "$(codigo "$ADMIN")" = 200 ] || { echo "No se pudo iniciar sesión como admin OMIL ($ADMIN_EMAIL)."; exit 1; }
