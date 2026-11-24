@@ -1,0 +1,44 @@
+// Portal del vecino aprobado (RF_01, RF_02). Solo lectura: el intento con PII
+// lo rechaza la API (400), así que el perfil de demo no cambia.
+import { test, expect } from '@playwright/test';
+import { API, sesion } from '../soporte.js';
+
+test.use({ storageState: sesion('vecino') });
+
+test.describe('Portal del vecino', () => {
+  test('E2E-18 un vecino aprobado no ve el aviso de cuenta pendiente', async ({ page }) => {
+    await page.goto('/talento/dashboard');
+    await expect(page.getByText('Bienvenido/a')).toBeVisible();
+    await expect(page.getByText('Cuenta pendiente de validación')).toHaveCount(0);
+  });
+
+  test('E2E-19 "Mi CV Ciego" muestra el mismo código TAL que la vitrina', async ({ page }) => {
+    const respuesta = page.waitForResponse((r) => r.url().includes('/api/vecinos/me/perfil') && r.status() === 200);
+    await page.goto('/talento/cv-ciego');
+    const perfil = await (await respuesta).json();
+    await expect(page.getByRole('heading', { name: perfil.codigoTalento })).toBeVisible();
+    await expect(page.getByText(perfil.carreraOcupacion).first()).toBeVisible();
+    // Antes mostraba un código aleatorio "PVD-2026-xxx" que cambiaba al recargar.
+    await expect(page.getByText(/PVD-2026/)).toHaveCount(0);
+  });
+
+  test('E2E-20 el perfil muestra el motivo real cuando se escribe un teléfono (DetectorPii)', async ({ page }) => {
+    await page.goto('/talento/completar-perfil');
+    await expect(page.locator('select[name="nivelEducacional"] option[value="Técnica"]')).toHaveCount(1);
+
+    const idiomas = page.getByPlaceholder('Idiomas separados por coma');
+    await expect(idiomas).not.toHaveValue('');
+    const original = await idiomas.inputValue();
+    await idiomas.fill('Llamar al +56 9 1234 5678');
+    const put = page.waitForResponse((r) => r.url().includes('/api/vecinos/me/perfil') && r.request().method() === 'PUT');
+    await page.getByRole('button', { name: 'Guardar perfil' }).click();
+    expect((await put).status()).toBe(400);
+    await expect(page.getByText(/número de teléfono/)).toBeVisible();
+
+    // El perfil guardado no cambió.
+    const token = await page.evaluate(() => localStorage.getItem('token'));
+    const perfil = await fetch(`${API}/vecinos/me/perfil`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => r.json());
+    expect(perfil.idiomas.join(', ')).toBe(original);
+  });
+});
