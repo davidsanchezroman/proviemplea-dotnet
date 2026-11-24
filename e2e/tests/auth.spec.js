@@ -21,10 +21,16 @@ test.describe('Inicio de sesión', () => {
     expect(llamadas).toBe(0);
   });
 
-  test('E2E-05 [bug conocido] credenciales incorrectas muestran el error (services/api.js:24)', async ({ page }) => {
-    test.fail(true, 'El interceptor trata el 401 del login como sesión expirada y recarga /login, borrando el mensaje');
+  test('E2E-05 credenciales incorrectas muestran el error sin recargar la página', async ({ page }) => {
     await ingresar(page, 'no.existe@e2e.invalid', 'ClaveIncorrecta1!');
-    await expect(page.getByRole('alert')).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('alert')).toContainText(/incorrect/i, { timeout: 5_000 });
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('E2E-23 un vecino rechazado ve el motivo de la OMIL al iniciar sesión', async ({ page }) => {
+    // Luis Herrera queda rechazado por demo/cargar-demo.sh; solo se lee, no se modifica.
+    await ingresar(page, 'luis.herrera@demo.cl', DEMO_PASSWORD);
+    await expect(page.getByRole('alert')).toContainText('fuera de Providencia', { timeout: 5_000 });
   });
 
   test('E2E-06 la empresa aprobada entra a su panel', async ({ page }) => {
