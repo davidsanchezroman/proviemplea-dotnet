@@ -51,6 +51,8 @@ const Login = () => {
             else navigate('/talento/dashboard');
         } catch (err) {
             setErrorApi(
+                // 403 (cuenta pendiente/rechazada con su motivo) y 429 (límite de intentos) traen `detail`.
+                err.response?.data?.detail ||
                 err.response?.data?.message ||
                 'Correo o contraseña incorrectos. Por favor intenta nuevamente.'
             );
