@@ -41,4 +41,18 @@ test.describe('Portal del vecino', () => {
       .then((r) => r.json());
     expect(perfil.idiomas.join(', ')).toBe(original);
   });
+
+  test('E2E-25 "Mi Perfil" muestra el perfil real y el estado de la cuenta', async ({ page }) => {
+    const respuesta = page.waitForResponse((r) => r.url().includes('/api/vecinos/me/perfil') && r.status() === 200);
+    await page.goto('/talento/perfil');
+    const perfil = await (await respuesta).json();
+    await expect(page.getByText(`Código de talento ${perfil.codigoTalento}`)).toBeVisible();
+    await expect(page.getByText('Cuenta validada por la OMIL')).toBeVisible();
+    await expect(page.getByText('Pendiente de validación')).toHaveCount(0);
+    for (const competencia of perfil.competencias) {
+      await expect(page.getByText(competencia, { exact: true })).toBeVisible();
+    }
+    // Camila tiene los cinco datos del CV ciego completos.
+    await expect(page.getByText('100%')).toBeVisible();
+  });
 });
