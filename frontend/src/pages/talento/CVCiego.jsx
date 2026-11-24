@@ -4,15 +4,21 @@
 // descripción: Muestra cómo ve la empresa el
 // perfil del vecino. Sin datos personales.
 // Solo experiencia, competencias y habilidades.
+// Datos: GET /api/vecinos/me/perfil (mismo código TAL que la vitrina).
 // =============================================
 
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import { useAuth } from '../../context/AuthContext';
 import { talentoService } from '../../services/api';
-import { Eye, Lock, Download, CheckCircle, Briefcase, GraduationCap, Zap, Globe, Clock, MapPin } from 'lucide-react';
+import { Eye, Lock, Printer, CheckCircle, Briefcase, GraduationCap, Zap, Globe, Loader2 } from 'lucide-react';
+
+const formatoCLP = (valor) => `$${Number(valor).toLocaleString('es-CL')}`;
 
 const CVCiego = () => {
+    const { usuario } = useAuth();
     const [perfil, setPerfil] = useState(null);
     const [loading, setLoading] = useState(true);
 
@@ -20,8 +26,9 @@ const CVCiego = () => {
         const cargar = async () => {
             try {
                 const res = await talentoService.getPerfil();
-                setPerfil(res.data.data);
+                setPerfil(res.data);
             } catch {
+                // 404: el vecino todavía no crea su perfil.
                 setPerfil(null);
             } finally {
                 setLoading(false);
@@ -29,6 +36,8 @@ const CVCiego = () => {
         };
         cargar();
     }, []);
+
+    const aprobado = usuario?.estadoValidacion === 'Aprobada';
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -48,13 +57,16 @@ const CVCiego = () => {
                                     Así te ven las empresas — sin datos personales identificables.
                                 </p>
                             </div>
-                            <button
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
+                            {perfil && (
+                                <button
+                                    onClick={() => window.print()}
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                   text-white text-sm font-semibold transition-opacity hover:opacity-90"
-                                style={{ backgroundColor: '#0F243E' }}>
-                                <Download className="w-4 h-4" />
-                                Descargar PDF
-                            </button>
+                                    style={{ backgroundColor: '#0F243E' }}>
+                                    <Printer className="w-4 h-4" />
+                                    Imprimir
+                                </button>
+                            )}
                         </div>
 
                         {/* Banner informativo */}
@@ -66,204 +78,160 @@ const CVCiego = () => {
                             <div>
                                 <p className="font-bold text-white text-sm">¿Qué es el CV Ciego?</p>
                                 <p className="text-slate-300 text-xs mt-1 leading-relaxed">
-                                    Tu perfil se muestra a las empresas sin nombre, foto, edad, género ni dirección.
-                                    Solo ven tus competencias, experiencia y habilidades. Esto elimina sesgos
+                                    Tu perfil se muestra a las empresas sin nombre, RUN, correo, teléfono ni dirección.
+                                    Solo ven tus competencias, experiencia y un rango de renta. Esto elimina sesgos
                                     inconscientes en el proceso de selección.
                                 </p>
                             </div>
                         </div>
 
-                        {/* CV Ciego */}
-                        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-
-                            {/* Header del CV */}
-                            <div className="p-6 border-b border-slate-100"
-                                style={{ background: 'linear-gradient(135deg, #0F243E, #4D9FC1)' }}>
-                                <div className="flex items-start justify-between">
-                                    <div>
-                                        <div className="flex items-center gap-2 mb-3">
-                                            <span className="bg-white/20 text-white text-xs font-black
-                        px-2.5 py-1 rounded-lg uppercase tracking-wider">
-                                                CV Ciego
-                                            </span>
-                                            <span className="bg-green-400/20 text-green-300 text-xs font-bold
-                        px-2.5 py-1 rounded-lg">
-                                                ✓ Verificado OMIL
-                                            </span>
-                                        </div>
-                                        <p className="text-white/60 text-xs font-mono uppercase tracking-widest">
-                                            Código oficial
-                                        </p>
-                                        <h2 className="text-2xl font-black text-white mt-1">
-                                            TALENTO PVD-2026-{String(Math.floor(Math.random() * 999)).padStart(3, '0')}
-                                        </h2>
-                                        <p className="text-white/80 text-sm mt-1">
-                                            {perfil?.resumen ? 'Perfil activo' : 'Perfil en construcción'}
-                                        </p>
-                                    </div>
-                                    <div className="bg-white/10 p-3 rounded-xl border border-white/20">
-                                        <Lock className="w-6 h-6 text-white/60" />
-                                    </div>
-                                </div>
+                        {loading ? (
+                            <div className="flex items-center justify-center h-48">
+                                <Loader2 className="w-8 h-8 animate-spin text-[#4D9FC1]" />
                             </div>
+                        ) : !perfil ? (
+                            <div className="bg-white rounded-2xl border border-slate-100 p-8 text-center space-y-3">
+                                <p className="font-bold text-[#0F243E]">Aún no tienes un perfil laboral.</p>
+                                <p className="text-sm text-slate-500">Complétalo para obtener tu código de talento y aparecer en la vitrina.</p>
+                                <Link to="/talento/completar-perfil"
+                                    className="inline-block px-4 py-2 rounded-xl bg-[#4D9FC1] text-white text-sm font-bold">
+                                    Completar perfil
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
 
-                            {/* Contenido del CV */}
-                            <div className="p-6 space-y-6">
-
-                                {/* Datos ocultos */}
-                                <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
-                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-                                        Datos protegidos — No visibles para empresas
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {['Nombre completo', 'Edad', 'Género', 'Dirección', 'Fotografía', 'RUT'].map(item => (
-                                            <span key={item} className="flex items-center gap-1.5 text-xs
-                        bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-lg font-medium">
-                                                <Lock className="w-3 h-3" />
-                                                {item}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Resumen */}
-                                {perfil?.resumen && (
-                                    <div>
-                                        <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3">
-                                            Resumen profesional
-                                        </h3>
-                                        <p className="text-slate-700 text-sm leading-relaxed">
-                                            {perfil.resumen}
-                                        </p>
-                                    </div>
-                                )}
-
-                                {/* Disponibilidad */}
-                                <div>
-                                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3">
-                                        Disponibilidad
-                                    </h3>
-                                    <div className="flex flex-wrap gap-3">
-                                        {[
-                                            { icon: Clock, label: perfil?.jornada_deseada || 'No especificada', titulo: 'Jornada' },
-                                            { icon: MapPin, label: perfil?.modalidad_deseada || 'No especificada', titulo: 'Modalidad' },
-                                        ].map(({ icon: Icon, label, titulo }) => (
-                                            <div key={titulo} className="flex items-center gap-2 bg-slate-50
-                        border border-slate-100 rounded-xl px-4 py-2.5">
-                                                <Icon className="w-4 h-4 text-slate-400" />
-                                                <div>
-                                                    <p className="text-[10px] text-slate-400 uppercase font-bold">{titulo}</p>
-                                                    <p className="text-sm font-semibold text-slate-700 capitalize">{label}</p>
-                                                </div>
+                                {/* Header del CV */}
+                                <div className="p-6 border-b border-slate-100"
+                                    style={{ background: 'linear-gradient(135deg, #0F243E, #4D9FC1)' }}>
+                                    <div className="flex items-start justify-between">
+                                        <div>
+                                            <div className="flex items-center gap-2 mb-3">
+                                                <span className="bg-white/20 text-white text-xs font-black
+                        px-2.5 py-1 rounded-lg uppercase tracking-wider">
+                                                    CV Ciego
+                                                </span>
+                                                {aprobado ? (
+                                                    <span className="bg-green-400/20 text-green-300 text-xs font-bold px-2.5 py-1 rounded-lg">
+                                                        ✓ Verificado OMIL
+                                                    </span>
+                                                ) : (
+                                                    <span className="bg-yellow-400/20 text-yellow-200 text-xs font-bold px-2.5 py-1 rounded-lg">
+                                                        En revisión OMIL: aún no visible en la vitrina
+                                                    </span>
+                                                )}
                                             </div>
-                                        ))}
-                                        <div className="flex items-center gap-2 bg-green-50
-                      border border-green-100 rounded-xl px-4 py-2.5">
-                                            <div className="w-2 h-2 bg-green-500 rounded-full" />
-                                            <p className="text-sm font-semibold text-green-700">Disponible inmediatamente</p>
+                                            <p className="text-white/60 text-xs font-mono uppercase tracking-widest">
+                                                Código oficial
+                                            </p>
+                                            <h2 className="text-2xl font-black text-white mt-1">
+                                                {perfil.codigoTalento}
+                                            </h2>
+                                            <p className="text-white/80 text-sm mt-1">
+                                                {perfil.carreraOcupacion}
+                                            </p>
+                                        </div>
+                                        <div className="bg-white/10 p-3 rounded-xl border border-white/20">
+                                            <Lock className="w-6 h-6 text-white/60" />
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* Educación */}
-                                <div>
-                                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3
-                    flex items-center gap-2">
-                                        <GraduationCap className="w-4 h-4" />
-                                        Formación académica
-                                    </h3>
-                                    {perfil?.educaciones?.length > 0 ? (
-                                        <div className="space-y-3">
-                                            {perfil.educaciones.map((edu, idx) => (
-                                                <div key={idx} className="flex items-start gap-3 p-4
-                          bg-slate-50 rounded-xl border border-slate-100">
-                                                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                                                        style={{ backgroundColor: '#4D9FC1' }}>
-                                                        <GraduationCap className="w-4 h-4 text-white" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="font-bold text-sm text-slate-800">{edu.nivel_educacional}</p>
-                                                        {edu.carrera && <p className="text-sm text-slate-600">{edu.carrera}</p>}
-                                                        {edu.institucion && <p className="text-xs text-slate-400 mt-0.5">{edu.institucion}</p>}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-slate-400 italic">Sin información educacional registrada.</p>
-                                    )}
-                                </div>
+                                {/* Contenido del CV */}
+                                <div className="p-6 space-y-6">
 
-                                {/* Experiencia */}
-                                <div>
-                                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3
-                    flex items-center gap-2">
-                                        <Briefcase className="w-4 h-4" />
-                                        Experiencia laboral
-                                    </h3>
-                                    {perfil?.laborales?.length > 0 ? (
-                                        <div className="space-y-3">
-                                            {perfil.laborales.map((lab, idx) => (
-                                                <div key={idx} className="p-4 bg-slate-50 rounded-xl border border-slate-100">
-                                                    <div className="flex items-start justify-between">
-                                                        <div>
-                                                            <p className="font-bold text-sm text-slate-800">{lab.cargo}</p>
-                                                            <p className="text-sm text-slate-600">{lab.empresa}</p>
-                                                        </div>
-                                                        {lab.fecha_inicio && (
-                                                            <p className="text-xs text-slate-400">
-                                                                {lab.fecha_inicio} — {lab.fecha_fin || 'Actualidad'}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    {lab.descripcion && (
-                                                        <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                                                            {lab.descripcion}
-                                                        </p>
-                                                    )}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-slate-400 italic">Sin experiencia laboral registrada.</p>
-                                    )}
-                                </div>
-
-                                {/* Competencias */}
-                                <div>
-                                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3
-                    flex items-center gap-2">
-                                        <Zap className="w-4 h-4" />
-                                        Competencias técnicas
-                                    </h3>
-                                    {perfil?.competencias?.length > 0 ? (
+                                    {/* Datos ocultos */}
+                                    <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
+                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
+                                            Datos protegidos — No visibles para empresas
+                                        </p>
                                         <div className="flex flex-wrap gap-2">
-                                            {perfil.competencias.map((comp, idx) => (
-                                                <span key={idx} className="flex items-center gap-1.5 text-xs font-semibold
-                          px-3 py-1.5 rounded-xl border"
-                                                    style={{ backgroundColor: '#4D9FC1/10', borderColor: '#4D9FC1/30', color: '#0F243E' }}>
-                                                    <CheckCircle className="w-3 h-3" style={{ color: '#4D9FC1' }} />
-                                                    {comp.nombre || comp}
+                                            {['Nombre completo', 'RUN', 'Correo', 'Teléfono', 'Dirección', 'Renta exacta'].map(item => (
+                                                <span key={item} className="flex items-center gap-1.5 text-xs
+                        bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-lg font-medium">
+                                                    <Lock className="w-3 h-3" />
+                                                    {item}
                                                 </span>
                                             ))}
                                         </div>
-                                    ) : (
-                                        <p className="text-sm text-slate-400 italic">Sin competencias registradas.</p>
-                                    )}
-                                </div>
+                                    </div>
 
-                                {/* Nota privacidad */}
-                                <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4
+                                    {/* Formación y experiencia */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        {[
+                                            { icon: GraduationCap, titulo: 'Educación', valor: perfil.nivelEducacional },
+                                            { icon: Briefcase, titulo: 'Experiencia', valor: `${perfil.anosExperiencia} años` },
+                                            {
+                                                icon: Lock, titulo: 'Pretensión de renta',
+                                                valor: perfil.pretensionRenta ? formatoCLP(perfil.pretensionRenta) : 'No informada',
+                                                nota: 'Las empresas ven solo un rango',
+                                            },
+                                        ].map(({ icon: Icon, titulo, valor, nota }) => (
+                                            <div key={titulo} className="flex items-center gap-3 bg-slate-50 border border-slate-100 rounded-xl px-4 py-3">
+                                                <Icon className="w-4 h-4 text-slate-400" />
+                                                <div>
+                                                    <p className="text-[10px] text-slate-400 uppercase font-bold">{titulo}</p>
+                                                    <p className="text-sm font-semibold text-slate-700">{valor}</p>
+                                                    {nota && <p className="text-[10px] text-slate-400">{nota}</p>}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Competencias */}
+                                    <div>
+                                        <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3
+                    flex items-center gap-2">
+                                            <Zap className="w-4 h-4" />
+                                            Competencias técnicas
+                                        </h3>
+                                        {perfil.competencias?.length > 0 ? (
+                                            <div className="flex flex-wrap gap-2">
+                                                {perfil.competencias.map(comp => (
+                                                    <span key={comp} className="flex items-center gap-1.5 text-xs font-semibold
+                          px-3 py-1.5 rounded-xl border border-slate-200 text-[#0F243E]">
+                                                        <CheckCircle className="w-3 h-3" style={{ color: '#4D9FC1' }} />
+                                                        {comp}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-slate-400 italic">Sin competencias registradas.</p>
+                                        )}
+                                    </div>
+
+                                    {/* Idiomas */}
+                                    <div>
+                                        <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3
+                    flex items-center gap-2">
+                                            <Globe className="w-4 h-4" />
+                                            Idiomas
+                                        </h3>
+                                        {perfil.idiomas?.length > 0 ? (
+                                            <div className="flex flex-wrap gap-2">
+                                                {perfil.idiomas.map(idioma => (
+                                                    <span key={idioma} className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
+                                                        {idioma}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <p className="text-sm text-slate-400 italic">Sin idiomas registrados.</p>
+                                        )}
+                                    </div>
+
+                                    {/* Nota privacidad */}
+                                    <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4
                   flex items-start gap-3">
-                                    <Lock className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
-                                    <p className="text-xs text-indigo-700 leading-relaxed">
-                                        <strong>Privacidad garantizada:</strong> Tu nombre, edad, género y dirección
-                                        solo se revelan a la empresa si tú autorizas explícitamente el contacto
-                                        a través de la OMIL Municipal de Providencia.
-                                    </p>
+                                        <Lock className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
+                                        <p className="text-xs text-indigo-700 leading-relaxed">
+                                            <strong>Privacidad garantizada:</strong> tus datos personales solo se
+                                            entregan a una empresa a través de la OMIL Municipal de Providencia.
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
                     </main>
                 </div>
             </div>
