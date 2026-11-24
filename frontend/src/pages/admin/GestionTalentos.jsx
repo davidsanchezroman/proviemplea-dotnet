@@ -52,7 +52,7 @@ const GestionTalentos = () => {
                 t.id === id ? { ...t, estadoValidacion: estado } : t
             ));
         } catch (err) {
-            alert(err.response?.data?.message || 'Error al validar.');
+            alert(err.response?.data?.detail || err.response?.data?.title || 'Error al validar.');
         } finally {
             setValidando(null);
         }
@@ -176,15 +176,15 @@ const GestionTalentos = () => {
                                                                     <CheckCircle className="w-3.5 h-3.5" />
                                                                     Aprobar
                                                                 </button>
-                                                                <button
-                                                                    onClick={() => handleValidar(talento.id, 'Rechazada')}
-                                                                    disabled={validando === talento.id}
+                                                                {/* Rechazar exige un motivo (≥ 10 caracteres): se registra en la ficha del vecino. */}
+                                                                <Link to={`/admin/talentos/${talento.id}`}
+                                                                    title="El rechazo requiere un motivo; se registra en la ficha"
                                                                     className="flex items-center gap-1 text-xs font-bold
                                     px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700
-                                    hover:bg-red-200 transition-colors disabled:opacity-50">
+                                    hover:bg-red-200 transition-colors">
                                                                     <XCircle className="w-3.5 h-3.5" />
                                                                     Rechazar
-                                                                </button>
+                                                                </Link>
                                                             </>
                                                         )}
                                                         <Link to={`/admin/talentos/${talento.id}`}
