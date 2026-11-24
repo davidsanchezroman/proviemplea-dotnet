@@ -10,8 +10,8 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { vitrinaService, solicitudService } from '../../services/api';
-import { Search, Filter, Eye, Users, Briefcase, CheckCircle, Loader2 } from 'lucide-react';
+import { vitrinaService } from '../../services/api';
+import { Search, Filter, Eye, Users, Briefcase, CheckCircle } from 'lucide-react';
 
 const VitrinaTalentos = () => {
     const [talentos, setTalentos] = useState([]);
@@ -21,7 +21,6 @@ const VitrinaTalentos = () => {
         nivel_educacional: '',
         discapacidad_ley21015: '',
     });
-    const [solicitando, setSolicitando] = useState(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -48,17 +47,6 @@ const VitrinaTalentos = () => {
         });
     };
 
-    const handleSolicitar = async (id) => {
-        setSolicitando(id);
-        try {
-            await solicitudService.crear({ id_talento: id });
-            alert('Solicitud enviada correctamente. La OMIL revisará tu solicitud.');
-        } catch (err) {
-            alert(err.response?.data?.message || 'Error al enviar solicitud.');
-        } finally {
-            setSolicitando(null);
-        }
-    };
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -124,9 +112,10 @@ const VitrinaTalentos = () => {
                                     className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none
                     text-slate-600 focus:border-[#4D9FC1]">
                                     <option value="">Nivel educacional</option>
-                                    <option value="Tecnica">Tecnica</option>
-                                    <option value="Universitaria">Universitaria</option>
+                                    <option value="Básica">Básica</option>
                                     <option value="Media">Media</option>
+                                    <option value="Técnica">Técnica</option>
+                                    <option value="Universitaria">Universitaria</option>
                                     <option value="Postgrado">Postgrado</option>
                                 </select>
                                 <select
@@ -242,16 +231,14 @@ const VitrinaTalentos = () => {
                                                 style={{ borderColor: '#4D9FC1', color: '#4D9FC1' }}>
                                                 Ver perfil
                                             </button>
+                                            {/* La solicitud por código (RF_05, PB_12) aún no tiene API: se muestra deshabilitada. */}
                                             <button
-                                                onClick={() => handleSolicitar(talento.codigoTalento)}
-                                                disabled={solicitando === talento.codigoTalento}
+                                                disabled
+                                                title="Disponible en la próxima etapa (solicitud por código TAL)"
                                                 className="flex-1 py-2 text-xs font-bold rounded-xl text-white
-                          transition-opacity hover:opacity-90 disabled:opacity-60
-                          flex items-center justify-center gap-1"
+                          opacity-60 cursor-not-allowed flex items-center justify-center gap-1"
                                                 style={{ backgroundColor: '#0F243E' }}>
-                                                {solicitando === talento.codigoTalento
-                                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                    : 'Solicitar'}
+                                                Solicitar (próximamente)
                                             </button>
                                         </div>
                                     </div>
