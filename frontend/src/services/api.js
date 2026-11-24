@@ -21,7 +21,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        // Un 401 del propio login es "credenciales incorrectas", no una sesión expirada:
+        // se deja pasar para que la página muestre el error en vez de recargar /login.
+        const esLogin = error.config?.url?.includes('/auth/login');
+        if (error.response?.status === 401 && !esLogin) {
             localStorage.removeItem('token');
             localStorage.removeItem('usuario');
             window.location.href = '/login';
