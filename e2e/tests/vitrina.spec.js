@@ -62,4 +62,26 @@ test.describe('Vitrina de talentos (empresa aprobada)', () => {
     await filtrada;
     expect(Date.now() - inicio).toBeLessThan(1200);
   });
+
+  test('E2E-21 "Solicitar" está deshabilitado hasta que exista la API (RF_05) y no abre alertas', async ({ page }) => {
+    const dialogos = [];
+    page.on('dialog', (d) => { dialogos.push(d.message()); d.dismiss(); });
+    await page.goto('/empresa/vitrina');
+    const boton = page.getByRole('button', { name: 'Solicitar (próximamente)' }).first();
+    await expect(boton).toBeDisabled();
+    expect(dialogos).toEqual([]);
+  });
+
+  test('E2E-22 el filtro de nivel educacional usa los valores con tilde de la API', async ({ page }) => {
+    await page.goto('/empresa/vitrina');
+    const nivel = page.locator('select').first();
+    await expect(nivel.locator('option[value="Técnica"]')).toHaveCount(1);
+    await expect(nivel.locator('option[value="Básica"]')).toHaveCount(1);
+    await nivel.selectOption('Técnica');
+    const respuesta = page.waitForResponse((r) => r.url().includes('/api/talentos') && r.status() === 200);
+    await page.getByRole('button', { name: 'Buscar' }).click();
+    const datos = await (await respuesta).json();
+    expect(datos.resultados.length).toBeGreaterThan(0);
+    for (const t of datos.resultados) expect(t.nivelEducacional).toBe('Técnica');
+  });
 });
