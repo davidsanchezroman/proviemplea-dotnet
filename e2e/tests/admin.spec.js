@@ -74,4 +74,20 @@ test.describe('Panel OMIL', () => {
     await page.getByRole('button', { name: 'Rechazar' }).click();
     expect((await patch).status()).toBe(200);
   });
+
+  test('E2E-26 el comprobante de los datos demo es un PDF legible rotulado como ficticio', async ({ page }) => {
+    // Solo lectura: María Contreras debe seguir Pendiente para la demo.
+    await page.goto('/admin/talentos');
+    const token = await page.evaluate(() => localStorage.getItem('token'));
+    const auth = { headers: { Authorization: `Bearer ${token}` } };
+    const pendientes = await fetch(`${API}/admin/vecinos?estado=Pendiente`, auth).then((r) => r.json());
+    const maria = pendientes.resultados.find((v) => v.email === 'maria.contreras@demo.cl');
+    expect(maria, 'María Contreras debe seguir Pendiente').toBeTruthy();
+    const detalle = await fetch(`${API}/admin/vecinos/${maria.id}`, auth).then((r) => r.json());
+    const archivo = await fetch(`${API}/admin/comprobantes/${detalle.comprobantes[0].id}/archivo`, auth);
+    expect(archivo.headers.get('content-type')).toContain('application/pdf');
+    const texto = Buffer.from(await archivo.arrayBuffer()).toString('latin1');
+    expect(texto.startsWith('%PDF-')).toBe(true);
+    expect(texto).toContain('DOCUMENTO FICTICIO');
+  });
 });
