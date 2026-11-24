@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { talentoService } from '../../services/api';
 import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
 
 const CompletarPerfil = () => {
-    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [exito, setExito] = useState(false);
@@ -57,7 +55,9 @@ const CompletarPerfil = () => {
             setExito(true);
         } catch (err) {
             const data = err.response?.data;
-            setError(data?.detail || data?.title || 'No fue posible guardar el perfil.');
+            // Los 400 de validación traen los mensajes en `errors` (p. ej. el bloqueo de datos personales).
+            const detalles = data?.errors ? Object.values(data.errors).flat().join(' ') : '';
+            setError(detalles || data?.detail || data?.title || 'No fue posible guardar el perfil.');
         } finally {
             setLoading(false);
         }
@@ -75,17 +75,17 @@ const CompletarPerfil = () => {
                         {exito && <div className="mb-4 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 flex gap-2"><CheckCircle className="w-5 h-5" />Perfil guardado correctamente.</div>}
                         {error && <div className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 flex gap-2"><AlertCircle className="w-5 h-5" />{error}</div>}
                         <form onSubmit={guardar} className="bg-white rounded-2xl border border-slate-100 p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <input name="carreraOcupacion" value={form.carreraOcupacion} onChange={cambiar} required placeholder="Carrera u ocupacion" className="border rounded-xl px-4 py-3 text-sm" />
+                            <input name="carreraOcupacion" value={form.carreraOcupacion} onChange={cambiar} required placeholder="Carrera u ocupación" className="border rounded-xl px-4 py-3 text-sm" />
                             <select name="nivelEducacional" value={form.nivelEducacional} onChange={cambiar} className="border rounded-xl px-4 py-3 text-sm">
-                                {['Basica','Media','Tecnica','Universitaria','Postgrado'].map(v => <option key={v} value={v}>{v}</option>)}
+                                {['Básica','Media','Técnica','Universitaria','Postgrado'].map(v => <option key={v} value={v}>{v}</option>)}
                             </select>
-                            <input name="anosExperiencia" type="number" min="0" max="60" value={form.anosExperiencia} onChange={cambiar} placeholder="Anos de experiencia" className="border rounded-xl px-4 py-3 text-sm" />
-                            <input name="pretensionRenta" type="number" min="0" value={form.pretensionRenta} onChange={cambiar} placeholder="Pretension de renta CLP" className="border rounded-xl px-4 py-3 text-sm" />
+                            <input name="anosExperiencia" type="number" min="0" max="60" value={form.anosExperiencia} onChange={cambiar} placeholder="Años de experiencia" className="border rounded-xl px-4 py-3 text-sm" />
+                            <input name="pretensionRenta" type="number" min="0" value={form.pretensionRenta} onChange={cambiar} placeholder="Pretensión de renta CLP" className="border rounded-xl px-4 py-3 text-sm" />
                             <input name="competenciasTexto" value={form.competenciasTexto} onChange={cambiar} placeholder="Competencias separadas por coma" className="border rounded-xl px-4 py-3 text-sm md:col-span-2" />
                             <input name="idiomasTexto" value={form.idiomasTexto} onChange={cambiar} placeholder="Idiomas separados por coma" className="border rounded-xl px-4 py-3 text-sm md:col-span-2" />
                             <label className="md:col-span-2 flex items-center gap-3 text-sm text-slate-700">
                                 <input name="discapacidadLey21015" type="checkbox" checked={form.discapacidadLey21015} onChange={cambiar} />
-                                Marca de inclusion laboral Ley 21.015
+                                Marca de inclusión laboral Ley 21.015
                             </label>
                             <button disabled={loading} className="md:col-span-2 py-3 rounded-xl bg-[#4D9FC1] text-white font-bold flex items-center justify-center gap-2">
                                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Guardar perfil'}
