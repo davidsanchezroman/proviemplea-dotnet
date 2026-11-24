@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 908 >>
+stream
+BT
+/F1 20 Tf 1 0 0 1 72 760 Tm (DOCUMENTO FICTICIO - SOLO PARA PRUEBAS) Tj
+/F1 14 Tf 1 0 0 1 72 728 Tm (Comprobante de residencia de ejemplo) Tj
+/F1 11 Tf 1 0 0 1 72 702 Tm () Tj
+/F1 11 Tf 1 0 0 1 72 679 Tm (Proyecto ProviEmplea \(Taller de Integración IPSS, Grupo 7\).) Tj
+/F1 11 Tf 1 0 0 1 72 656 Tm (Este archivo se carga con los datos de demostración) Tj
+/F1 11 Tf 1 0 0 1 72 633 Tm (\(demo/cargar-demo.sh\) para representar el comprobante) Tj
+/F1 11 Tf 1 0 0 1 72 610 Tm (que adjunta un vecino al registrarse.) Tj
+/F1 11 Tf 1 0 0 1 72 587 Tm () Tj
+/F1 11 Tf 1 0 0 1 72 564 Tm (Comuna declarada: Providencia) Tj
+/F1 11 Tf 1 0 0 1 72 541 Tm (Tipo de documento: boleta de servicios \(simulada\)) Tj
+/F1 11 Tf 1 0 0 1 72 518 Tm () Tj
+/F1 11 Tf 1 0 0 1 72 495 Tm (No corresponde a ninguna persona ni domicilio real.) Tj
+/F1 11 Tf 1 0 0 1 72 472 Tm (Sin validez legal.) Tj
+ET
+0.8 0 0 RG 3 w 50 50 495 742 re S
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001200 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1297
+%%EOF
