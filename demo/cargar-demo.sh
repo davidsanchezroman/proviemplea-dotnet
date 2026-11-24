@@ -10,7 +10,9 @@
 #   - María Contreras PENDIENTE (la OMIL la aprueba en vivo)
 #   - Luis Herrera RECHAZADO con motivo
 #   - Andes Servicios Demo SpA aprobada (rrhh@andesdemo.cl) y Clínica Los Aromos PENDIENTE (rrhh@losaromos.cl)
-# Contraseña de todos los usuarios demo: Demo2026!
+#   - Cuentas de la reunión con la OMIL (clave Reunion2026!): Ana Reunión, vecina aprobada
+#     (ana.reunion@demo.cl), y Empresa Reunion Demo SpA aprobada (rrhh@reunion.cl)
+# Contraseña de los demás usuarios demo: Demo2026!
 set -uo pipefail
 
 API="${API:-http://localhost:5000}"
@@ -83,6 +85,8 @@ vecino 19876543 "Francisca Díaz"   francisca.diaz@demo.cl   Aprobada "" "$(perf
 vecino 20123456 "Matías González"  matias.gonzalez@demo.cl  Aprobada "" "$(perfil 'Desarrollador web' Técnica 2 950000 false '["JavaScript","React","C#"]' '["Inglés intermedio"]')"
 vecino 21345678 "María Contreras"  maria.contreras@demo.cl  Pendiente "" "$(perfil 'Ejecutiva comercial' Media 4 700000 false '["Ventas","Atención al cliente","Caja"]' '["Inglés básico"]')"
 vecino 22456789 "Luis Herrera"     luis.herrera@demo.cl     Rechazada "El comprobante corresponde a un domicilio fuera de Providencia." "$(perfil 'Bodeguero' Media 10 600000 false '["Logística","Grúa horquilla"]' '[]')"
+# Reunión con la OMIL: la clave se pasa solo a esta llamada (login() también la usa).
+CLAVE="Reunion2026!" vecino 23567891 "Ana Reunión" ana.reunion@demo.cl Aprobada "" "$(perfil 'Analista de integración' Universitaria 4 1200000 false '["Integración de sistemas","APIs REST","SQL","Postman"]' '["Inglés intermedio"]')"
 
 echo "== Empresas"
 empresa() { # rutCuerpo razon email nombreAdmin runCuerpo tipo estado
@@ -98,8 +102,9 @@ empresa() { # rutCuerpo razon email nombreAdmin runCuerpo tipo estado
 }
 empresa 77123456 "Andes Servicios Demo SpA"    rrhh@andesdemo.cl  "Ana Representante" 15987654 Mediana  Aprobada
 empresa 76987654 "Clínica Los Aromos SpA"      rrhh@losaromos.cl  "Carlos Vidal"      16543210 Grande   Pendiente
+CLAVE="Reunion2026!" empresa 78345612 "Empresa Reunion Demo SpA" rrhh@reunion.cl "Paula Reunión" 17345612 Pequeña Aprobada
 
 echo "== Resumen"
 r=$(curl -s -H "Authorization: Bearer $TOKEN_ADMIN" "$API/api/admin/vecinos?estado=Pendiente"); echo "  vecinos pendientes: $(campo "$r" totalResultados)"
 r=$(curl -s -H "Authorization: Bearer $TOKEN_ADMIN" "$API/api/admin/empresas?estado=Pendiente"); echo "  empresas pendientes: $(campo "$r" totalResultados)"
-echo "  Contraseña de usuarios demo: $CLAVE"
+echo "  Contraseña de usuarios demo: $CLAVE (cuentas de la reunión: Reunion2026!)"
