@@ -4,7 +4,7 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { adminService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ArrowLeft, CheckCircle, Download, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Download, History, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
 
 const DetalleTalentoAdmin = () => {
     const { id } = useParams();
@@ -30,10 +30,9 @@ const DetalleTalentoAdmin = () => {
         setValidando(true);
         try {
             await adminService.validarUsuario(id, { estado, motivo: estado === 'Rechazada' ? motivo : undefined });
-            setDetalle(prev => prev ? ({
-                ...prev,
-                vecino: { ...prev.vecino, estadoValidacion: estado },
-            }) : prev);
+            // Se recarga la ficha para mostrar el estado y el historial tal como quedaron en la BD.
+            const res = await adminService.getVecino(id);
+            setDetalle(res.data);
             setMensaje(`Cuenta ${estado.toLowerCase()} correctamente.`);
         } catch (err) {
             setMensaje(err.response?.data?.detail || err.response?.data?.title || 'Error al validar.');
@@ -110,6 +109,16 @@ const DetalleTalentoAdmin = () => {
                                     </button>
                                 )) : <p className="text-sm text-slate-400">Sin comprobantes adjuntos.</p>}
                             </div>
+                        </div>
+
+                        <div className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
+                            <p className="flex items-center gap-2 font-bold text-sm text-[#0F243E]"><History className="w-4 h-4" /> Historial de validación</p>
+                            {detalle.historial?.length ? detalle.historial.map((h, i) => (
+                                <div key={i} className="p-3 rounded-xl bg-slate-50 text-sm">
+                                    <p className="font-semibold text-slate-700">{h.estadoNuevo} · {h.admin} · {formatearFechaRelativa(h.fechaUtc)}</p>
+                                    {h.motivo && <p className="text-slate-500 mt-1">Motivo: {h.motivo}</p>}
+                                </div>
+                            )) : <p className="text-sm text-slate-400">Sin decisiones registradas.</p>}
                         </div>
 
                         {vecino.estadoValidacion === 'Pendiente' && (
