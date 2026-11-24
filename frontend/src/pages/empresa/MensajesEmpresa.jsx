@@ -131,11 +131,9 @@ const MensajesEmpresa = () => {
             m.id === seleccionado.id ? { ...m, mensajes: [...m.mensajes, nuevoMsg] } : m
         ));
         setSeleccionado(prev => ({ ...prev, mensajes: [...prev.mensajes, nuevoMsg] }));
-        setRespuesta(''); setseleccionado(null); setVistaMovil('lista');
-        setTimeout(() => {
-            setSeleccionado(mensajes.find(m => m.id === seleccionado.id));
-            setVistaMovil('detalle');
-        }, 500);
+        // La conversación seleccionada ya quedó actualizada arriba; antes se usaba
+        // `setseleccionado` (no existe) y la página lanzaba un error al responder.
+        setRespuesta('');
     };
 
     return (
