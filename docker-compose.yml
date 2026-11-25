@@ -23,16 +23,20 @@ services:
 
   # 2. Migraciones del esquema: aplica los V*.sql pendientes y termina
   db-init:
-    image: mcr.microsoft.com/mssql/server:2019-latest
+    build:
+      context: ./database
+      dockerfile: Dockerfile
     container_name: proviemplea-db-init
     depends_on:
       sqlserver:
         condition: service_healthy
     environment:
-      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
-    volumes:
-      - ./database:/scripts:ro
-    entrypoint: ["/bin/bash", "/scripts/migrate.sh"]
+      - DB_HOST=sqlserver
+      - DB_NAME=ProviEmpleaDB
+      - DB_USER=sa
+      - DB_PASSWORD=${MSSQL_SA_PASSWORD:?Definir MSSQL_SA_PASSWORD en .env}
+      - DB_CREATE_IF_MISSING=true
+      - SQLCMD_TRUST_SERVER_CERTIFICATE=true
     networks:
       - proviemplea-net
 

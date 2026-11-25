@@ -55,6 +55,30 @@ bash tests/run-tests.sh
 MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps --entrypoint /bin/bash db-init /scripts/tests/run-tests.sh
 ```
 
+## Preparación para Azure
+
+El backend permite configurar Azure Blob Storage mediante identidad administrada. Antes
+de producción, hay que asignar a la identidad del Container App el rol **Storage Blob
+Data Contributor** sobre una cuenta/contenedor privado y definir:
+
+- `Almacenamiento__Proveedor=AzureBlob`
+- `Almacenamiento__BlobServiceUri=https://<cuenta>.blob.core.windows.net`
+- `Almacenamiento__BlobContenedor=<contenedor-en-minúsculas>`
+- `Cors__AllowedOrigins__0=https://<dominio-del-frontend>`
+- `ASPNETCORE_ENVIRONMENT=Production`
+
+La cadena de conexión y `Jwt__Key` deben configurarse como secretos de Azure. En
+Production, el backend no permite almacenamiento local ni orígenes CORS HTTP.
+El frontend actual es solo una plantilla y debe implementarse antes de publicar el portal.
+
+Las migraciones se empaquetan en `database/Dockerfile`, por lo que la misma imagen puede
+ejecutarse como tarea controlada en Azure antes de actualizar la API. Para una base
+preaprovisionada, la tarea debe recibir `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`
+desde secretos, y `DB_CREATE_IF_MISSING=false`. La verificación del motor y de la
+autenticación de base de datos queda pendiente de la aprobación municipal sobre SQL Server
+2019 frente a Azure SQL Database. No ejecutar esta tarea en producción hasta validar las
+migraciones y contar con respaldo recuperable.
+
 ## Estructura
 
 | Carpeta | Contenido |
