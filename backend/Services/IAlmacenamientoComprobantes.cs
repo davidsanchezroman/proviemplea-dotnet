@@ -12,10 +12,10 @@ public interface IAlmacenamientoComprobantes
     Task<string> GuardarAsync(IFormFile archivo, TipoArchivo tipo, CancellationToken ct = default);
 
     /// <summary>Elimina un archivo guardado. No falla si ya no existe.</summary>
-    void Eliminar(string nombreArchivo);
+    Task EliminarAsync(string nombreArchivo, CancellationToken ct = default);
 
     /// <summary>Abre un archivo guardado para lectura, o null si no existe.</summary>
-    Stream? AbrirLectura(string nombreArchivo);
+    Task<Stream?> AbrirLecturaAsync(string nombreArchivo, CancellationToken ct = default);
 }
 
 public record TipoArchivo(string ContentType, string Extension);
@@ -24,8 +24,14 @@ public class AlmacenamientoOptions
 {
     public const string Seccion = "Almacenamiento";
 
+    public string Proveedor { get; set; } = "Local";
+
     /// <summary>Directorio de comprobantes. Si es relativo, se resuelve desde el ContentRoot.</summary>
     public string RutaComprobantes { get; set; } = "uploads/comprobantes";
+
+    public string? BlobServiceUri { get; set; }
+
+    public string? BlobContenedor { get; set; }
 
     public long TamanoMaximoBytes { get; set; } = 5 * 1024 * 1024;
 }
