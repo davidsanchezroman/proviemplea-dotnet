@@ -79,8 +79,8 @@ const DetalleTalento = () => {
                             {talento.competencias?.length ? (
                                 <div className="flex flex-wrap gap-2">
                                     {talento.competencias.map((competencia, i) => (
-                                        <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-[#4D9FC110] border-[#4D9FC130] text-sm text-[#0F243E]">
-                                            <CheckCircle className="w-3 h-3 text-[#4D9FC1]" />{competencia}
+                                        <span key={i} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-[#4198B410] border-[#4198B430] text-sm text-[#0F243E]">
+                                            <CheckCircle className="w-3 h-3 text-[#4198B4]" />{competencia}
                                         </span>
                                     ))}
                                 </div>

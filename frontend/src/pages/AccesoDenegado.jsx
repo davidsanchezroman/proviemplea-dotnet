@@ -28,7 +28,7 @@ const AccesoDenegado = () => {
                 <Link to={getDashboardRuta()}
                     className="inline-flex items-center justify-center gap-2 px-6 py-3
             text-sm font-semibold text-white rounded-xl hover:opacity-90 transition-opacity"
-                    style={{ backgroundColor: '#4D9FC1' }}>
+                    style={{ backgroundColor: '#4198B4' }}>
                     <Home className="w-4 h-4" />
                     Ir a mi dashboard
                 </Link>

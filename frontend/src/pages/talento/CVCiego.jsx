@@ -60,8 +60,8 @@ const CVCiego = () => {
                         {/* Banner informativo */}
                         <div className="bg-[#0F243E] rounded-2xl p-5 flex items-start gap-4">
                             <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                style={{ backgroundColor: 'rgba(77,159,193,0.3)' }}>
-                                <Eye className="w-5 h-5" style={{ color: '#4D9FC1' }} />
+                                style={{ backgroundColor: 'rgba(65,152,180,0.3)' }}>
+                                <Eye className="w-5 h-5" style={{ color: '#4198B4' }} />
                             </div>
                             <div>
                                 <p className="font-bold text-white text-sm">¿Qué es el CV Ciego?</p>
@@ -78,7 +78,7 @@ const CVCiego = () => {
 
                             {/* Header del CV */}
                             <div className="p-6 border-b border-slate-100"
-                                style={{ background: 'linear-gradient(135deg, #0F243E, #4D9FC1)' }}>
+                                style={{ background: 'linear-gradient(135deg, #0F243E, #4198B4)' }}>
                                 <div className="flex items-start justify-between">
                                     <div>
                                         <div className="flex items-center gap-2 mb-3">
@@ -178,7 +178,7 @@ const CVCiego = () => {
                                                 <div key={idx} className="flex items-start gap-3 p-4
                           bg-slate-50 rounded-xl border border-slate-100">
                                                     <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                                                        style={{ backgroundColor: '#4D9FC1' }}>
+                                                        style={{ backgroundColor: '#4198B4' }}>
                                                         <GraduationCap className="w-4 h-4 text-white" />
                                                     </div>
                                                     <div>
@@ -241,8 +241,8 @@ const CVCiego = () => {
                                             {perfil.competencias.map((comp, idx) => (
                                                 <span key={idx} className="flex items-center gap-1.5 text-xs font-semibold
                           px-3 py-1.5 rounded-xl border"
-                                                    style={{ backgroundColor: '#4D9FC1/10', borderColor: '#4D9FC1/30', color: '#0F243E' }}>
-                                                    <CheckCircle className="w-3 h-3" style={{ color: '#4D9FC1' }} />
+                                                    style={{ backgroundColor: '#4198B4/10', borderColor: '#4198B4/30', color: '#0F243E' }}>
+                                                    <CheckCircle className="w-3 h-3" style={{ color: '#4198B4' }} />
                                                     {comp.nombre || comp}
                                                 </span>
                                             ))}

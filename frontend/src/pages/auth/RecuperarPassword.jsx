@@ -41,7 +41,7 @@ const RecuperarPassword = () => {
                         Si el correo <strong>{correo}</strong> está registrado, recibirás
                         las instrucciones para restablecer tu contraseña.
                     </p>
-                    <a href="/login" style={{ display: 'block', backgroundColor: '#4D9FC1', color: 'white', padding: '14px 24px', borderRadius: '12px', fontWeight: '700', fontSize: '14px', textDecoration: 'none' }}>
+                    <a href="/login" style={{ display: 'block', backgroundColor: '#4198B4', color: 'white', padding: '14px 24px', borderRadius: '12px', fontWeight: '700', fontSize: '14px', textDecoration: 'none' }}>
                         Volver al login →
                     </a>
                 </div>
@@ -60,7 +60,7 @@ const RecuperarPassword = () => {
                 <div className="space-y-4">
                     <h2 className="text-4xl font-black text-white leading-tight">
                         Recupera el acceso a tu cuenta de{' '}
-                        <span style={{ color: '#4D9FC1' }}>ProviEmplea</span>
+                        <span style={{ color: '#4198B4' }}>ProviEmplea</span>
                     </h2>
                     <p className="text-slate-300 leading-relaxed">
                         Te enviaremos un correo con las instrucciones para restablecer
@@ -102,7 +102,7 @@ const RecuperarPassword = () => {
                                     placeholder="tu@correo.cl"
                                     className="w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-all outline-none"
                                     style={{ borderColor: error ? '#EF4444' : '#e2e8f0' }}
-                                    onFocus={e => { if (!error) e.target.style.borderColor = '#4D9FC1'; }}
+                                    onFocus={e => { if (!error) e.target.style.borderColor = '#4198B4'; }}
                                     onBlur={e => { if (!error) e.target.style.borderColor = '#e2e8f0'; }}
                                 />
                             </div>
@@ -117,7 +117,7 @@ const RecuperarPassword = () => {
                             className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm
                 transition-all flex items-center justify-center gap-2
                 disabled:opacity-60 disabled:cursor-not-allowed"
-                            style={{ backgroundColor: '#4D9FC1' }}>
+                            style={{ backgroundColor: '#4198B4' }}>
                             {loading
                                 ? <><Loader2 className="w-4 h-4 animate-spin" /> Enviando...</>
                                 : 'Enviar instrucciones'}

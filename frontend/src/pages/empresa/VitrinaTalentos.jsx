@@ -81,8 +81,8 @@ const VitrinaTalentos = () => {
                         {/* Banner CV Ciego */}
                         <div className="bg-[#0F243E] rounded-2xl p-5 flex items-start gap-4">
                             <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                style={{ backgroundColor: 'rgba(77,159,193,0.3)' }}>
-                                <Eye className="w-5 h-5" style={{ color: '#4D9FC1' }} />
+                                style={{ backgroundColor: 'rgba(65,152,180,0.3)' }}>
+                                <Eye className="w-5 h-5" style={{ color: '#4198B4' }} />
                             </div>
                             <div>
                                 <p className="font-bold text-white text-sm">CV Ciego activado</p>
@@ -104,15 +104,15 @@ const VitrinaTalentos = () => {
                                         onChange={e => setBusqueda(e.target.value)}
                                         placeholder="Buscar por carrera o especialidad..."
                                         className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200
-                      rounded-xl outline-none transition-all focus:border-[#4D9FC1]
-                      focus:ring-2 focus:ring-[#4D9FC1]/20"
+                      rounded-xl outline-none transition-all focus:border-[#4198B4]
+                      focus:ring-2 focus:ring-[#4198B4]/20"
                                         onKeyDown={e => e.key === 'Enter' && handleBuscar()}
                                     />
                                 </div>
                                 <button onClick={handleBuscar}
                                     className="px-5 py-2.5 rounded-xl text-white text-sm font-bold
                     transition-opacity hover:opacity-90"
-                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                    style={{ backgroundColor: '#4198B4' }}>
                                     Buscar
                                 </button>
                             </div>
@@ -122,7 +122,7 @@ const VitrinaTalentos = () => {
                                     value={filtros.nivel_educacional}
                                     onChange={e => setFiltros({ ...filtros, nivel_educacional: e.target.value })}
                                     className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none
-                    text-slate-600 focus:border-[#4D9FC1]">
+                    text-slate-600 focus:border-[#4198B4]">
                                     <option value="">Nivel educacional</option>
                                     <option value="Tecnica">Tecnica</option>
                                     <option value="Universitaria">Universitaria</option>
@@ -133,7 +133,7 @@ const VitrinaTalentos = () => {
                                     value={filtros.discapacidad_ley21015}
                                     onChange={e => setFiltros({ ...filtros, discapacidad_ley21015: e.target.value })}
                                     className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none
-                    text-slate-600 focus:border-[#4D9FC1]">
+                    text-slate-600 focus:border-[#4198B4]">
                                     <option value="">Ley 21.015</option>
                                     <option value="true">Solo Ley 21.015</option>
                                     <option value="false">Sin filtro</option>
@@ -239,7 +239,7 @@ const VitrinaTalentos = () => {
                                                 onClick={() => navigate(`/empresa/talento/${talento.codigoTalento}`)}
                                                 className="flex-1 py-2 text-xs font-bold rounded-xl border-2
                           transition-all hover:bg-slate-50"
-                                                style={{ borderColor: '#4D9FC1', color: '#4D9FC1' }}>
+                                                style={{ borderColor: '#4198B4', color: '#4198B4' }}>
                                                 Ver perfil
                                             </button>
                                             <button

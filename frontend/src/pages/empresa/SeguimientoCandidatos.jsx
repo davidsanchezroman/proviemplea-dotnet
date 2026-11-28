@@ -92,9 +92,9 @@ const SeguimientoCandidatos = () => {
                                 <button key={f.value} onClick={() => setFiltro(f.value)}
                                     className="text-xs font-semibold px-3 py-2 rounded-xl transition-all"
                                     style={{
-                                        backgroundColor: filtro === f.value ? '#4D9FC1' : 'white',
+                                        backgroundColor: filtro === f.value ? '#4198B4' : 'white',
                                         color: filtro === f.value ? 'white' : '#64748b',
-                                        border: `1px solid ${filtro === f.value ? '#4D9FC1' : '#e2e8f0'}`,
+                                        border: `1px solid ${filtro === f.value ? '#4198B4' : '#e2e8f0'}`,
                                     }}>
                                     {f.label}
                                 </button>
@@ -129,7 +129,7 @@ const SeguimientoCandidatos = () => {
                         p-5 flex items-center gap-4 hover:shadow-md transition-all">
                                             <div className="w-12 h-12 rounded-xl flex items-center justify-center
                         text-white font-black text-lg shrink-0"
-                                                style={{ backgroundColor: '#4D9FC1' }}>
+                                                style={{ backgroundColor: '#4198B4' }}>
                                                 T
                                             </div>
                                             <div className="flex-1 min-w-0">

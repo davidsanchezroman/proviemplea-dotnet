@@ -64,7 +64,7 @@ const RegistroEmpresa = () => {
                     <CheckCircle className="w-14 h-14 text-green-600 mx-auto mb-4" />
                     <h1 className="text-2xl font-black text-[#0F243E]">Empresa registrada</h1>
                     <p className="text-sm text-slate-500 mt-3">Quedo pendiente de aprobacion por la OMIL.</p>
-                    <button onClick={() => navigate('/login')} className="mt-6 w-full py-3 rounded-xl bg-[#4D9FC1] text-white font-bold">Ir a iniciar sesion</button>
+                    <button onClick={() => navigate('/login')} className="mt-6 w-full py-3 rounded-xl bg-[#4198B4] text-white font-bold">Ir a iniciar sesion</button>
                 </div>
             </div>
         );
@@ -99,7 +99,7 @@ const RegistroEmpresa = () => {
                     <input name="beneficios" value={form.beneficios} onChange={cambiar} placeholder="Beneficios" className="border rounded-xl px-4 py-3 text-sm" />
                     <input name="password" type="password" value={form.password} onChange={cambiar} required placeholder="Contrasena" className="border rounded-xl px-4 py-3 text-sm" />
                     <input name="confirmarPassword" type="password" value={form.confirmarPassword} onChange={cambiar} required placeholder="Confirmar contrasena" className="border rounded-xl px-4 py-3 text-sm" />
-                    <button disabled={loading} className="md:col-span-2 py-3 rounded-xl bg-[#4D9FC1] text-white font-bold flex justify-center">
+                    <button disabled={loading} className="md:col-span-2 py-3 rounded-xl bg-[#4198B4] text-white font-bold flex justify-center">
                         {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Registrar empresa'}
                     </button>
                 </form>

@@ -83,9 +83,9 @@ const MisSolicitudes = () => {
                                     onClick={() => setFiltro(f.value)}
                                     className="text-xs font-semibold px-3 py-2 rounded-xl transition-all"
                                     style={{
-                                        backgroundColor: filtro === f.value ? '#4D9FC1' : 'white',
+                                        backgroundColor: filtro === f.value ? '#4198B4' : 'white',
                                         color: filtro === f.value ? 'white' : '#64748b',
-                                        border: `1px solid ${filtro === f.value ? '#4D9FC1' : '#e2e8f0'}`,
+                                        border: `1px solid ${filtro === f.value ? '#4198B4' : '#e2e8f0'}`,
                                     }}>
                                     {f.label}
                                 </button>

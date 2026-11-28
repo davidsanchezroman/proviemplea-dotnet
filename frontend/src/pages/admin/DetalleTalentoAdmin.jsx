@@ -82,7 +82,7 @@ const DetalleTalentoAdmin = () => {
 
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                             <div className="flex items-center gap-4">
-                                <div className="w-14 h-14 rounded-2xl bg-[#4D9FC1] text-white flex items-center justify-center">
+                                <div className="w-14 h-14 rounded-2xl bg-[#4198B4] text-white flex items-center justify-center">
                                     <User className="w-7 h-7" />
                                 </div>
                                 <div>
@@ -106,7 +106,7 @@ const DetalleTalentoAdmin = () => {
                                 {detalle.comprobantes?.length ? detalle.comprobantes.map(c => (
                                     <button key={c.id} onClick={() => abrirComprobante(c)} className="w-full flex items-center justify-between p-3 rounded-xl bg-slate-50 text-sm">
                                         <span className="text-slate-700">{c.nombreArchivoOriginal}</span>
-                                        <Download className="w-4 h-4 text-[#4D9FC1]" />
+                                        <Download className="w-4 h-4 text-[#4198B4]" />
                                     </button>
                                 )) : <p className="text-sm text-slate-400">Sin comprobantes adjuntos.</p>}
                             </div>

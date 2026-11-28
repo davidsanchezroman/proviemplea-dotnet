@@ -62,9 +62,9 @@ const HistorialSolicitudes = () => {
                                 <button key={f.value} onClick={() => setFiltro(f.value)}
                                     className="text-xs font-semibold px-3 py-2 rounded-xl transition-all"
                                     style={{
-                                        backgroundColor: filtro === f.value ? '#4D9FC1' : 'white',
+                                        backgroundColor: filtro === f.value ? '#4198B4' : 'white',
                                         color: filtro === f.value ? 'white' : '#64748b',
-                                        border: `1px solid ${filtro === f.value ? '#4D9FC1' : '#e2e8f0'}`,
+                                        border: `1px solid ${filtro === f.value ? '#4198B4' : '#e2e8f0'}`,
                                     }}>
                                     {f.label}
                                 </button>
@@ -106,7 +106,7 @@ const HistorialSolicitudes = () => {
                                                         <div className="flex items-center gap-3">
                                                             <div className="w-8 h-8 rounded-lg flex items-center
                                 justify-center text-white font-bold text-xs shrink-0"
-                                                                style={{ backgroundColor: '#4D9FC1' }}>
+                                                                style={{ backgroundColor: '#4198B4' }}>
                                                                 T
                                                             </div>
                                                             <div>

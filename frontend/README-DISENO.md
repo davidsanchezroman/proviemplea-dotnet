@@ -37,7 +37,7 @@ El diseño de ProviEmplea se rige por cuatro pilares que guiaron cada decisión 
 
 | Muestra | Nombre | Hex | Uso |
 |---------|--------|-----|-----|
-| 🔵 | **Azul Providencia** | `#4D9FC1` | Botones primarios, links activos, badges, íconos de acción |
+| 🔵 | **PANTONE 7459 C** | `#4198B4` (aprox. sRGB) | Botones primarios, links activos, badges, íconos de acción |
 | 🌑 | **Azul Institucional** | `#0F243E` | Navbar, sidebar, headers, textos principales |
 | ⬜ | **Fondo claro** | `#F8FAFC` | Background general de la aplicación |
 | 🟦 | **Blanco** | `#FFFFFF` | Cards, modales, formularios |
@@ -71,12 +71,12 @@ ESTADOS_SOLICITUD = {
 
 ## 🔤 Tipografía
 
-El sistema usa dos familias de Google Fonts:
+El portal utiliza localmente las fuentes Raleway entregadas con la maqueta:
 
 | Familia | Uso | Pesos |
 |---------|-----|-------|
-| **Inter** | Texto general, párrafos, labels, botones | 400, 500, 600 |
-| **Manrope** | Títulos, headings, valores KPI | 700, 800, 900 |
+| **Raleway Medium** | Texto general, párrafos, labels, botones | 500 |
+| **Raleway Bold** | Títulos, headings, valores KPI | 700 |
 
 ### Escala tipográfica
 
@@ -157,7 +157,7 @@ Visibilidad: hidden lg:flex (oculto en móvil)
 |--------|-------|-------------|
 | Inactivo | `transparent` | `#94a3b8` |
 | Hover | `transparent` | `white` |
-| Activo | `#4D9FC1` | `white` |
+| Activo | `#4198B4` | `white` |
 
 ### Cards
 
@@ -173,8 +173,8 @@ hover:shadow-md transition-all hover:-translate-y-0.5
 
 | Tipo | Estilos |
 |------|---------|
-| **Primario** | `bg-[#4D9FC1] text-white rounded-xl font-bold hover:opacity-90` |
-| **Secundario** | `border-2 border-[#4D9FC1] text-[#4D9FC1] rounded-xl hover:bg-slate-50` |
+| **Primario** | `bg-[#4198B4] text-white rounded-xl font-bold hover:opacity-90` |
+| **Secundario** | `border-2 border-[#4198B4] text-[#4198B4] rounded-xl hover:bg-slate-50` |
 | **Peligro** | `bg-red-500 text-white rounded-xl font-bold hover:opacity-90` |
 | **Institucional** | `bg-[#0F243E] text-white rounded-xl font-bold hover:opacity-90` |
 | **Ghost** | `border-2 border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50` |
@@ -184,7 +184,7 @@ hover:shadow-md transition-all hover:-translate-y-0.5
 ```css
 /* Input estándar */
 px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none
-transition-all focus:border-[#4D9FC1] focus:ring-2 focus:ring-[#4D9FC1]/20
+transition-all focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20
 
 /* Input con error */
 border-color: #EF4444
@@ -321,7 +321,7 @@ El corazón del diseño de ProviEmplea:
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│  CV Ciego  ✓ Verificado OMIL                        │  ← Header gradiente #0F243E → #4D9FC1
+│  CV Ciego  ✓ Verificado OMIL                        │  ← Header gradiente #0F243E → #4198B4
 │                                                     │
 │  Código oficial                                     │
 │  TALENTO PVD-2026-XXX                               │
@@ -405,7 +405,7 @@ El color `#0F243E` en ambos elementos crea una **barra lateral que se siente com
 
 ### ¿Por qué `style={{}}` en lugar de clases Tailwind para colores?
 
-Los colores `#4D9FC1` y `#0F243E` son personalizados. En contextos de colores **condicionales y dinámicos** (activo/inactivo, por ejemplo), usar `style={{}}` garantiza que el color se aplique correctamente sin depender del purge de Tailwind, que podría eliminar clases dinámicas no detectadas en build.
+Los colores `#4198B4` y `#0F243E` son personalizados. En contextos de colores **condicionales y dinámicos** (activo/inactivo, por ejemplo), usar `style={{}}` garantiza que el color se aplique correctamente sin depender del purge de Tailwind, que podría eliminar clases dinámicas no detectadas en build.
 
 ### ¿Por qué Tailwind v3 y no v4?
 
@@ -454,8 +454,8 @@ Archivos CSS:  kebab-case    → animations.css
 ```javascript
 // Usadas consistentemente en todos los formularios
 const inputClass = `w-full px-4 py-3 rounded-xl border border-slate-200 
-  text-sm outline-none transition-all focus:border-[#4D9FC1] 
-  focus:ring-2 focus:ring-[#4D9FC1]/20`;
+  text-sm outline-none transition-all focus:border-[#4198B4]
+  focus:ring-2 focus:ring-[#4198B4]/20`;
 
 const labelClass = "text-sm font-semibold text-slate-700 block mb-1.5";
 ```

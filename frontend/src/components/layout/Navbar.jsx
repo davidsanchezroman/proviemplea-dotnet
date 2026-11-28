@@ -103,7 +103,7 @@ const Navbar = () => {
                             <MessageSquare className="w-5 h-5" />
                             <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full
                 text-white text-[9px] font-black flex items-center justify-center"
-                                style={{ backgroundColor: '#4D9FC1' }}>
+                                style={{ backgroundColor: '#4198B4' }}>
                                 2
                             </span>
                         </Link>
@@ -136,7 +136,7 @@ const Navbar = () => {
                                         {noLeidas > 0 && (
                                             <button onClick={marcarTodasLeidas}
                                                 className="text-xs font-semibold hover:underline"
-                                                style={{ color: '#4D9FC1' }}>
+                                                style={{ color: '#4198B4' }}>
                                                 Marcar todas como leídas
                                             </button>
                                         )}
@@ -165,7 +165,7 @@ const Navbar = () => {
                                                                     <Link to={notif.accion.to}
                                                                         onClick={() => { marcarLeida(notif.id); setNotifAbierto(false); }}
                                                                         className="text-[10px] font-bold hover:underline"
-                                                                        style={{ color: '#4D9FC1' }}>
+                                                                        style={{ color: '#4198B4' }}>
                                                                         {notif.accion.label} →
                                                                     </Link>
                                                                 )}
@@ -180,7 +180,7 @@ const Navbar = () => {
                                     <div className="px-5 py-3 border-t border-slate-100 text-center">
                                         <button onClick={() => setNotifAbierto(false)}
                                             className="text-xs font-semibold hover:underline"
-                                            style={{ color: '#4D9FC1' }}>
+                                            style={{ color: '#4198B4' }}>
                                             Ver todas las notificaciones
                                         </button>
                                     </div>
@@ -199,14 +199,14 @@ const Navbar = () => {
                                 aria-expanded={submenuAbierto}>
                                 <div className="w-8 h-8 rounded-full flex items-center justify-center
                   text-white font-bold text-sm"
-                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                    style={{ backgroundColor: '#4198B4' }}>
                                     {usuario?.correo?.charAt(0).toUpperCase()}
                                 </div>
                                 <div className="text-left hidden sm:block">
                                     <p className="text-xs font-semibold text-white leading-none">
                                         {usuario?.correo?.split('@')[0]}
                                     </p>
-                                    <p className="text-[10px] mt-0.5" style={{ color: '#4D9FC1' }}>
+                                    <p className="text-[10px] mt-0.5" style={{ color: '#4198B4' }}>
                                         {getRolLabel()}
                                     </p>
                                 </div>
@@ -219,8 +219,8 @@ const Navbar = () => {
                                     <div className="px-4 py-3 border-b border-slate-100">
                                         <p className="text-xs font-bold text-slate-800 truncate">{usuario?.correo}</p>
                                         <div className="flex items-center gap-1.5 mt-1">
-                                            <Shield className="w-3 h-3" style={{ color: '#4D9FC1' }} />
-                                            <p className="text-xs" style={{ color: '#4D9FC1' }}>{getRolLabel()}</p>
+                                            <Shield className="w-3 h-3" style={{ color: '#4198B4' }} />
+                                            <p className="text-xs" style={{ color: '#4198B4' }}>{getRolLabel()}</p>
                                         </div>
                                     </div>
                                     <Link to={getConfigRuta()}

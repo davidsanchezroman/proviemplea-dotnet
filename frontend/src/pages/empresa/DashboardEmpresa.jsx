@@ -39,7 +39,7 @@ const DashboardEmpresa = () => {
     }, []);
 
     const kpis = [
-        { label: 'Solicitudes enviadas', valor: solicitudes.length, icon: Briefcase, color: '#4D9FC1' },
+        { label: 'Solicitudes enviadas', valor: solicitudes.length, icon: Briefcase, color: '#4198B4' },
         { label: 'En proceso activo', valor: solicitudes.filter(s => [2, 3].includes(s.id_estado)).length, icon: Clock, color: '#6366f1' },
         { label: 'Seleccionados', valor: solicitudes.filter(s => s.id_estado === 4).length, icon: CheckCircle, color: '#22C55E' },
         { label: 'Talentos vistos', valor: 0, icon: Eye, color: '#F59E0B' },
@@ -66,7 +66,7 @@ const DashboardEmpresa = () => {
                             <Link to="/empresa/vitrina"
                                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                   text-white text-sm font-semibold transition-opacity hover:opacity-90"
-                                style={{ backgroundColor: '#4D9FC1' }}>
+                                style={{ backgroundColor: '#4198B4' }}>
                                 <Search className="w-4 h-4" />
                                 Buscar talentos
                             </Link>
@@ -94,7 +94,7 @@ const DashboardEmpresa = () => {
                         {/* Accesos rápidos */}
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             {[
-                                { titulo: 'Vitrina de Talentos', desc: 'Busca candidatos por habilidades', icon: Eye, to: '/empresa/vitrina', color: '#4D9FC1' },
+                                { titulo: 'Vitrina de Talentos', desc: 'Busca candidatos por habilidades', icon: Eye, to: '/empresa/vitrina', color: '#4198B4' },
                                 { titulo: 'Seguimiento', desc: 'Estado de tus candidatos', icon: TrendingUp, to: '/empresa/seguimiento', color: '#6366f1' },
                                 { titulo: 'Mi Empresa', desc: 'Gestiona el perfil empresarial', icon: Building2, to: '/empresa/perfil', color: '#22C55E' },
                             ].map((item, idx) => (
@@ -121,7 +121,7 @@ const DashboardEmpresa = () => {
                                 </h2>
                                 <Link to="/empresa/historial"
                                     className="text-xs font-semibold hover:underline flex items-center gap-1"
-                                    style={{ color: '#4D9FC1' }}>
+                                    style={{ color: '#4198B4' }}>
                                     Ver todas <ArrowRight className="w-3 h-3" />
                                 </Link>
                             </div>
@@ -140,7 +140,7 @@ const DashboardEmpresa = () => {
                                     </p>
                                     <Link to="/empresa/vitrina"
                                         className="inline-flex items-center gap-1.5 mt-3 text-xs font-bold
-                      hover:underline" style={{ color: '#4D9FC1' }}>
+                      hover:underline" style={{ color: '#4198B4' }}>
                                         Ir a la vitrina <ArrowRight className="w-3 h-3" />
                                     </Link>
                                 </div>

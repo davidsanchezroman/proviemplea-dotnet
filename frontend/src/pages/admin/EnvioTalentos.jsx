@@ -76,8 +76,8 @@ const EnvioTalentos = () => {
                         <div className="grid grid-cols-2 gap-4">
                             <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5 flex items-center gap-4">
                                 <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                    style={{ backgroundColor: '#4D9FC115' }}>
-                                    <Users className="w-5 h-5" style={{ color: '#4D9FC1' }} />
+                                    style={{ backgroundColor: '#4198B415' }}>
+                                    <Users className="w-5 h-5" style={{ color: '#4198B4' }} />
                                 </div>
                                 <div>
                                     <p className="text-2xl font-black" style={{ color: '#0F243E' }}>{talentos.length}</p>
@@ -104,7 +104,7 @@ const EnvioTalentos = () => {
                                     onChange={e => setBusqueda(e.target.value)}
                                     placeholder="Buscar talento..."
                                     className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200
-                    rounded-xl outline-none focus:border-[#4D9FC1]" />
+                    rounded-xl outline-none focus:border-[#4198B4]" />
                             </div>
                         </div>
 
@@ -142,7 +142,7 @@ const EnvioTalentos = () => {
                                                         <div className="flex items-center gap-3">
                                                             <div className="w-9 h-9 rounded-xl flex items-center
                                 justify-center text-white font-bold text-sm shrink-0"
-                                                                style={{ backgroundColor: '#4D9FC1' }}>
+                                                                style={{ backgroundColor: '#4198B4' }}>
                                                                 {talento.correo?.charAt(0).toUpperCase()}
                                                             </div>
                                                             <p className="text-sm font-bold text-slate-700">{talento.correo}</p>
@@ -169,7 +169,7 @@ const EnvioTalentos = () => {
                                 rounded-lg text-xs font-bold transition-all
                                 disabled:opacity-60"
                                                             style={{
-                                                                backgroundColor: exitoso ? '#22C55E' : '#4D9FC1',
+                                                                backgroundColor: exitoso ? '#22C55E' : '#4198B4',
                                                                 color: 'white',
                                                             }}>
                                                             {enviando === talento.id

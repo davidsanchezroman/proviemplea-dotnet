@@ -87,7 +87,7 @@ const CompletarPerfil = () => {
                                 <input name="discapacidadLey21015" type="checkbox" checked={form.discapacidadLey21015} onChange={cambiar} />
                                 Marca de inclusion laboral Ley 21.015
                             </label>
-                            <button disabled={loading} className="md:col-span-2 py-3 rounded-xl bg-[#4D9FC1] text-white font-bold flex items-center justify-center gap-2">
+                            <button disabled={loading} className="md:col-span-2 py-3 rounded-xl bg-[#4198B4] text-white font-bold flex items-center justify-center gap-2">
                                 {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Guardar perfil'}
                             </button>
                         </form>

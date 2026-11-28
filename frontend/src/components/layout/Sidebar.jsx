@@ -72,7 +72,7 @@ const Sidebar = () => {
 
                 {/* Etiqueta módulo */}
                 <p className="text-[10px] font-black uppercase tracking-widest px-2 mb-3"
-                    style={{ color: '#4D9FC1' }}>
+                    style={{ color: '#4198B4' }}>
                     {moduloLabel}
                 </p>
 
@@ -85,7 +85,7 @@ const Sidebar = () => {
                             className="flex items-center justify-between px-3 py-2.5 rounded-xl
                 text-sm font-medium transition-all duration-200"
                             style={{
-                                backgroundColor: esActivo(to) ? '#4D9FC1' : 'transparent',
+                                backgroundColor: esActivo(to) ? '#4198B4' : 'transparent',
                                 color: esActivo(to) ? 'white' : '#94a3b8',
                             }}
                             onMouseEnter={e => {
@@ -104,7 +104,7 @@ const Sidebar = () => {
                             {badge && !esActivo(to) && (
                                 <span className="text-[10px] font-black text-white px-1.5 py-0.5
                   rounded-full min-w-[18px] text-center"
-                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                    style={{ backgroundColor: '#4198B4' }}>
                                     {badge}
                                 </span>
                             )}

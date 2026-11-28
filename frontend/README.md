@@ -117,7 +117,7 @@ npm run lint     # Análisis estático del código
 
 | Color | Hex | Uso |
 |-------|-----|-----|
-| 🔵 Azul Providencia | `#4D9FC1` | Botones, activos, badges |
+| 🔵 PANTONE 7459 C | `#4198B4` (aprox. sRGB) | Botones, activos, badges |
 | 🌑 Azul Institucional | `#0F243E` | Navbar, sidebar, headers |
 | ⬜ Fondo | `#F8FAFC` | Background general |
 | 🟢 Éxito | `#22C55E` | Aprobados, validaciones |
@@ -126,7 +126,7 @@ npm run lint     # Análisis estático del código
 
 </div>
 
-**Tipografía:** `Inter` (texto) + `Manrope` (títulos) — Google Fonts
+**Tipografía:** Raleway Medium y Bold, servidas localmente desde la maqueta.
 
 ---
 

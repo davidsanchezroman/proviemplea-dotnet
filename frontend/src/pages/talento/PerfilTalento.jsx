@@ -75,14 +75,14 @@ const PerfilTalento = () => {
                                 <Link to="/talento/cv-ciego"
                                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                     text-sm font-semibold border-2 transition-all hover:bg-slate-50"
-                                    style={{ borderColor: '#4D9FC1', color: '#4D9FC1' }}>
+                                    style={{ borderColor: '#4198B4', color: '#4198B4' }}>
                                     <Eye className="w-4 h-4" />
                                     Ver CV Ciego
                                 </Link>
                                 <Link to="/talento/completar-perfil"
                                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                     text-white text-sm font-semibold transition-opacity hover:opacity-90"
-                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                    style={{ backgroundColor: '#4198B4' }}>
                                     <Edit className="w-4 h-4" />
                                     Editar perfil
                                 </Link>
@@ -96,7 +96,7 @@ const PerfilTalento = () => {
                                 {/* Avatar */}
                                 <div className="w-16 h-16 rounded-2xl flex items-center justify-center
                   text-white font-black text-2xl shrink-0"
-                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                    style={{ backgroundColor: '#4198B4' }}>
                                     {usuario?.correo?.charAt(0).toUpperCase()}
                                 </div>
 
@@ -124,7 +124,7 @@ const PerfilTalento = () => {
                                             <p className="text-xs font-semibold text-slate-600">
                                                 Completitud del perfil
                                             </p>
-                                            <p className="text-xs font-black" style={{ color: '#4D9FC1' }}>
+                                            <p className="text-xs font-black" style={{ color: '#4198B4' }}>
                                                 {completitud}%
                                             </p>
                                         </div>
@@ -132,7 +132,7 @@ const PerfilTalento = () => {
                                             <div className="h-full rounded-full transition-all duration-500"
                                                 style={{
                                                     width: `${completitud}%`,
-                                                    backgroundColor: completitud >= 80 ? '#22C55E' : completitud >= 50 ? '#4D9FC1' : '#F59E0B'
+                                                    backgroundColor: completitud >= 80 ? '#22C55E' : completitud >= 50 ? '#4198B4' : '#F59E0B'
                                                 }} />
                                         </div>
                                         {completitud < 100 && (
@@ -152,12 +152,12 @@ const PerfilTalento = () => {
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="font-bold text-sm flex items-center gap-2"
                                         style={{ color: '#0F243E' }}>
-                                        <User className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                        <User className="w-4 h-4" style={{ color: '#4198B4' }} />
                                         Resumen profesional
                                     </h3>
                                     <Link to="/talento/completar-perfil"
                                         className="text-xs font-semibold hover:underline"
-                                        style={{ color: '#4D9FC1' }}>
+                                        style={{ color: '#4198B4' }}>
                                         Editar
                                     </Link>
                                 </div>
@@ -170,7 +170,7 @@ const PerfilTalento = () => {
                                         <p className="text-sm text-slate-400">Sin resumen agregado.</p>
                                         <Link to="/talento/completar-perfil"
                                             className="text-xs font-semibold mt-2 inline-block hover:underline"
-                                            style={{ color: '#4D9FC1' }}>
+                                            style={{ color: '#4198B4' }}>
                                             + Agregar resumen
                                         </Link>
                                     </div>
@@ -182,12 +182,12 @@ const PerfilTalento = () => {
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="font-bold text-sm flex items-center gap-2"
                                         style={{ color: '#0F243E' }}>
-                                        <Settings className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                        <Settings className="w-4 h-4" style={{ color: '#4198B4' }} />
                                         Preferencias laborales
                                     </h3>
                                     <Link to="/talento/completar-perfil"
                                         className="text-xs font-semibold hover:underline"
-                                        style={{ color: '#4D9FC1' }}>
+                                        style={{ color: '#4198B4' }}>
                                         Editar
                                     </Link>
                                 </div>
@@ -220,12 +220,12 @@ const PerfilTalento = () => {
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="font-bold text-sm flex items-center gap-2"
                                         style={{ color: '#0F243E' }}>
-                                        <GraduationCap className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                        <GraduationCap className="w-4 h-4" style={{ color: '#4198B4' }} />
                                         Educación
                                     </h3>
                                     <Link to="/talento/completar-perfil"
                                         className="text-xs font-semibold hover:underline"
-                                        style={{ color: '#4D9FC1' }}>
+                                        style={{ color: '#4198B4' }}>
                                         Editar
                                     </Link>
                                 </div>
@@ -236,7 +236,7 @@ const PerfilTalento = () => {
                         bg-slate-50 rounded-xl">
                                                 <div className="w-8 h-8 rounded-lg flex items-center
                           justify-center shrink-0"
-                                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                                    style={{ backgroundColor: '#4198B4' }}>
                                                     <GraduationCap className="w-4 h-4 text-white" />
                                                 </div>
                                                 <div>
@@ -258,7 +258,7 @@ const PerfilTalento = () => {
                                         <p className="text-sm text-slate-400">Sin educación agregada.</p>
                                         <Link to="/talento/completar-perfil"
                                             className="text-xs font-semibold mt-2 inline-block hover:underline"
-                                            style={{ color: '#4D9FC1' }}>
+                                            style={{ color: '#4198B4' }}>
                                             + Agregar educación
                                         </Link>
                                     </div>
@@ -270,12 +270,12 @@ const PerfilTalento = () => {
                                 <div className="flex items-center justify-between mb-4">
                                     <h3 className="font-bold text-sm flex items-center gap-2"
                                         style={{ color: '#0F243E' }}>
-                                        <Briefcase className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                        <Briefcase className="w-4 h-4" style={{ color: '#4198B4' }} />
                                         Experiencia laboral
                                     </h3>
                                     <Link to="/talento/completar-perfil"
                                         className="text-xs font-semibold hover:underline"
-                                        style={{ color: '#4D9FC1' }}>
+                                        style={{ color: '#4198B4' }}>
                                         Editar
                                     </Link>
                                 </div>
@@ -299,7 +299,7 @@ const PerfilTalento = () => {
                                         <p className="text-sm text-slate-400">Sin experiencia agregada.</p>
                                         <Link to="/talento/completar-perfil"
                                             className="text-xs font-semibold mt-2 inline-block hover:underline"
-                                            style={{ color: '#4D9FC1' }}>
+                                            style={{ color: '#4198B4' }}>
                                             + Agregar experiencia
                                         </Link>
                                     </div>
@@ -312,12 +312,12 @@ const PerfilTalento = () => {
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="font-bold text-sm flex items-center gap-2"
                                     style={{ color: '#0F243E' }}>
-                                    <Zap className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                    <Zap className="w-4 h-4" style={{ color: '#4198B4' }} />
                                     Competencias técnicas
                                 </h3>
                                 <Link to="/talento/completar-perfil"
                                     className="text-xs font-semibold hover:underline"
-                                    style={{ color: '#4D9FC1' }}>
+                                    style={{ color: '#4198B4' }}>
                                     Editar
                                 </Link>
                             </div>
@@ -326,8 +326,8 @@ const PerfilTalento = () => {
                                     {perfil.competencias.map((comp, idx) => (
                                         <span key={idx} className="flex items-center gap-1.5 text-xs
                       font-semibold px-3 py-1.5 rounded-xl border"
-                                            style={{ backgroundColor: '#4D9FC1/10', borderColor: '#4D9FC1/30', color: '#0F243E' }}>
-                                            <CheckCircle className="w-3 h-3" style={{ color: '#4D9FC1' }} />
+                                            style={{ backgroundColor: '#4198B4/10', borderColor: '#4198B4/30', color: '#0F243E' }}>
+                                            <CheckCircle className="w-3 h-3" style={{ color: '#4198B4' }} />
                                             {comp.nombre || comp}
                                         </span>
                                     ))}
@@ -337,7 +337,7 @@ const PerfilTalento = () => {
                                     <p className="text-sm text-slate-400">Sin competencias agregadas.</p>
                                     <Link to="/talento/completar-perfil"
                                         className="text-xs font-semibold mt-2 inline-block hover:underline"
-                                        style={{ color: '#4D9FC1' }}>
+                                        style={{ color: '#4198B4' }}>
                                         + Agregar competencias
                                     </Link>
                                 </div>
@@ -349,12 +349,12 @@ const PerfilTalento = () => {
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="font-bold text-sm flex items-center gap-2"
                                     style={{ color: '#0F243E' }}>
-                                    <Upload className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                    <Upload className="w-4 h-4" style={{ color: '#4198B4' }} />
                                     Documentos
                                 </h3>
                                 <Link to="/talento/archivos"
                                     className="text-xs font-semibold hover:underline"
-                                    style={{ color: '#4D9FC1' }}>
+                                    style={{ color: '#4198B4' }}>
                                     Gestionar
                                 </Link>
                             </div>

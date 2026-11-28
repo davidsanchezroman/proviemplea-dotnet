@@ -73,7 +73,7 @@ const PerfilEmpresa = () => {
         }
     };
 
-    const inputClass = "w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none transition-all focus:border-[#4D9FC1] focus:ring-2 focus:ring-[#4D9FC1]/20";
+    const inputClass = "w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none transition-all focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20";
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -97,7 +97,7 @@ const PerfilEmpresa = () => {
                                 <button onClick={() => setEditando(true)}
                                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                     text-white text-sm font-semibold transition-opacity hover:opacity-90"
-                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                    style={{ backgroundColor: '#4198B4' }}>
                                     <Edit className="w-4 h-4" /> Editar
                                 </button>
                             ) : (
@@ -112,7 +112,7 @@ const PerfilEmpresa = () => {
                                         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                       text-white text-sm font-semibold transition-opacity hover:opacity-90
                       disabled:opacity-60"
-                                        style={{ backgroundColor: '#4D9FC1' }}>
+                                        style={{ backgroundColor: '#4198B4' }}>
                                         {guardando
                                             ? <><Loader2 className="w-4 h-4 animate-spin" /> Guardando...</>
                                             : <><Save className="w-4 h-4" /> Guardar</>}
@@ -243,7 +243,7 @@ const PerfilEmpresa = () => {
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="font-bold text-sm flex items-center gap-2"
                                     style={{ color: '#0F243E' }}>
-                                    <Users className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                    <Users className="w-4 h-4" style={{ color: '#4198B4' }} />
                                     Usuarios de la empresa
                                 </h3>
                             </div>
