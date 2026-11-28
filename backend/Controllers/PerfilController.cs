@@ -18,10 +18,12 @@ namespace ProviEmplea.Controllers;
 public class PerfilController : ControllerBase
 {
     private readonly IPerfilService _perfilService;
+    private readonly IAntecedentesService _antecedentesService;
 
-    public PerfilController(IPerfilService perfilService)
+    public PerfilController(IPerfilService perfilService, IAntecedentesService antecedentesService)
     {
         _perfilService = perfilService;
+        _antecedentesService = antecedentesService;
     }
 
     /// <summary>Obtiene el perfil profesional del vecino autenticado.</summary>
@@ -64,4 +66,48 @@ public class PerfilController : ControllerBase
             ? StatusCode(StatusCodes.Status201Created, resultado.Perfil)
             : Ok(resultado.Perfil);
     }
+
+    /// <summary>Lista los estudios del vecino autenticado, incluidos los datos privados de institución.</summary>
+    [HttpGet("estudios")]
+    public async Task<ActionResult<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>> ListarEstudios(CancellationToken ct) =>
+        this.Responder(await _antecedentesService.ListarEstudiosAsync(User.Id(), ct), Ok);
+
+    /// <summary>Agrega un estudio al historial del vecino autenticado.</summary>
+    [HttpPost("estudios")]
+    public async Task<ActionResult<AntecedenteEducacionalRespuestaDto>> CrearEstudio([FromBody] AntecedenteEducacionalDto dto, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.CrearEstudioAsync(User.Id(), dto, ct),
+            estudio => CreatedAtAction(nameof(ListarEstudios), estudio));
+
+    /// <summary>Actualiza un estudio que pertenece al vecino autenticado.</summary>
+    [HttpPut("estudios/{id:int}")]
+    public async Task<ActionResult<AntecedenteEducacionalRespuestaDto>> ActualizarEstudio(
+        int id, [FromBody] AntecedenteEducacionalDto dto, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.ActualizarEstudioAsync(User.Id(), id, dto, ct), Ok);
+
+    /// <summary>Elimina un estudio que pertenece al vecino autenticado.</summary>
+    [HttpDelete("estudios/{id:int}")]
+    public async Task<ActionResult> EliminarEstudio(int id, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.EliminarEstudioAsync(User.Id(), id, ct), _ => NoContent());
+
+    /// <summary>Lista las experiencias laborales del vecino autenticado, incluidos los nombres privados de empresas.</summary>
+    [HttpGet("experiencias")]
+    public async Task<ActionResult<IReadOnlyList<ExperienciaLaboralRespuestaDto>>> ListarExperiencias(CancellationToken ct) =>
+        this.Responder(await _antecedentesService.ListarExperienciasAsync(User.Id(), ct), Ok);
+
+    /// <summary>Agrega una experiencia laboral al historial del vecino autenticado.</summary>
+    [HttpPost("experiencias")]
+    public async Task<ActionResult<ExperienciaLaboralRespuestaDto>> CrearExperiencia([FromBody] ExperienciaLaboralDto dto, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.CrearExperienciaAsync(User.Id(), dto, ct),
+            experiencia => CreatedAtAction(nameof(ListarExperiencias), experiencia));
+
+    /// <summary>Actualiza una experiencia que pertenece al vecino autenticado.</summary>
+    [HttpPut("experiencias/{id:int}")]
+    public async Task<ActionResult<ExperienciaLaboralRespuestaDto>> ActualizarExperiencia(
+        int id, [FromBody] ExperienciaLaboralDto dto, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.ActualizarExperienciaAsync(User.Id(), id, dto, ct), Ok);
+
+    /// <summary>Elimina una experiencia que pertenece al vecino autenticado.</summary>
+    [HttpDelete("experiencias/{id:int}")]
+    public async Task<ActionResult> EliminarExperiencia(int id, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.EliminarExperienciaAsync(User.Id(), id, ct), _ => NoContent());
 }

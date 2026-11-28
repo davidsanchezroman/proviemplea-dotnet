@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
 using ProviEmplea.Models;
@@ -7,6 +8,7 @@ namespace ProviEmplea.Services;
 
 public class TalentoService : ITalentoService
 {
+    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
     private readonly ApplicationDbContext _db;
     private readonly ILogger<TalentoService> _logger;
 
@@ -69,7 +71,10 @@ public class TalentoService : ITalentoService
             (int)Math.Ceiling(total / (double)f.TamanoPagina),
             pagina.Select(t => new TalentoDto(
                 t.CodigoTalento, t.CarreraOcupacion, t.NivelEducacional, t.AnosExperiencia,
-                Separar(t.CompetenciasTecnicas), Separar(t.Idiomas), t.DiscapacidadLey21015, t.RangoRenta)).ToList()));
+                Separar(t.CompetenciasTecnicas), Separar(t.Idiomas),
+                Deserializar<AntecedenteEducacionalAnonimoDto>(t.AntecedentesEducacionalesJson),
+                Deserializar<ExperienciaLaboralAnonimaDto>(t.ExperienciasLaboralesJson),
+                t.DiscapacidadLey21015, t.RangoRenta)).ToList()));
     }
 
     private static string? Texto(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
@@ -81,4 +86,7 @@ public class TalentoService : ITalentoService
         string.IsNullOrWhiteSpace(texto)
             ? []
             : texto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    private static IReadOnlyList<T> Deserializar<T>(string json) =>
+        JsonSerializer.Deserialize<List<T>>(json, OpcionesJson) ?? [];
 }

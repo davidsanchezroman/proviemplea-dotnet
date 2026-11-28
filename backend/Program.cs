@@ -34,6 +34,7 @@ builder.Services.AddScoped<IHealthService, HealthService>();
 builder.Services.AddScoped<IVecinoService, VecinoService>();
 builder.Services.AddScoped<IComunaService, ComunaService>();
 builder.Services.AddScoped<IPerfilService, PerfilService>();
+builder.Services.AddScoped<IAntecedentesService, AntecedentesService>();
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<ITalentoService, TalentoService>();
 builder.Services.AddScoped<IAdminService, AdminService>();

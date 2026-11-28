@@ -16,4 +16,6 @@ public class PerfilLaboral
     // Relaciones
     public Usuario Usuario { get; set; } = null!;
     public ICollection<Postulacion> Postulaciones { get; set; } = new List<Postulacion>();
+    public ICollection<AntecedenteEducacional> AntecedentesEducacionales { get; set; } = new List<AntecedenteEducacional>();
+    public ICollection<ExperienciaLaboral> ExperienciasLaborales { get; set; } = new List<ExperienciaLaboral>();
 }

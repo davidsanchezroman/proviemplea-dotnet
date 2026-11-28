@@ -15,6 +15,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<CategoriaEmpleo> CategoriasEmpleo => Set<CategoriaEmpleo>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<PerfilLaboral> PerfilesLaborales => Set<PerfilLaboral>();
+    public DbSet<AntecedenteEducacional> AntecedentesEducacionales => Set<AntecedenteEducacional>();
+    public DbSet<ExperienciaLaboral> ExperienciasLaborales => Set<ExperienciaLaboral>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<OfertaLaboral> OfertasLaborales => Set<OfertaLaboral>();
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
@@ -47,6 +49,20 @@ public class ApplicationDbContext : DbContext
         });
 
         modelBuilder.Entity<TalentoVitrina>().HasNoKey().ToView("vw_cv_ciego");
+
+        modelBuilder.Entity<AntecedenteEducacional>(e =>
+        {
+            e.ToTable("AntecedentesEducacionales");
+            e.HasOne(a => a.PerfilLaboral).WithMany(p => p.AntecedentesEducacionales)
+                .HasForeignKey(a => a.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ExperienciaLaboral>(e =>
+        {
+            e.ToTable("ExperienciasLaborales");
+            e.HasOne(a => a.PerfilLaboral).WithMany(p => p.ExperienciasLaborales)
+                .HasForeignKey(a => a.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<ValidacionCuenta>(e =>
         {

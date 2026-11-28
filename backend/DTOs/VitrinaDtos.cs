@@ -54,6 +54,8 @@ public record TalentoDto(
     int AnosExperiencia,
     IReadOnlyList<string> Competencias,
     IReadOnlyList<string> Idiomas,
+    IReadOnlyList<AntecedenteEducacionalAnonimoDto> AntecedentesEducacionales,
+    IReadOnlyList<ExperienciaLaboralAnonimaDto> ExperienciasLaborales,
     bool DiscapacidadLey21015,
     string RangoRenta);
 
