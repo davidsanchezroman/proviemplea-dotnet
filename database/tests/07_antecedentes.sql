@@ -8,6 +8,9 @@ INSERT Comunas(RegionId,Nombre,EsProvidencia) VALUES(@r,'Antecedentes Providenci
 INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion)
     VALUES('ANT-10000000-1','Vecino Antecedentes','antecedentes@tests.invalid',@c,'Vecino','Aprobada');
 SET @u=SCOPE_IDENTITY();
+INSERT Consentimientos(UsuarioId,Tipo,Aceptado,VersionDocumento,UrlDocumento,TextoConsentimiento,Origen)
+    VALUES(@u,'DatosPersonales',1,'PRIV-0.1-MUESTRA','https://example.invalid/privacidad',
+           'Consentimiento de prueba de intermediacion laboral','Prueba');
 INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional,AnosExperiencia)
     VALUES(@u,'Analista programador','Técnica',4);
 SET @p=SCOPE_IDENTITY();

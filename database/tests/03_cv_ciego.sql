@@ -29,7 +29,7 @@ END
 
 -- 3) Con datos: ningun valor PII aparece en la fila; solo vecinos activos; rango de renta correcto
 BEGIN TRAN;
-DECLARE @r INT,@c INT,@uV INT,@uI INT,@uE INT,@uP INT,@uR INT,@pV INT;
+DECLARE @r INT,@c INT,@uV INT,@uI INT,@uE INT,@uP INT,@uR INT,@uN INT,@pV INT;
 INSERT Regiones(Nombre) VALUES('CVC Region'); SET @r=SCOPE_IDENTITY();
 INSERT Comunas(RegionId,Nombre) VALUES(@r,'CVC Comuna'); SET @c=SCOPE_IDENTITY();
 INSERT Usuarios(Run,NombreCompleto,Email,Telefono,Direccion,ComunaId,TipoUsuario,EstadoValidacion)
@@ -42,13 +42,20 @@ INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario)
   VALUES('CVC-44444444-4','Pendiente','pendiente@cvc.invalid',@c,'Vecino'); SET @uP=SCOPE_IDENTITY();
 INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion)
   VALUES('CVC-55555555-5','Rechazado','rechazado@cvc.invalid',@c,'Vecino','Rechazada'); SET @uR=SCOPE_IDENTITY();
+INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion)
+  VALUES('CVC-66666666-6','Sin consentimiento','sin-consentimiento@cvc.invalid',@c,'Vecino','Aprobada'); SET @uN=SCOPE_IDENTITY();
+INSERT Consentimientos(UsuarioId,Tipo,Aceptado,VersionDocumento,UrlDocumento,TextoConsentimiento,Origen)
+  VALUES(@uV,'DatosPersonales',1,'PRIV-0.1-MUESTRA','https://example.invalid/privacidad',
+         'Consentimiento de prueba de intermediacion laboral','Prueba');
 INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional,PretensionRenta,CompetenciasTecnicas)
   VALUES(@uV,'Analista','Universitaria',950000,'SQL, C#'); SET @pV=SCOPE_IDENTITY();
+UPDATE PerfilesLaborales SET DiscapacidadLey21015=1 WHERE Id=@pV;
 INSERT AntecedentesEducacionales(PerfilLaboralId,Titulo,NivelEducacional,Institucion,FechaInicio,FechaTermino)
   VALUES(@pV,'Analista programador','Técnica','Instituto Privado', '2018-03-01','2020-12-01');
 INSERT ExperienciasLaborales(PerfilLaboralId,Cargo,Empresa,Descripcion,FechaInicio,FechaTermino)
   VALUES(@pV,'Desarrollador backend','Empresa Reservada','Implementación de servicios', '2021-01-01','2024-12-01');
-INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional) VALUES(@uI,'x','x'),(@uE,'x','x'),(@uP,'x','x'),(@uR,'x','x');
+INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional)
+  VALUES(@uI,'x','x'),(@uE,'x','x'),(@uP,'x','x'),(@uR,'x','x'),(@uN,'x','x');
 
 DECLARE @cod NVARCHAR(20) = CONCAT('TAL-', RIGHT(CONCAT('000000', @pV), 6));
 DECLARE @fila NVARCHAR(MAX) = (SELECT * FROM dbo.vw_cv_ciego WHERE CodigoTalento = @cod FOR JSON PATH);
@@ -81,4 +88,21 @@ ELSE PRINT 'ACEPTADO  la vista incluye vecinos no aprobados por la OMIL';
 IF (SELECT RangoRenta FROM dbo.vw_cv_ciego WHERE CodigoTalento = @cod) = N'$800.000 - $1.199.999'
   PRINT 'OK  renta 950000 se muestra como rango $800.000 - $1.199.999'
 ELSE PRINT 'ACEPTADO  rango de renta incorrecto';
+
+IF (SELECT DiscapacidadLey21015 FROM dbo.vw_cv_ciego WHERE CodigoTalento = @cod) IS NULL
+  PRINT 'OK  inclusion laboral no se expone sin consentimiento diferenciado'
+ELSE PRINT 'ACEPTADO  inclusion laboral expuesta sin consentimiento';
+
+INSERT Consentimientos(UsuarioId,Tipo,Aceptado,VersionDocumento,UrlDocumento,TextoConsentimiento,Origen)
+  VALUES(@uV,'InclusionLaboral',1,'PRIV-0.1-MUESTRA','https://example.invalid/privacidad',
+         'Consentimiento de prueba de inclusion laboral','Prueba');
+IF (SELECT DiscapacidadLey21015 FROM dbo.vw_cv_ciego WHERE CodigoTalento = @cod) = 1
+  PRINT 'OK  inclusion laboral solo se expone tras consentimiento diferenciado'
+ELSE PRINT 'ACEPTADO  inclusion laboral no se expone pese al consentimiento diferenciado';
+
+IF (SELECT COUNT(*) FROM dbo.vw_cv_ciego v
+    JOIN PerfilesLaborales p ON v.CodigoTalento = CONCAT('TAL-', RIGHT(CONCAT('000000', p.Id), 6))
+    WHERE p.UsuarioId IN (@uI,@uE,@uP,@uR,@uN)) = 0
+  PRINT 'OK  perfiles sin consentimiento general vigente no aparecen en la vista'
+ELSE PRINT 'ACEPTADO  perfil sin consentimiento general vigente aparece en la vista';
 ROLLBACK;
