@@ -55,6 +55,15 @@ bash tests/run-tests.sh
 MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps --entrypoint /bin/bash db-init /scripts/tests/run-tests.sh
 ```
 
+## Antecedentes del perfil
+
+Con un token de vecino y un perfil profesional creado, los estudios y las experiencias se administran
+como registros independientes mediante `GET`/`POST /api/vecinos/me/perfil/estudios` y
+`GET`/`POST /api/vecinos/me/perfil/experiencias`. Para editar o eliminar un registro, usar
+`PUT`/`DELETE` en la misma ruta agregando `/{id}`. Los períodos usan fechas `YYYY-MM-DD` y permiten
+marcar estudios o trabajos vigentes. La vitrina anónima expone cargos, títulos y años, pero no
+descripciones libres ni nombres de empresas o instituciones.
+
 ## Estructura
 
 | Carpeta | Contenido |
