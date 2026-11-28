@@ -34,7 +34,7 @@ public sealed class VecinoServiceTests : IDisposable
         var almacenamiento = new AlmacenamientoLocalComprobantes(opciones, new EntornoFalso());
 
         _servicio = new VecinoService(_db, almacenamiento, new PasswordHasher<Usuario>(), opciones,
-            NullLogger<VecinoService>.Instance);
+            Options.Create(new PrivacidadOptions()), TimeProvider.System, NullLogger<VecinoService>.Instance);
     }
 
     public void Dispose()
@@ -51,6 +51,7 @@ public sealed class VecinoServiceTests : IDisposable
         Email = email,
         Password = Clave,
         ComunaId = comunaId ?? _providenciaId,
+        AceptaTratamientoDatos = true,
         Comprobante = Archivos.ComoFormFile(archivo ?? Archivos.Pdf, nombreArchivo),
     };
 

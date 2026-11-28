@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using ProviEmplea.Data;
 using ProviEmplea.Models;
+using ProviEmplea.Services;
 
 namespace ProviEmplea.Api.Tests.Soporte;
 
@@ -37,9 +38,10 @@ public static class DatosPrueba
     /// <summary>Crea un vecino con su perfil profesional (Aprobado por defecto, visible en la vitrina); devuelve el código de talento.</summary>
     public static string CrearVecinoConPerfil(ApplicationDbContext db, string email, string carrera, string nivel,
         int anos, string? competencias, string? idiomas, decimal? renta, bool ley21015 = false, bool activo = true, string estado = "Aprobada",
-        string nombre = "Vecino Prueba")
+        string nombre = "Vecino Prueba", bool? consentimientoInclusion = null)
     {
-        var usuarioId = CrearUsuario(db, email, "Clave2026!", estado: estado, activo: activo, nombre: nombre);
+        var usuarioId = CrearUsuario(db, email, "Clave2026!", estado: estado, activo: activo, nombre: nombre,
+            consentimientoInclusion: consentimientoInclusion ?? ley21015);
         var perfil = new PerfilLaboral
         {
             UsuarioId = usuarioId,
@@ -58,7 +60,8 @@ public static class DatosPrueba
 
     /// <summary>Crea un usuario con contraseña hasheada (como lo haría el registro). Devuelve su Id.</summary>
     public static int CrearUsuario(ApplicationDbContext db, string email, string password,
-        string tipo = "Vecino", string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez")
+        string tipo = "Vecino", string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez",
+        bool consentimientoDatos = true, bool consentimientoInclusion = false)
     {
         var usuario = new Usuario
         {
@@ -72,6 +75,31 @@ public static class DatosPrueba
         };
         usuario.PasswordHash = new PasswordHasher<Usuario>().HashPassword(usuario, password);
         db.Usuarios.Add(usuario);
+        db.SaveChanges();
+        var privacidad = new PrivacidadOptions();
+        db.Consentimientos.Add(new Consentimiento
+        {
+            UsuarioId = usuario.Id,
+            Tipo = TiposConsentimiento.DatosPersonales,
+            Aceptado = consentimientoDatos,
+            VersionDocumento = privacidad.Version,
+            UrlDocumento = privacidad.UrlPolitica,
+            TextoConsentimiento = privacidad.TextoConsentimientoDatos,
+            FechaUtc = DateTime.UtcNow,
+            Origen = "Prueba",
+        });
+        if (consentimientoInclusion)
+            db.Consentimientos.Add(new Consentimiento
+            {
+                UsuarioId = usuario.Id,
+                Tipo = TiposConsentimiento.InclusionLaboral,
+                Aceptado = true,
+                VersionDocumento = privacidad.Version,
+                UrlDocumento = privacidad.UrlPolitica,
+                TextoConsentimiento = privacidad.TextoConsentimientoInclusion,
+                FechaUtc = DateTime.UtcNow,
+                Origen = "Prueba",
+            });
         db.SaveChanges();
         return usuario.Id;
     }

@@ -26,6 +26,9 @@ public class ContextoPruebas : ApplicationDbContext
             from p in Set<PerfilLaboral>()
             join u in Set<Usuario>() on p.UsuarioId equals u.Id
             where u.TipoUsuario == "Vecino" && u.Activo && u.EstadoValidacion == "Aprobada"
+                && Set<Consentimiento>().Where(c => c.UsuarioId == u.Id && c.Tipo == TiposConsentimiento.DatosPersonales)
+                    .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+                    .Select(c => c.Aceptado).FirstOrDefault()
             select new TalentoVitrina
             {
                 CodigoTalento = CodigoTalento.Formatear(p.Id),
@@ -46,7 +49,11 @@ public class ContextoPruebas : ApplicationDbContext
                         .Select(a => new ExperienciaLaboralAnonimaDto(
                             a.Cargo, a.FechaInicio.Year, a.FechaTermino.HasValue ? a.FechaTermino.Value.Year : null, a.ActualmenteTrabajando))
                         .ToList(), OpcionesJson),
-                DiscapacidadLey21015 = p.DiscapacidadLey21015,
+                DiscapacidadLey21015 = Set<Consentimiento>()
+                    .Where(c => c.UsuarioId == u.Id && c.Tipo == TiposConsentimiento.InclusionLaboral)
+                    .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+                    .Select(c => c.Aceptado).FirstOrDefault()
+                    ? p.DiscapacidadLey21015 : null,
                 RangoRentaOrden = p.PretensionRenta == null ? 0
                     : p.PretensionRenta < 500_000 ? 1
                     : p.PretensionRenta < 800_000 ? 2

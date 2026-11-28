@@ -119,6 +119,16 @@ public sealed class AntecedentesApiTests : IDisposable
         var estudiosFinales = await (await cliente.GetAsync($"{Perfil}/estudios")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(1, estudiosFinales.GetArrayLength());
         Assert.Equal("Analista programador actualizado", estudiosFinales[0].GetProperty("titulo").GetString());
+        _app.EnBd(db =>
+        {
+            var usuarioId = db.Usuarios.Single(u => u.Email == "historial@test.cl").Id;
+            Assert.Contains(db.AuditoriaAccesoDatos, a =>
+                a.ActorUsuarioId == usuarioId && a.Accion == "Creacion" && a.Recurso == "Estudio");
+            Assert.Contains(db.AuditoriaAccesoDatos, a =>
+                a.ActorUsuarioId == usuarioId && a.Accion == "Rectificacion" && a.Recurso == "Experiencia");
+            Assert.Contains(db.AuditoriaAccesoDatos, a =>
+                a.ActorUsuarioId == usuarioId && a.Accion == "Eliminacion" && a.Recurso == "Experiencia");
+        });
     }
 
     [Fact]

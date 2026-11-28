@@ -41,6 +41,7 @@ public sealed class AdminApiTests : IDisposable
             { new StringContent(email), "Email" },
             { new StringContent(Clave), "Password" },
             { new StringContent(_app.SembrarComunas().ToString()), "ComunaId" },
+            { new StringContent("true"), "AceptaTratamientoDatos" },
         };
         var pdf = new ByteArrayContent(Archivos.Pdf);
         pdf.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
@@ -65,10 +66,11 @@ public sealed class AdminApiTests : IDisposable
         {
             run = "11.111.111-1", nombreCompleto = "Ana Representante", email = "admin@andes.cl", password = Clave,
             rutEmpresa = "76.123.456-0", razonSocial = "Andes SpA", sectorIndustrialId = rubro, comunaId = comuna, tipoEmpresa = "Mediana",
+            aceptaTratamientoDatos = true,
         })).EnsureSuccessStatusCode();
         var adminEmpresa = await _app.ClienteAutenticadoAsync("admin@andes.cl", Clave);
         (await adminEmpresa.PostAsJsonAsync("/api/empresas/me/usuarios",
-            new { run = "10.000.013-K", nombreCompleto = "Rodrigo RRHH", email = "rrhh@andes.cl", password = Clave })).EnsureSuccessStatusCode();
+            new { run = "10.000.013-K", nombreCompleto = "Rodrigo RRHH", email = "rrhh@andes.cl", password = Clave, aceptaTratamientoDatos = true })).EnsureSuccessStatusCode();
         var empresaId = (await Json(await adminEmpresa.GetAsync("/api/empresas/me"))).GetProperty("id").GetInt32();
         return (adminEmpresa, empresaId);
     }
