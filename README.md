@@ -64,6 +64,26 @@ como registros independientes mediante `GET`/`POST /api/vecinos/me/perfil/estudi
 marcar estudios o trabajos vigentes. La vitrina anónima expone cargos, títulos y años, pero no
 descripciones libres ni nombres de empresas o instituciones.
 
+## Privacidad y derechos del titular
+
+V13 registra el historial versionado de consentimientos, eventos de acceso a datos y solicitudes de anonimización.
+Las altas de vecinos, representantes de empresa y reclutadores requieren aceptar el consentimiento general; el
+consentimiento sobre inclusión laboral es independiente y opcional. Si se revoca el consentimiento general, el
+perfil deja de aparecer en la vitrina; si se revoca el de inclusión, se elimina el indicador sensible guardado.
+
+La API documenta las declaraciones vigentes en `GET /api/privacidad/consentimientos`. Los titulares autenticados
+pueden consultar su estado y el historial de textos aceptados en `/api/consentimientos/me` y
+`/api/consentimientos/me/historial`, modificar sus decisiones, consultar o rectificar sus datos en
+`/api/usuarios/me`, exportarlos en `/api/usuarios/me/exportacion` y solicitar anonimización en
+`/api/usuarios/me/anonimizacion`. OMIL revisa y resuelve solicitudes desde `/api/admin/anonimizaciones`.
+Los ejemplos completos están en [backend/privacidad.http](backend/privacidad.http).
+
+**La política, URL y textos configurados son provisionales y no constituyen aprobación jurídica.** Antes de operar
+en producción, la OMIL debe entregar la versión final y el área jurídica municipal debe revisarla; la API bloquea
+el inicio en `Production` mientras siga marcada como provisional. La retención automática también está
+deshabilitada hasta que se definan los plazos institucionales. Las cuentas antiguas sin aceptación registrada no
+se presumen consentidas y no aparecen en la vitrina hasta que otorguen su consentimiento.
+
 ## Estructura
 
 | Carpeta | Contenido |
