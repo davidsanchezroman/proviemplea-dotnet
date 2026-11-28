@@ -14,7 +14,7 @@ public class TalentoVitrina
     public string? Idiomas { get; set; }
     public string AntecedentesEducacionalesJson { get; set; } = "[]";
     public string ExperienciasLaboralesJson { get; set; } = "[]";
-    public bool DiscapacidadLey21015 { get; set; }
+    public bool? DiscapacidadLey21015 { get; set; }
     public int RangoRentaOrden { get; set; }
     public string RangoRenta { get; set; } = string.Empty;
 }

@@ -35,6 +35,9 @@ public class RegistroVecinoDto
     [Range(1, int.MaxValue, ErrorMessage = "Debe indicar una comuna.")]
     public int ComunaId { get; set; }
 
+    /// <summary>Aceptación explícita de la finalidad de tratamiento mostrada por la API.</summary>
+    public bool AceptaTratamientoDatos { get; set; }
+
     /// <summary>Comprobante de residencia: PDF, PNG o JPG de hasta 5 MB.</summary>
     [Required(ErrorMessage = "Debe adjuntar el comprobante de residencia.")]
     public IFormFile Comprobante { get; set; } = null!;

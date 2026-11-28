@@ -9,7 +9,7 @@ public class PerfilLaboral
     public int AnosExperiencia { get; set; }
     public decimal? PretensionRenta { get; set; }
     public string? CompetenciasTecnicas { get; set; }
-    public bool DiscapacidadLey21015 { get; set; }
+    public bool? DiscapacidadLey21015 { get; set; }
     public string? Idiomas { get; set; }
     public DateTime FechaActualizacion { get; set; } = DateTime.UtcNow;
 

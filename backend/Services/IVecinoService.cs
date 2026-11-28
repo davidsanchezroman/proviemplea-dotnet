@@ -11,7 +11,8 @@ public enum ErrorRegistro
 {
     ComunaInexistente,
     ArchivoInvalido,
-    CuentaExistente
+    CuentaExistente,
+    ConsentimientoRequerido
 }
 
 public record ResultadoRegistro(RegistroVecinoRespuestaDto? Vecino, ErrorRegistro? Error, string? Mensaje)

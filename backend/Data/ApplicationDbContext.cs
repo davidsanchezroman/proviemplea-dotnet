@@ -23,6 +23,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
     public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
     public DbSet<ValidacionCuenta> ValidacionesCuenta => Set<ValidacionCuenta>();
+    public DbSet<Consentimiento> Consentimientos => Set<Consentimiento>();
+    public DbSet<AuditoriaAccesoDatos> AuditoriaAccesoDatos => Set<AuditoriaAccesoDatos>();
+    public DbSet<SolicitudAnonimizacion> SolicitudesAnonimizacion => Set<SolicitudAnonimizacion>();
 
     /// <summary>Vitrina anonimizada (vw_cv_ciego). Solo lectura.</summary>
     public DbSet<TalentoVitrina> Vitrina => Set<TalentoVitrina>();
@@ -68,6 +71,28 @@ public class ApplicationDbContext : DbContext
         {
             e.ToTable("ValidacionesCuenta");
             e.HasOne(v => v.Admin).WithMany().HasForeignKey(v => v.AdminId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<Consentimiento>(e =>
+        {
+            e.ToTable("Consentimientos");
+            e.HasOne(c => c.Usuario).WithMany(u => u.Consentimientos)
+                .HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(c => new { c.UsuarioId, c.Tipo, c.FechaUtc, c.Id });
+        });
+
+        modelBuilder.Entity<AuditoriaAccesoDatos>(e =>
+        {
+            e.ToTable("AuditoriaAccesoDatos");
+            e.HasKey(a => a.Id);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(a => a.ActorUsuarioId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<SolicitudAnonimizacion>(e =>
+        {
+            e.ToTable("SolicitudesAnonimizacion");
+            e.HasOne(a => a.Usuario).WithMany().HasForeignKey(a => a.UsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(a => a.AdminId).OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

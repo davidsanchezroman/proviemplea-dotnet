@@ -50,5 +50,5 @@ public record PerfilProfesionalRespuestaDto(
     decimal? PretensionRenta,
     IReadOnlyList<string> Competencias,
     IReadOnlyList<string> Idiomas,
-    bool DiscapacidadLey21015,
+    bool? DiscapacidadLey21015,
     DateTime FechaActualizacionUtc);

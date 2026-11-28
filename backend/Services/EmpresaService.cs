@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using ProviEmplea.Auth;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
@@ -17,17 +18,30 @@ public class EmpresaService : IEmpresaService
 
     private readonly ApplicationDbContext _db;
     private readonly IPasswordHasher<Usuario> _hasher;
+    private readonly PrivacidadOptions _privacidad;
+    private readonly TimeProvider _reloj;
     private readonly ILogger<EmpresaService> _logger;
 
-    public EmpresaService(ApplicationDbContext db, IPasswordHasher<Usuario> hasher, ILogger<EmpresaService> logger)
+    public EmpresaService(
+        ApplicationDbContext db,
+        IPasswordHasher<Usuario> hasher,
+        IOptions<PrivacidadOptions> privacidad,
+        TimeProvider reloj,
+        ILogger<EmpresaService> logger)
     {
         _db = db;
         _hasher = hasher;
+        _privacidad = privacidad.Value;
+        _reloj = reloj;
         _logger = logger;
     }
 
     public async Task<Resultado<RegistroEmpresaRespuestaDto>> RegistrarAsync(RegistroEmpresaDto dto, CancellationToken ct = default)
     {
+        if (!dto.AceptaTratamientoDatos)
+            return Resultado<RegistroEmpresaRespuestaDto>.Invalido(nameof(dto.AceptaTratamientoDatos),
+                "El representante debe aceptar la autorización de tratamiento de datos para registrar la empresa.");
+
         var run = RunChileno.Normalizar(dto.Run)!;
         var rutEmpresa = RunChileno.Normalizar(dto.RutEmpresa)!;
         var email = dto.Email.Trim().ToLowerInvariant();
@@ -54,6 +68,8 @@ public class EmpresaService : IEmpresaService
             EstadoValidacion = EstadosValidacion.Pendiente,
         };
         representante.PasswordHash = _hasher.HashPassword(representante, dto.Password);
+        representante.Consentimientos.Add(ConsentimientoFactory.Crear(
+            representante, TiposConsentimiento.DatosPersonales, true, "RegistroEmpresa", _privacidad, _reloj.GetUtcNow()));
 
         var empresa = new Empresa
         {
@@ -81,9 +97,10 @@ public class EmpresaService : IEmpresaService
     public async Task<Resultado<EmpresaPerfilDto>> ObtenerAsync(int usuarioId, CancellationToken ct = default)
     {
         var membresia = await MembresiaAsync(usuarioId, ct);
-        return membresia is null
-            ? Resultado<EmpresaPerfilDto>.NoEncontrado(MensajeSinEmpresa)
-            : Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
+        if (membresia is null) return Resultado<EmpresaPerfilDto>.NoEncontrado(MensajeSinEmpresa);
+        AgregarAuditoria(usuarioId, membresia.Rol, "ConsultaPropia", "Empresa", membresia.EmpresaId.ToString(), "GestionCuenta");
+        await _db.SaveChangesAsync(ct);
+        return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
     }
 
     public async Task<Resultado<EmpresaPerfilDto>> ActualizarAsync(int usuarioId, ActualizarEmpresaDto dto, CancellationToken ct = default)
@@ -102,6 +119,7 @@ public class EmpresaService : IEmpresaService
         empresa.SectorIndustrial = sector;
         empresa.TipoEmpresa = dto.TipoEmpresa;
         empresa.Beneficios = Limpiar(dto.Beneficios);
+        AgregarAuditoria(usuarioId, membresia.Rol, "Rectificacion", "Empresa", empresa.Id.ToString(), "GestionCuenta");
         await _db.SaveChangesAsync(ct);
 
         return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
@@ -117,11 +135,18 @@ public class EmpresaService : IEmpresaService
             .OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
             .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email, m.Rol, m.Usuario.Activo, m.FechaAlta))
             .ToListAsync(ct);
+        foreach (var miembro in miembros)
+            AgregarAuditoria(usuarioId, membresia.Rol, "ConsultaMiembro", "Usuario", miembro.UsuarioId.ToString(), "AdministracionEmpresa");
+        if (miembros.Count > 0) await _db.SaveChangesAsync(ct);
         return Resultado<IReadOnlyList<MiembroEmpresaDto>>.Ok(miembros);
     }
 
     public async Task<Resultado<MiembroEmpresaDto>> AgregarReclutadorAsync(int usuarioId, NuevoReclutadorDto dto, CancellationToken ct = default)
     {
+        if (!dto.AceptaTratamientoDatos)
+            return Resultado<MiembroEmpresaDto>.Invalido(nameof(dto.AceptaTratamientoDatos),
+                "El reclutador debe aceptar la autorización de tratamiento de datos antes de ser enrolado.");
+
         var membresia = await MembresiaAsync(usuarioId, ct);
         if (membresia is null) return Resultado<MiembroEmpresaDto>.NoEncontrado(MensajeSinEmpresa);
         if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<MiembroEmpresaDto>.Prohibido(MensajeSoloAdministrador);
@@ -149,12 +174,16 @@ public class EmpresaService : IEmpresaService
             EstadoValidacion = membresia.Empresa.EstadoValidacion,
         };
         reclutador.PasswordHash = _hasher.HashPassword(reclutador, dto.Password);
+        reclutador.Consentimientos.Add(ConsentimientoFactory.Crear(
+            reclutador, TiposConsentimiento.DatosPersonales, true, "AltaReclutador", _privacidad, _reloj.GetUtcNow()));
         var nuevaMembresia = new UsuarioEmpresa { Usuario = reclutador, EmpresaId = membresia.EmpresaId, Rol = RolesEmpresa.Reclutador };
         _db.UsuariosEmpresa.Add(nuevaMembresia);
 
         if (!await GuardarAsync(ct))
             return Resultado<MiembroEmpresaDto>.Conflicto(MensajeCuentaExistente);
 
+        AgregarAuditoria(usuarioId, membresia.Rol, "AltaMiembro", "Usuario", reclutador.Id.ToString(), "AdministracionEmpresa");
+        await _db.SaveChangesAsync(ct);
         _logger.LogInformation("Usuario {AdminId} agregó al reclutador {UsuarioId} a la empresa {EmpresaId}",
             usuarioId, reclutador.Id, membresia.EmpresaId);
         return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
@@ -177,6 +206,7 @@ public class EmpresaService : IEmpresaService
             return Resultado<MiembroEmpresaDto>.Prohibido("No se puede desactivar a un administrador.");
 
         objetivo.Usuario.Activo = false;
+        AgregarAuditoria(usuarioId, membresia.Rol, "DesactivacionMiembro", "Usuario", miembroId.ToString(), "AdministracionEmpresa");
         await _db.SaveChangesAsync(ct);
         _logger.LogInformation("Usuario {AdminId} desactivó al reclutador {UsuarioId}", usuarioId, miembroId);
 
@@ -208,6 +238,18 @@ public class EmpresaService : IEmpresaService
     }
 
     private static string? Limpiar(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    private void AgregarAuditoria(int actorId, string rol, string accion, string recurso, string? recursoId, string finalidad) =>
+        _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+        {
+            ActorUsuarioId = actorId,
+            ActorRol = rol,
+            Accion = accion,
+            Recurso = recurso,
+            RecursoId = recursoId,
+            Finalidad = finalidad,
+            FechaUtc = _reloj.GetUtcNow().UtcDateTime,
+        });
 
     private static EmpresaPerfilDto APerfil(UsuarioEmpresa m) => new(
         m.Empresa.Id, m.Empresa.RutEmpresa, m.Empresa.RazonSocial, m.Empresa.SectorIndustrialId,

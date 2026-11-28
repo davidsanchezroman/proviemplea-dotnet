@@ -17,6 +17,8 @@ public class VecinoService : IVecinoService
     private readonly IAlmacenamientoComprobantes _almacenamiento;
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly AlmacenamientoOptions _opciones;
+    private readonly PrivacidadOptions _privacidad;
+    private readonly TimeProvider _reloj;
     private readonly ILogger<VecinoService> _logger;
 
     public VecinoService(
@@ -24,17 +26,25 @@ public class VecinoService : IVecinoService
         IAlmacenamientoComprobantes almacenamiento,
         IPasswordHasher<Usuario> hasher,
         IOptions<AlmacenamientoOptions> opciones,
+        IOptions<PrivacidadOptions> privacidad,
+        TimeProvider reloj,
         ILogger<VecinoService> logger)
     {
         _db = db;
         _almacenamiento = almacenamiento;
         _hasher = hasher;
         _opciones = opciones.Value;
+        _privacidad = privacidad.Value;
+        _reloj = reloj;
         _logger = logger;
     }
 
     public async Task<ResultadoRegistro> RegistrarAsync(RegistroVecinoDto dto, CancellationToken ct = default)
     {
+        if (!dto.AceptaTratamientoDatos)
+            return ResultadoRegistro.Falla(ErrorRegistro.ConsentimientoRequerido,
+                "Debes aceptar la autorización de tratamiento de datos para registrarte.");
+
         // El DTO ya pasó la validación de modelo, así que el RUN es válido.
         var run = RunChileno.Normalizar(dto.Run)!;
         var email = dto.Email.Trim().ToLowerInvariant();
@@ -77,6 +87,8 @@ public class VecinoService : IVecinoService
             TipoContenido = tipo.ContentType,
             TamanoBytes = (int)archivo.Length,
         });
+        usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
+            usuario, TiposConsentimiento.DatosPersonales, true, "RegistroVecino", _privacidad, _reloj.GetUtcNow()));
 
         _db.Usuarios.Add(usuario);
         try

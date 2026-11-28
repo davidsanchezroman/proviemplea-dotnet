@@ -58,6 +58,9 @@ public class RegistroEmpresaDto
     /// <example>Seguro complementario, horario flexible</example>
     [StringLength(500)]
     public string? Beneficios { get; set; }
+
+    /// <summary>Aceptación explícita de la finalidad de tratamiento mostrada por la API.</summary>
+    public bool AceptaTratamientoDatos { get; set; }
 }
 
 public record RegistroEmpresaRespuestaDto(int EmpresaId, int UsuarioId, string RazonSocial, string EstadoValidacion, string Mensaje);
@@ -117,6 +120,9 @@ public class NuevoReclutadorDto
 
     [Phone] [StringLength(20)]
     public string? Telefono { get; set; }
+
+    /// <summary>Aceptación explícita del reclutador que será enrolado.</summary>
+    public bool AceptaTratamientoDatos { get; set; }
 }
 
 public record MiembroEmpresaDto(int UsuarioId, string NombreCompleto, string Email, string Rol, bool Activo, DateTime FechaAltaUtc);

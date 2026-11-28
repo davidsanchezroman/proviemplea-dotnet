@@ -1,0 +1,108 @@
+using System.ComponentModel.DataAnnotations;
+using ProviEmplea.Validation;
+
+namespace ProviEmplea.DTOs;
+
+/// <summary>Textos y versiones de consentimiento configurados para el enrolamiento.</summary>
+public sealed record PoliticaPrivacidadDto(
+    bool EsProvisional,
+    string Version,
+    string UrlPolitica,
+    string TextoConsentimientoDatos,
+    string TextoConsentimientoInclusion,
+    int DiasInactividadMuestra,
+    bool RetencionAutomaticaHabilitada);
+
+/// <summary>Una decision de consentimiento recibida por la API.</summary>
+public sealed record CambiarConsentimientoDto(bool Acepta);
+
+/// <summary>Estado vigente de los consentimientos del usuario autenticado.</summary>
+public sealed record EstadoConsentimientoDto(
+    string Tipo,
+    bool Aceptado,
+    string Version,
+    DateTimeOffset FechaUtc);
+
+/// <summary>Decision historica de consentimiento con el documento y el origen registrados.</summary>
+public sealed record ConsentimientoHistorialDto(
+    string Tipo,
+    bool Aceptado,
+    string Version,
+    string UrlDocumento,
+    string TextoConsentimiento,
+    DateTimeOffset FechaUtc,
+    string Origen);
+
+/// <summary>Solicitud de exportacion de los datos propios registrados en ProviEmplea.</summary>
+public sealed record ExportacionTitularDto(
+    DatosTitularDto DatosPersonales,
+    EmpresaTitularDto? Empresa,
+    PerfilProfesionalRespuestaDto? Perfil,
+    IReadOnlyList<AntecedenteEducacionalRespuestaDto> Estudios,
+    IReadOnlyList<ExperienciaLaboralRespuestaDto> Experiencias,
+    IReadOnlyList<EstadoConsentimientoDto> Consentimientos);
+
+/// <summary>Datos personales propios que el titular puede consultar y corregir.</summary>
+public sealed record DatosTitularDto(
+    int Id,
+    string TipoUsuario,
+    string Run,
+    string NombreCompleto,
+    string Email,
+    string? Telefono,
+    string? Direccion,
+    int? ComunaId,
+    DateTimeOffset FechaRegistroUtc);
+
+/// <summary>Datos corporativos asociados a la cuenta propia exportada.</summary>
+public sealed record EmpresaTitularDto(
+    string RutEmpresa,
+    string RazonSocial,
+    string Rubro,
+    string? TipoEmpresa,
+    string? Beneficios,
+    string RolEnEmpresa);
+
+/// <summary>Campos personales que el titular corrige tras reautenticarse.</summary>
+public sealed record ActualizarDatosTitularDto
+{
+    [Required, Run]
+    public required string Run { get; init; }
+
+    [Required, StringLength(150, MinimumLength = 3)]
+    public required string NombreCompleto { get; init; }
+
+    [Required, EmailAddress, StringLength(100)]
+    public required string Email { get; init; }
+
+    [Phone, StringLength(20)]
+    public string? Telefono { get; init; }
+
+    [StringLength(250)]
+    public string? Direccion { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int ComunaId { get; init; }
+
+    [Required, StringLength(128, MinimumLength = 8)]
+    public required string PasswordActual { get; init; }
+}
+
+/// <summary>Solicitud recibida para anonimizar la cuenta y sus datos vinculables.</summary>
+public sealed record SolicitudAnonimizacionDto(
+    int Id,
+    string Estado,
+    DateTimeOffset FechaSolicitudUtc);
+
+/// <summary>Solicitud de anonimización pendiente para revisión OMIL.</summary>
+public sealed record SolicitudAnonimizacionAdminDto(
+    int Id,
+    int UsuarioId,
+    string TipoUsuario,
+    string Estado,
+    DateTimeOffset FechaSolicitudUtc);
+
+/// <summary>Resolución administrativa de una solicitud de anonimización.</summary>
+public sealed record ResolverAnonimizacionDto(
+    bool Completar,
+    [param: Required, StringLength(500, MinimumLength = 10)] string Motivo);

@@ -16,10 +16,12 @@ namespace ProviEmplea.Controllers;
 public class AdminController : ControllerBase
 {
     private readonly IAdminService _admin;
+    private readonly ISolicitudAnonimizacionService _anonimizacion;
 
-    public AdminController(IAdminService admin)
+    public AdminController(IAdminService admin, ISolicitudAnonimizacionService anonimizacion)
     {
         _admin = admin;
+        _anonimizacion = anonimizacion;
     }
 
     /// <summary>Vecinos por estado de validación (por defecto, Pendiente), del más antiguo al más reciente.</summary>
@@ -30,14 +32,14 @@ public class AdminController : ControllerBase
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
-        Ok(await _admin.ListarVecinosAsync(estado, pagina, tamanoPagina, ct));
+        Ok(await _admin.ListarVecinosAsync(User.Id(), estado, pagina, tamanoPagina, ct));
 
     /// <summary>Detalle del vecino con sus comprobantes y el historial de validaciones.</summary>
     [HttpGet("vecinos/{id:int}")]
     [ProducesResponseType(typeof(VecinoDetalleAdminDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> ObtenerVecino(int id, CancellationToken ct) =>
-        this.Responder(await _admin.ObtenerVecinoAsync(id, ct), Ok);
+        this.Responder(await _admin.ObtenerVecinoAsync(User.Id(), id, ct), Ok);
 
     /// <summary>Aprueba o rechaza la cuenta de un vecino. Al aprobarla, su perfil aparece en la vitrina.</summary>
     [HttpPatch("vecinos/{id:int}/estado")]
@@ -55,14 +57,14 @@ public class AdminController : ControllerBase
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
-        Ok(await _admin.ListarEmpresasAsync(estado, pagina, tamanoPagina, ct));
+        Ok(await _admin.ListarEmpresasAsync(User.Id(), estado, pagina, tamanoPagina, ct));
 
     /// <summary>Detalle de la empresa con sus usuarios y el historial de validaciones.</summary>
     [HttpGet("empresas/{id:int}")]
     [ProducesResponseType(typeof(EmpresaDetalleAdminDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> ObtenerEmpresa(int id, CancellationToken ct) =>
-        this.Responder(await _admin.ObtenerEmpresaAsync(id, ct), Ok);
+        this.Responder(await _admin.ObtenerEmpresaAsync(User.Id(), id, ct), Ok);
 
     /// <summary>Aprueba o rechaza una empresa y a todos sus usuarios. Al aprobarla, puede buscar en la vitrina.</summary>
     [HttpPatch("empresas/{id:int}/estado")]
@@ -77,11 +79,32 @@ public class AdminController : ControllerBase
     [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK, "application/pdf", "image/png", "image/jpeg")]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> VerComprobante(int id, CancellationToken ct) =>
-        this.Responder(await _admin.AbrirComprobanteAsync(id, ct), archivo =>
+        this.Responder(await _admin.AbrirComprobanteAsync(User.Id(), id, ct), archivo =>
         {
             // inline: se abre en el visor del navegador. nosniff: el navegador respeta el tipo validado.
             Response.Headers.ContentDisposition = $"inline; filename=\"comprobante-{id}{Path.GetExtension(archivo.NombreDescarga)}\"";
             Response.Headers.XContentTypeOptions = "nosniff";
             return File(archivo.Contenido, archivo.TipoContenido);
         });
+
+    /// <summary>Lista solicitudes de anonimización sin exponer los datos personales del titular.</summary>
+    [HttpGet("anonimizaciones")]
+    [ProducesResponseType(typeof(IReadOnlyList<SolicitudAnonimizacionAdminDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult> ListarAnonimizaciones(CancellationToken ct) =>
+        Ok(await _anonimizacion.ListarPendientesAsync(User.Id(), ct));
+
+    /// <summary>Resuelve una solicitud; la anonimización se bloquea mientras existan postulaciones activas.</summary>
+    [HttpPatch("anonimizaciones/{id:int}")]
+    [ProducesResponseType(typeof(SolicitudAnonimizacionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> ResolverAnonimizacion(
+        int id, [FromBody] ResolverAnonimizacionDto dto, CancellationToken ct)
+    {
+        var resultado = await _anonimizacion.ResolverAsync(User.Id(), id, dto, ct);
+        if (resultado.Exito) return Ok(resultado.Valor);
+        return resultado.Error == TipoError.Conflicto
+            ? Problem(resultado.Mensaje, statusCode: StatusCodes.Status409Conflict)
+            : Problem(resultado.Mensaje, statusCode: StatusCodes.Status404NotFound);
+    }
 }

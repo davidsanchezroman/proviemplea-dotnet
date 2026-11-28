@@ -1,0 +1,181 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using ProviEmplea.Auth;
+using ProviEmplea.Data;
+using ProviEmplea.DTOs;
+using ProviEmplea.Models;
+
+namespace ProviEmplea.Services;
+
+public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionService
+{
+    private static readonly string[] EstadosProcesoActivo = ["Postulado", "EnRevision", "Preseleccionado"];
+
+    private readonly ApplicationDbContext _db;
+    private readonly IAlmacenamientoComprobantes _almacenamiento;
+    private readonly PrivacidadOptions _opciones;
+    private readonly TimeProvider _reloj;
+
+    public SolicitudAnonimizacionService(
+        ApplicationDbContext db,
+        IAlmacenamientoComprobantes almacenamiento,
+        IOptions<PrivacidadOptions> opciones,
+        TimeProvider reloj)
+    {
+        _db = db;
+        _almacenamiento = almacenamiento;
+        _opciones = opciones.Value;
+        _reloj = reloj;
+    }
+
+    public async Task<Resultado<SolicitudAnonimizacionDto>> SolicitarAsync(
+        int usuarioId, string rol, CancellationToken ct = default)
+    {
+        if (rol == Roles.AdminOmil)
+            return Resultado<SolicitudAnonimizacionDto>.Prohibido("La cuenta institucional requiere un proceso administrativo.");
+
+        var usuario = await _db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId, ct);
+        if (usuario is null) return Resultado<SolicitudAnonimizacionDto>.NoEncontrado("No se encontró la cuenta.");
+
+        var existente = await _db.SolicitudesAnonimizacion
+            .Where(s => s.UsuarioId == usuarioId && s.Estado == EstadosSolicitudAnonimizacion.Pendiente)
+            .OrderByDescending(s => s.Id)
+            .FirstOrDefaultAsync(ct);
+        if (existente is not null)
+            return Resultado<SolicitudAnonimizacionDto>.Ok(Respuesta(existente));
+
+        var ahora = _reloj.GetUtcNow();
+        usuario.Activo = false;
+        _db.Consentimientos.Add(ConsentimientoFactory.Crear(
+            usuario, TiposConsentimiento.DatosPersonales, false, "SolicitudAnonimizacion", _opciones, ahora));
+        var solicitud = new SolicitudAnonimizacion
+        {
+            UsuarioId = usuarioId,
+            FechaSolicitudUtc = ahora.UtcDateTime,
+        };
+        _db.SolicitudesAnonimizacion.Add(solicitud);
+        _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+        {
+            ActorUsuarioId = usuarioId,
+            ActorRol = rol,
+            Accion = "SolicitudAnonimizacion",
+            Recurso = "DatosTitular",
+            RecursoId = usuarioId.ToString(),
+            Finalidad = "DerechosTitular",
+            FechaUtc = ahora.UtcDateTime,
+        });
+        await _db.SaveChangesAsync(ct);
+        return Resultado<SolicitudAnonimizacionDto>.Ok(Respuesta(solicitud));
+    }
+
+    public async Task<IReadOnlyList<SolicitudAnonimizacionAdminDto>> ListarPendientesAsync(
+        int adminId, CancellationToken ct = default)
+    {
+        var solicitudes = await _db.SolicitudesAnonimizacion.AsNoTracking()
+            .Where(s => s.Estado == EstadosSolicitudAnonimizacion.Pendiente)
+            .OrderBy(s => s.FechaSolicitudUtc)
+            .Select(s => new
+            {
+                s.Id,
+                s.UsuarioId,
+                TipoUsuario = s.Usuario.TipoUsuario,
+                s.Estado,
+                s.FechaSolicitudUtc,
+            })
+            .ToListAsync(ct);
+        var ahora = _reloj.GetUtcNow().UtcDateTime;
+        foreach (var solicitud in solicitudes)
+            _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+            {
+                ActorUsuarioId = adminId,
+                ActorRol = Roles.AdminOmil,
+                Accion = "ConsultaSolicitudesAnonimizacion",
+                Recurso = "SolicitudAnonimizacion",
+                RecursoId = solicitud.Id.ToString(),
+                Finalidad = "GestionDerechosTitular",
+                FechaUtc = ahora,
+            });
+        if (solicitudes.Count > 0) await _db.SaveChangesAsync(ct);
+
+        return solicitudes.Select(s => new SolicitudAnonimizacionAdminDto(
+            s.Id, s.UsuarioId, s.TipoUsuario, s.Estado,
+            new DateTimeOffset(DateTime.SpecifyKind(s.FechaSolicitudUtc, DateTimeKind.Utc)))).ToArray();
+    }
+
+    public async Task<Resultado<SolicitudAnonimizacionDto>> ResolverAsync(
+        int adminId, int solicitudId, ResolverAnonimizacionDto dto, CancellationToken ct = default)
+    {
+        var solicitud = await _db.SolicitudesAnonimizacion
+            .SingleOrDefaultAsync(s => s.Id == solicitudId && s.Estado == EstadosSolicitudAnonimizacion.Pendiente, ct);
+        if (solicitud is null)
+            return Resultado<SolicitudAnonimizacionDto>.NoEncontrado("No existe una solicitud pendiente con ese id.");
+
+        var usuario = await _db.Usuarios.SingleAsync(u => u.Id == solicitud.UsuarioId, ct);
+        var ahora = _reloj.GetUtcNow();
+        if (dto.Completar)
+        {
+            var tieneProcesoActivo = await _db.Postulaciones.AnyAsync(p =>
+                p.PerfilLaboral.UsuarioId == usuario.Id && EstadosProcesoActivo.Contains(p.Estado), ct);
+            if (tieneProcesoActivo)
+                return Resultado<SolicitudAnonimizacionDto>.Conflicto(
+                    "La cuenta tiene postulaciones activas. Deben cerrarse o contar con una base de conservación aprobada antes de anonimizar.");
+
+            var comprobantes = await _db.ComprobantesResidencia
+                .Where(c => c.UsuarioId == usuario.Id).ToListAsync(ct);
+            foreach (var comprobante in comprobantes)
+                _almacenamiento.Eliminar(comprobante.RutaAlmacenamiento);
+            _db.ComprobantesResidencia.RemoveRange(comprobantes);
+
+            var perfil = await _db.PerfilesLaborales.SingleOrDefaultAsync(p => p.UsuarioId == usuario.Id, ct);
+            if (perfil is not null)
+            {
+                var estudios = await _db.AntecedentesEducacionales
+                    .Where(a => a.PerfilLaboralId == perfil.Id).ToListAsync(ct);
+                var experiencias = await _db.ExperienciasLaborales
+                    .Where(e => e.PerfilLaboralId == perfil.Id).ToListAsync(ct);
+                _db.AntecedentesEducacionales.RemoveRange(estudios);
+                _db.ExperienciasLaborales.RemoveRange(experiencias);
+                perfil.CarreraOcupacion = "Perfil anonimizado";
+                perfil.NivelEducacional = "Básica";
+                perfil.AnosExperiencia = 0;
+                perfil.PretensionRenta = null;
+                perfil.CompetenciasTecnicas = null;
+                perfil.Idiomas = null;
+                perfil.DiscapacidadLey21015 = null;
+                perfil.FechaActualizacion = ahora.UtcDateTime;
+            }
+
+            usuario.Run = $"ANON-RUN-{usuario.Id:D8}";
+            usuario.NombreCompleto = $"Cuenta anonimizada {usuario.Id}";
+            usuario.Email = $"anon-{usuario.Id}@example.invalid";
+            usuario.Telefono = null;
+            usuario.Direccion = null;
+            usuario.ComunaId = null;
+            usuario.PasswordHash = null;
+            usuario.Activo = false;
+        }
+
+        solicitud.Estado = dto.Completar
+            ? EstadosSolicitudAnonimizacion.Completada
+            : EstadosSolicitudAnonimizacion.Rechazada;
+        solicitud.FechaResolucionUtc = ahora.UtcDateTime;
+        solicitud.AdminId = adminId;
+        solicitud.MotivoResolucion = dto.Motivo.Trim();
+        _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+        {
+            ActorUsuarioId = adminId,
+            ActorRol = Roles.AdminOmil,
+            Accion = dto.Completar ? "AnonimizacionCompletada" : "AnonimizacionRechazada",
+            Recurso = "SolicitudAnonimizacion",
+            RecursoId = solicitud.Id.ToString(),
+            Finalidad = "GestionDerechosTitular",
+            FechaUtc = ahora.UtcDateTime,
+        });
+        await _db.SaveChangesAsync(ct);
+        return Resultado<SolicitudAnonimizacionDto>.Ok(Respuesta(solicitud));
+    }
+
+    private static SolicitudAnonimizacionDto Respuesta(SolicitudAnonimizacion solicitud) =>
+        new(solicitud.Id, solicitud.Estado,
+            new DateTimeOffset(DateTime.SpecifyKind(solicitud.FechaSolicitudUtc, DateTimeKind.Utc)));
+}

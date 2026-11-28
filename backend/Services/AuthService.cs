@@ -18,13 +18,20 @@ public class AuthService : IAuthService
     private readonly ApplicationDbContext _db;
     private readonly IPasswordHasher<Usuario> _hasher;
     private readonly ITokenService _tokens;
+    private readonly TimeProvider _reloj;
     private readonly ILogger<AuthService> _logger;
 
-    public AuthService(ApplicationDbContext db, IPasswordHasher<Usuario> hasher, ITokenService tokens, ILogger<AuthService> logger)
+    public AuthService(
+        ApplicationDbContext db,
+        IPasswordHasher<Usuario> hasher,
+        ITokenService tokens,
+        TimeProvider reloj,
+        ILogger<AuthService> logger)
     {
         _db = db;
         _hasher = hasher;
         _tokens = tokens;
+        _reloj = reloj;
         _logger = logger;
     }
 
@@ -62,6 +69,8 @@ public class AuthService : IAuthService
                 + " Contacta a la oficina para más información.");
         }
 
+        usuario.FechaUltimaActividadUtc = _reloj.GetUtcNow().UtcDateTime;
+        await _db.SaveChangesAsync(ct);
         var (token, expira) = _tokens.Emitir(usuario);
         return ResultadoLogin.Ok(new LoginRespuestaDto(token, expira, usuario.Id, usuario.TipoUsuario, usuario.EstadoValidacion));
     }

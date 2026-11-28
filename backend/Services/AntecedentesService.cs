@@ -11,8 +11,13 @@ public sealed class AntecedentesService : IAntecedentesService
 {
     private const string MensajeSinPerfil = "Primero debes crear tu perfil profesional.";
     private readonly ApplicationDbContext _db;
+    private readonly IAuditoriaDatosService _auditoria;
 
-    public AntecedentesService(ApplicationDbContext db) => _db = db;
+    public AntecedentesService(ApplicationDbContext db, IAuditoriaDatosService auditoria)
+    {
+        _db = db;
+        _auditoria = auditoria;
+    }
 
     public async Task<Resultado<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>> ListarEstudiosAsync(
         int usuarioId, CancellationToken ct = default)
@@ -26,6 +31,7 @@ public sealed class AntecedentesService : IAntecedentesService
             .OrderByDescending(a => a.FechaInicio).ThenByDescending(a => a.Id)
             .Select(a => ARespuesta(a))
             .ToListAsync(ct);
+        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "EstudiosPerfil", perfilId.ToString(), "GestionCV", ct);
         return Resultado<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>.Ok(estudios);
     }
 
@@ -51,6 +57,7 @@ public sealed class AntecedentesService : IAntecedentesService
         };
         _db.AntecedentesEducacionales.Add(estudio);
         await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Creacion", "Estudio", estudio.Id, ct);
         return Resultado<AntecedenteEducacionalRespuestaDto>.Ok(ARespuesta(estudio));
     }
 
@@ -75,6 +82,7 @@ public sealed class AntecedentesService : IAntecedentesService
         estudio.FechaTermino = dto.FechaTermino;
         estudio.EnCurso = dto.EnCurso;
         await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Rectificacion", "Estudio", estudio.Id, ct);
         return Resultado<AntecedenteEducacionalRespuestaDto>.Ok(ARespuesta(estudio));
     }
 
@@ -90,6 +98,7 @@ public sealed class AntecedentesService : IAntecedentesService
 
         _db.AntecedentesEducacionales.Remove(estudio);
         await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Eliminacion", "Estudio", estudio.Id, ct);
         return Resultado<bool>.Ok(true);
     }
 
@@ -105,6 +114,7 @@ public sealed class AntecedentesService : IAntecedentesService
             .OrderByDescending(a => a.FechaInicio).ThenByDescending(a => a.Id)
             .Select(a => ARespuesta(a))
             .ToListAsync(ct);
+        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "ExperienciasPerfil", perfilId.ToString(), "GestionCV", ct);
         return Resultado<IReadOnlyList<ExperienciaLaboralRespuestaDto>>.Ok(experiencias);
     }
 
@@ -129,6 +139,7 @@ public sealed class AntecedentesService : IAntecedentesService
         };
         _db.ExperienciasLaborales.Add(experiencia);
         await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Creacion", "Experiencia", experiencia.Id, ct);
         return Resultado<ExperienciaLaboralRespuestaDto>.Ok(ARespuesta(experiencia));
     }
 
@@ -152,6 +163,7 @@ public sealed class AntecedentesService : IAntecedentesService
         experiencia.FechaTermino = dto.FechaTermino;
         experiencia.ActualmenteTrabajando = dto.ActualmenteTrabajando;
         await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Rectificacion", "Experiencia", experiencia.Id, ct);
         return Resultado<ExperienciaLaboralRespuestaDto>.Ok(ARespuesta(experiencia));
     }
 
@@ -167,8 +179,13 @@ public sealed class AntecedentesService : IAntecedentesService
 
         _db.ExperienciasLaborales.Remove(experiencia);
         await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Eliminacion", "Experiencia", experiencia.Id, ct);
         return Resultado<bool>.Ok(true);
     }
+
+    private Task AuditarAsync(int usuarioId, string accion, string recurso, int recursoId, CancellationToken ct) =>
+        _auditoria.RegistrarAsync(
+            usuarioId, Roles.Vecino, accion, recurso, recursoId.ToString(), "GestionCV", ct);
 
     private async Task<EstadoPerfil> ObtenerEstadoPerfilAsync(int usuarioId, CancellationToken ct)
     {

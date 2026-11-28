@@ -14,16 +14,20 @@ public class PerfilService : IPerfilService
 
     private readonly ApplicationDbContext _db;
     private readonly TimeProvider _reloj;
+    private readonly IAuditoriaDatosService _auditoria;
 
-    public PerfilService(ApplicationDbContext db, TimeProvider reloj)
+    public PerfilService(ApplicationDbContext db, TimeProvider reloj, IAuditoriaDatosService auditoria)
     {
         _db = db;
         _reloj = reloj;
+        _auditoria = auditoria;
     }
 
     public async Task<PerfilProfesionalRespuestaDto?> ObtenerAsync(int usuarioId, CancellationToken ct = default)
     {
         var perfil = await _db.PerfilesLaborales.AsNoTracking().SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
+        if (perfil is not null)
+            await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "Perfil", perfil.Id.ToString(), "GestionCV", ct);
         return perfil is null ? null : ARespuesta(perfil);
     }
 
@@ -58,10 +62,18 @@ public class PerfilService : IPerfilService
         perfil.PretensionRenta = dto.PretensionRenta;
         perfil.CompetenciasTecnicas = competencias.Count > 0 ? string.Join(Separador, competencias) : null;
         perfil.Idiomas = idiomas.Count > 0 ? string.Join(Separador, idiomas) : null;
-        perfil.DiscapacidadLey21015 = dto.DiscapacidadLey21015;
+        var consentimientoInclusion = await ConsentimientoVigenteAsync(usuarioId, TiposConsentimiento.InclusionLaboral, ct);
+        if (dto.DiscapacidadLey21015 && !consentimientoInclusion)
+            return ResultadoPerfil.Invalido(new Dictionary<string, string[]>
+            {
+                [nameof(dto.DiscapacidadLey21015)] = ["Para registrar este dato debes aceptar por separado su tratamiento."]
+            });
+
+        perfil.DiscapacidadLey21015 = consentimientoInclusion ? dto.DiscapacidadLey21015 : null;
         perfil.FechaActualizacion = _reloj.GetUtcNow().UtcDateTime;
 
         await _db.SaveChangesAsync(ct);
+        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "Modificacion", "Perfil", perfil.Id.ToString(), "GestionCV", ct);
         return ResultadoPerfil.Ok(ARespuesta(perfil), creado);
     }
 
@@ -105,4 +117,11 @@ public class PerfilService : IPerfilService
         Separar(p.Idiomas),
         p.DiscapacidadLey21015,
         DateTime.SpecifyKind(p.FechaActualizacion, DateTimeKind.Utc));
+
+    private Task<bool> ConsentimientoVigenteAsync(int usuarioId, string tipo, CancellationToken ct) =>
+        _db.Consentimientos
+            .Where(c => c.UsuarioId == usuarioId && c.Tipo == tipo)
+            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+            .Select(c => c.Aceptado)
+            .FirstOrDefaultAsync(ct);
 }
