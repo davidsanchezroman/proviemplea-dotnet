@@ -7,27 +7,45 @@
 // =============================================
 
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { talentoService } from '../../services/api';
-import { Eye, Lock, Download, CheckCircle, Briefcase, GraduationCap, Zap, Globe, Clock, MapPin } from 'lucide-react';
+import { AlertCircle, Eye, Lock, Download, CheckCircle, Briefcase, GraduationCap, Zap, Globe, Clock, Loader2 } from 'lucide-react';
 
 const CVCiego = () => {
     const [perfil, setPerfil] = useState(null);
+    const [estudios, setEstudios] = useState([]);
+    const [experiencias, setExperiencias] = useState([]);
+    const [error, setError] = useState('');
+    const [perfilInexistente, setPerfilInexistente] = useState(false);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        let activo = true;
         const cargar = async () => {
             try {
-                const res = await talentoService.getPerfil();
-                setPerfil(res.data.data);
-            } catch {
-                setPerfil(null);
+                const [perfilRes, estudiosRes, experienciasRes] = await Promise.all([
+                    talentoService.getPerfil(),
+                    talentoService.getEstudios(),
+                    talentoService.getExperiencias(),
+                ]);
+                if (!activo) return;
+                setPerfil(perfilRes.data);
+                setEstudios(estudiosRes.data || []);
+                setExperiencias(experienciasRes.data || []);
+            } catch (err) {
+                if (!activo) return;
+                setPerfilInexistente(err.response?.status === 404);
+                setError(err.response?.data?.detail || 'No fue posible cargar tu CV ciego.');
             } finally {
-                setLoading(false);
+                if (activo) setLoading(false);
             }
         };
         cargar();
+        return () => {
+            activo = false;
+        };
     }, []);
 
     return (
@@ -95,10 +113,10 @@ const CVCiego = () => {
                                             Código oficial
                                         </p>
                                         <h2 className="text-2xl font-black text-white mt-1">
-                                            TALENTO PVD-2026-{String(Math.floor(Math.random() * 999)).padStart(3, '0')}
+                                            {perfil?.codigoTalento || 'Perfil en preparación'}
                                         </h2>
                                         <p className="text-white/80 text-sm mt-1">
-                                            {perfil?.resumen ? 'Perfil activo' : 'Perfil en construcción'}
+                                            {perfil?.carreraOcupacion || 'Perfil en construcción'}
                                         </p>
                                     </div>
                                     <div className="bg-white/10 p-3 rounded-xl border border-white/20">
@@ -109,6 +127,24 @@ const CVCiego = () => {
 
                             {/* Contenido del CV */}
                             <div className="p-6 space-y-6">
+                                {loading ? (
+                                    <div className="flex items-center justify-center gap-3 py-12 text-sm text-slate-500">
+                                        <Loader2 className="h-5 w-5 animate-spin" /> Cargando tu CV ciego…
+                                    </div>
+                                ) : error ? (
+                                    <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                        <div className="flex items-start gap-2">
+                                            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                                            <span>{error}</span>
+                                        </div>
+                                        {perfilInexistente && (
+                                            <Link to="/talento/completar-perfil" className="mt-2 inline-block font-bold underline">
+                                                Completar perfil
+                                            </Link>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <>
 
                                 {/* Datos ocultos */}
                                 <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
@@ -126,27 +162,29 @@ const CVCiego = () => {
                                     </div>
                                 </div>
 
-                                {/* Resumen */}
-                                {perfil?.resumen && (
-                                    <div>
+                                {/* Perfil profesional */}
+                                <div>
                                         <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3">
-                                            Resumen profesional
+                                            Perfil profesional
                                         </h3>
                                         <p className="text-slate-700 text-sm leading-relaxed">
-                                            {perfil.resumen}
+                                            {perfil?.carreraOcupacion || 'Sin ocupación especificada.'}
                                         </p>
-                                    </div>
-                                )}
+                                        <p className="mt-1 text-sm text-slate-500">
+                                            {perfil?.nivelEducacional || 'Nivel educacional no especificado'}
+                                            {perfil?.anosExperiencia != null && ` · ${perfil.anosExperiencia} años de experiencia`}
+                                        </p>
+                                </div>
 
-                                {/* Disponibilidad */}
+                                {/* Información profesional */}
                                 <div>
                                     <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3">
-                                        Disponibilidad
+                                        Información profesional
                                     </h3>
                                     <div className="flex flex-wrap gap-3">
                                         {[
-                                            { icon: Clock, label: perfil?.jornada_deseada || 'No especificada', titulo: 'Jornada' },
-                                            { icon: MapPin, label: perfil?.modalidad_deseada || 'No especificada', titulo: 'Modalidad' },
+                                            { icon: Clock, label: perfil?.anosExperiencia != null ? `${perfil.anosExperiencia} años` : 'No especificados', titulo: 'Experiencia' },
+                                            { icon: Globe, label: perfil?.idiomas?.join(', ') || 'No especificados', titulo: 'Idiomas' },
                                         ].map(({ icon: Icon, label, titulo }) => (
                                             <div key={titulo} className="flex items-center gap-2 bg-slate-50
                         border border-slate-100 rounded-xl px-4 py-2.5">
@@ -157,11 +195,6 @@ const CVCiego = () => {
                                                 </div>
                                             </div>
                                         ))}
-                                        <div className="flex items-center gap-2 bg-green-50
-                      border border-green-100 rounded-xl px-4 py-2.5">
-                                            <div className="w-2 h-2 bg-green-500 rounded-full" />
-                                            <p className="text-sm font-semibold text-green-700">Disponible inmediatamente</p>
-                                        </div>
                                     </div>
                                 </div>
 
@@ -172,19 +205,21 @@ const CVCiego = () => {
                                         <GraduationCap className="w-4 h-4" />
                                         Formación académica
                                     </h3>
-                                    {perfil?.educaciones?.length > 0 ? (
+                                    {estudios.length > 0 ? (
                                         <div className="space-y-3">
-                                            {perfil.educaciones.map((edu, idx) => (
-                                                <div key={idx} className="flex items-start gap-3 p-4
+                                            {estudios.map((edu) => (
+                                                <div key={edu.id} className="flex items-start gap-3 p-4
                           bg-slate-50 rounded-xl border border-slate-100">
                                                     <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
                                                         style={{ backgroundColor: '#4198B4' }}>
                                                         <GraduationCap className="w-4 h-4 text-white" />
                                                     </div>
                                                     <div>
-                                                        <p className="font-bold text-sm text-slate-800">{edu.nivel_educacional}</p>
-                                                        {edu.carrera && <p className="text-sm text-slate-600">{edu.carrera}</p>}
-                                                        {edu.institucion && <p className="text-xs text-slate-400 mt-0.5">{edu.institucion}</p>}
+                                                        <p className="font-bold text-sm text-slate-800">{edu.nivelEducacional}</p>
+                                                        <p className="text-sm text-slate-600">{edu.titulo}</p>
+                                                        <p className="mt-1 text-xs text-slate-400">
+                                                            {edu.fechaInicio?.slice(0, 4)} — {edu.enCurso ? 'En curso' : edu.fechaTermino?.slice(0, 4) || 'Sin fecha de término'}
+                                                        </p>
                                                     </div>
                                                 </div>
                                             ))}
@@ -201,26 +236,20 @@ const CVCiego = () => {
                                         <Briefcase className="w-4 h-4" />
                                         Experiencia laboral
                                     </h3>
-                                    {perfil?.laborales?.length > 0 ? (
+                                    {experiencias.length > 0 ? (
                                         <div className="space-y-3">
-                                            {perfil.laborales.map((lab, idx) => (
-                                                <div key={idx} className="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                                            {experiencias.map((lab) => (
+                                                <div key={lab.id} className="p-4 bg-slate-50 rounded-xl border border-slate-100">
                                                     <div className="flex items-start justify-between">
                                                         <div>
                                                             <p className="font-bold text-sm text-slate-800">{lab.cargo}</p>
-                                                            <p className="text-sm text-slate-600">{lab.empresa}</p>
                                                         </div>
-                                                        {lab.fecha_inicio && (
+                                                        {lab.fechaInicio && (
                                                             <p className="text-xs text-slate-400">
-                                                                {lab.fecha_inicio} — {lab.fecha_fin || 'Actualidad'}
+                                                                {lab.fechaInicio.slice(0, 4)} — {lab.actualmenteTrabajando ? 'Actualidad' : lab.fechaTermino?.slice(0, 4) || 'Sin fecha de término'}
                                                             </p>
                                                         )}
                                                     </div>
-                                                    {lab.descripcion && (
-                                                        <p className="text-xs text-slate-500 mt-2 leading-relaxed">
-                                                            {lab.descripcion}
-                                                        </p>
-                                                    )}
                                                 </div>
                                             ))}
                                         </div>
@@ -262,6 +291,8 @@ const CVCiego = () => {
                                         a través de la OMIL Municipal de Providencia.
                                     </p>
                                 </div>
+                                    </>
+                                )}
                             </div>
                         </div>
                     </main>

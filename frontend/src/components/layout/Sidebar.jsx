@@ -10,10 +10,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
-    Home, User, FileText, Inbox, Clock,
+    Home, User, Inbox, Clock,
     Download, MessageSquare, Settings, HelpCircle,
     Eye, Users, Building2, Send, ShieldCheck,
-    BarChart3, LayoutDashboard,
+    BarChart3, LayoutDashboard, Shield, GraduationCap,
 } from 'lucide-react';
 
 const linksTalento = [
@@ -25,6 +25,8 @@ const linksTalento = [
     { to: '/talento/archivos', label: 'Mis Archivos', icon: Download },
     { to: '/talento/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 2 },
     { to: '/talento/completar-perfil', label: 'Completar Perfil', icon: Settings },
+    { to: '/talento/antecedentes', label: 'Educación y experiencia', icon: GraduationCap },
+    { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
     { to: '/talento/ayuda', label: 'Ayuda', icon: HelpCircle },
 ];
 
@@ -34,6 +36,7 @@ const linksEmpresa = [
     { to: '/empresa/seguimiento', label: 'Seguimiento', icon: Users },
     { to: '/empresa/historial', label: 'Historial', icon: Clock },
     { to: '/empresa/perfil', label: 'Mi Empresa', icon: Building2 },
+    { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
     { to: '/empresa/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 1 },
 ];
 
@@ -46,6 +49,8 @@ const linksAdmin = [
     { to: '/admin/seguimiento', label: 'Seguimiento', icon: ShieldCheck },
     { to: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
     { to: '/admin/exportacion', label: 'Exportación', icon: Download },
+    { to: '/admin/anonimizaciones', label: 'Anonimización', icon: Shield },
+    { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
     { to: '/admin/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 3 },
 ];
 

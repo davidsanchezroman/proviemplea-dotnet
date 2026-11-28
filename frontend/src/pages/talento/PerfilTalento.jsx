@@ -16,38 +16,55 @@ import { useAuth } from '../../context/AuthContext';
 import {
     User, GraduationCap, Briefcase, Zap,
     Settings, Edit, CheckCircle, Clock,
-    Upload, Eye, AlertTriangle
+    Upload, Eye, AlertTriangle, AlertCircle, Loader2
 } from 'lucide-react';
 
 const PerfilTalento = () => {
     const { usuario } = useAuth();
     const [perfil, setPerfil] = useState(null);
+    const [estudios, setEstudios] = useState([]);
+    const [experiencias, setExperiencias] = useState([]);
+    const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        let activo = true;
         const cargar = async () => {
             try {
-                const res = await talentoService.getPerfil();
-                setPerfil(res.data.data);
-            } catch {
-                setPerfil(null);
+                const perfilRes = await talentoService.getPerfil();
+                const [estudiosRes, experienciasRes] = await Promise.all([
+                    talentoService.getEstudios(),
+                    talentoService.getExperiencias(),
+                ]);
+                if (!activo) return;
+                setPerfil(perfilRes.data);
+                setEstudios(estudiosRes.data || []);
+                setExperiencias(experienciasRes.data || []);
+            } catch (err) {
+                if (!activo) return;
+                if (err.response?.status !== 404) {
+                    setError(err.response?.data?.detail || 'No fue posible cargar el perfil y sus antecedentes.');
+                }
             } finally {
-                setLoading(false);
+                if (activo) setLoading(false);
             }
         };
         cargar();
+        return () => {
+            activo = false;
+        };
     }, []);
 
     // Calcular completitud del perfil
     const calcularCompletitud = () => {
         if (!perfil) return 0;
         let puntos = 0;
-        if (perfil.resumen) puntos += 20;
-        if (perfil.educaciones?.length > 0) puntos += 20;
-        if (perfil.laborales?.length > 0) puntos += 20;
-        if (perfil.competencias?.length > 0) puntos += 20;
-        if (perfil.jornada_deseada) puntos += 10;
-        if (perfil.modalidad_deseada) puntos += 10;
+        if (perfil.carreraOcupacion) puntos += 25;
+        if (perfil.nivelEducacional) puntos += 15;
+        if (estudios.length > 0) puntos += 20;
+        if (experiencias.length > 0) puntos += 20;
+        if (perfil.competencias?.length > 0) puntos += 10;
+        if (perfil.idiomas?.length > 0) puntos += 10;
         return puntos;
     };
 
@@ -97,7 +114,7 @@ const PerfilTalento = () => {
                                 <div className="w-16 h-16 rounded-2xl flex items-center justify-center
                   text-white font-black text-2xl shrink-0"
                                     style={{ backgroundColor: '#4198B4' }}>
-                                    {usuario?.correo?.charAt(0).toUpperCase()}
+                                    {perfil?.codigoTalento?.charAt(0) || 'P'}
                                 </div>
 
                                 {/* Info usuario */}
@@ -105,17 +122,19 @@ const PerfilTalento = () => {
                                     <div className="flex items-start justify-between gap-4">
                                         <div>
                                             <h2 className="text-lg font-black" style={{ color: '#0F243E' }}>
-                                                {usuario?.correo?.split('@')[0]}
+                                                {perfil?.codigoTalento || 'Perfil profesional'}
                                             </h2>
-                                            <p className="text-sm text-slate-500">{usuario?.correo}</p>
+                                            <p className="text-sm text-slate-500">Código de CV ciego</p>
                                             <div className="flex items-center gap-2 mt-2">
-                                                <span className="inline-flex items-center gap-1.5 text-xs font-bold
-                          bg-yellow-100 text-yellow-800 px-2.5 py-1 rounded-full border border-yellow-200">
-                                                    <AlertTriangle className="w-3 h-3" />
-                                                    Pendiente de validación
-                                                </span>
+                                                {usuario?.estadoValidacion && (
+                                                    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700">
+                                                        {usuario.estadoValidacion === 'Pendiente' && <AlertTriangle className="h-3 w-3" />}
+                                                        {usuario.estadoValidacion}
+                                                    </span>
+                                                )}
                                             </div>
                                         </div>
+
                                     </div>
 
                                     {/* Barra de completitud */}
@@ -145,6 +164,23 @@ const PerfilTalento = () => {
                             </div>
                         </div>
 
+                        {loading && (
+                            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500">
+                                <Loader2 className="h-4 w-4 animate-spin" /> Cargando perfil y antecedentes…
+                            </div>
+                        )}
+                        {error && (
+                            <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /> {error}
+                            </div>
+                        )}
+                        {!loading && !error && !perfil && (
+                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                Aún no has creado tu perfil profesional.{' '}
+                                <Link to="/talento/completar-perfil" className="font-bold underline">Completar perfil</Link>
+                            </div>
+                        )}
+
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
                             {/* Resumen */}
@@ -161,20 +197,11 @@ const PerfilTalento = () => {
                                         Editar
                                     </Link>
                                 </div>
-                                {perfil?.resumen ? (
-                                    <p className="text-sm text-slate-600 leading-relaxed">
-                                        {perfil.resumen}
-                                    </p>
-                                ) : (
-                                    <div className="text-center py-6">
-                                        <p className="text-sm text-slate-400">Sin resumen agregado.</p>
-                                        <Link to="/talento/completar-perfil"
-                                            className="text-xs font-semibold mt-2 inline-block hover:underline"
-                                            style={{ color: '#4198B4' }}>
-                                            + Agregar resumen
-                                        </Link>
-                                    </div>
-                                )}
+                                <div className="space-y-2 text-sm text-slate-600">
+                                    <p><span className="font-semibold text-slate-500">Ocupación:</span> {perfil?.carreraOcupacion || 'Sin especificar'}</p>
+                                    <p><span className="font-semibold text-slate-500">Años de experiencia:</span> {perfil?.anosExperiencia ?? 'Sin especificar'}</p>
+                                    <p><span className="font-semibold text-slate-500">Pretensión de renta:</span> {perfil?.pretensionRenta != null ? `$${Number(perfil.pretensionRenta).toLocaleString('es-CL')} CLP` : 'Sin especificar'}</p>
+                                </div>
                             </div>
 
                             {/* Preferencias */}
@@ -193,8 +220,8 @@ const PerfilTalento = () => {
                                 </div>
                                 <div className="space-y-3">
                                     {[
-                                        { label: 'Jornada', valor: perfil?.jornada_deseada },
-                                        { label: 'Modalidad', valor: perfil?.modalidad_deseada },
+                                        { label: 'Nivel educacional', valor: perfil?.nivelEducacional },
+                                        { label: 'Idiomas', valor: perfil?.idiomas?.join(', ') },
                                     ].map(({ label, valor }) => (
                                         <div key={label} className="flex items-center justify-between
                       py-2 border-b border-slate-50">
@@ -205,10 +232,10 @@ const PerfilTalento = () => {
                                             </p>
                                         </div>
                                     ))}
-                                    {perfil?.discapacidad_ley21015 && (
+                                    {perfil?.discapacidadLey21015 && (
                                         <div className="bg-purple-50 border border-purple-100 rounded-xl p-3">
                                             <p className="text-xs font-bold text-purple-700">
-                                                ✓ Incluido en programa Ley 21.015
+                                                Inclusión laboral Ley 21.015 declarada
                                             </p>
                                         </div>
                                     )}
@@ -223,16 +250,16 @@ const PerfilTalento = () => {
                                         <GraduationCap className="w-4 h-4" style={{ color: '#4198B4' }} />
                                         Educación
                                     </h3>
-                                    <Link to="/talento/completar-perfil"
+                                    <Link to="/talento/antecedentes"
                                         className="text-xs font-semibold hover:underline"
                                         style={{ color: '#4198B4' }}>
-                                        Editar
+                                        Gestionar
                                     </Link>
                                 </div>
-                                {perfil?.educaciones?.length > 0 ? (
+                                {estudios.length > 0 ? (
                                     <div className="space-y-3">
-                                        {perfil.educaciones.map((edu, idx) => (
-                                            <div key={idx} className="flex items-start gap-3 p-3
+                                        {estudios.map((edu) => (
+                                            <div key={edu.id} className="flex items-start gap-3 p-3
                         bg-slate-50 rounded-xl">
                                                 <div className="w-8 h-8 rounded-lg flex items-center
                           justify-center shrink-0"
@@ -241,14 +268,13 @@ const PerfilTalento = () => {
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-xs text-slate-800">
-                                                        {edu.nivel_educacional}
+                                                        {edu.nivelEducacional}
                                                     </p>
-                                                    {edu.carrera && (
-                                                        <p className="text-xs text-slate-600">{edu.carrera}</p>
-                                                    )}
-                                                    {edu.institucion && (
-                                                        <p className="text-xs text-slate-400">{edu.institucion}</p>
-                                                    )}
+                                                    <p className="text-xs text-slate-600">{edu.titulo}</p>
+                                                    <p className="text-xs text-slate-400">{edu.institucion}</p>
+                                                    <p className="mt-1 text-xs text-slate-400">
+                                                        {edu.fechaInicio} — {edu.enCurso ? 'En curso' : edu.fechaTermino || 'Sin fecha de término'}
+                                                    </p>
                                                 </div>
                                             </div>
                                         ))}
@@ -256,7 +282,7 @@ const PerfilTalento = () => {
                                 ) : (
                                     <div className="text-center py-6">
                                         <p className="text-sm text-slate-400">Sin educación agregada.</p>
-                                        <Link to="/talento/completar-perfil"
+                                        <Link to="/talento/antecedentes"
                                             className="text-xs font-semibold mt-2 inline-block hover:underline"
                                             style={{ color: '#4198B4' }}>
                                             + Agregar educación
@@ -273,31 +299,32 @@ const PerfilTalento = () => {
                                         <Briefcase className="w-4 h-4" style={{ color: '#4198B4' }} />
                                         Experiencia laboral
                                     </h3>
-                                    <Link to="/talento/completar-perfil"
+                                    <Link to="/talento/antecedentes"
                                         className="text-xs font-semibold hover:underline"
                                         style={{ color: '#4198B4' }}>
-                                        Editar
+                                        Gestionar
                                     </Link>
                                 </div>
-                                {perfil?.laborales?.length > 0 ? (
+                                {experiencias.length > 0 ? (
                                     <div className="space-y-3">
-                                        {perfil.laborales.map((lab, idx) => (
-                                            <div key={idx} className="p-3 bg-slate-50 rounded-xl">
+                                        {experiencias.map((lab) => (
+                                            <div key={lab.id} className="p-3 bg-slate-50 rounded-xl">
                                                 <p className="font-bold text-xs text-slate-800">{lab.cargo}</p>
                                                 <p className="text-xs text-slate-600">{lab.empresa}</p>
-                                                {lab.fecha_inicio && (
+                                                {lab.fechaInicio && (
                                                     <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
                                                         <Clock className="w-3 h-3" />
-                                                        {lab.fecha_inicio} — {lab.fecha_fin || 'Actualidad'}
+                                                        {lab.fechaInicio} — {lab.actualmenteTrabajando ? 'Actualidad' : lab.fechaTermino || 'Sin fecha de término'}
                                                     </p>
                                                 )}
+                                                {lab.descripcion && <p className="mt-2 text-xs leading-relaxed text-slate-500">{lab.descripcion}</p>}
                                             </div>
                                         ))}
                                     </div>
                                 ) : (
                                     <div className="text-center py-6">
                                         <p className="text-sm text-slate-400">Sin experiencia agregada.</p>
-                                        <Link to="/talento/completar-perfil"
+                                        <Link to="/talento/antecedentes"
                                             className="text-xs font-semibold mt-2 inline-block hover:underline"
                                             style={{ color: '#4198B4' }}>
                                             + Agregar experiencia
