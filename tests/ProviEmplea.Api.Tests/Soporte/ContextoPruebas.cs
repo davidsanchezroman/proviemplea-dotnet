@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using ProviEmplea.Data;
+using ProviEmplea.DTOs;
 using ProviEmplea.Models;
 
 namespace ProviEmplea.Api.Tests.Soporte;
@@ -12,6 +14,8 @@ namespace ProviEmplea.Api.Tests.Soporte;
 /// </summary>
 public class ContextoPruebas : ApplicationDbContext
 {
+    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
+
     public ContextoPruebas(DbContextOptions<ContextoPruebas> options) : base(options) { }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -30,6 +34,18 @@ public class ContextoPruebas : ApplicationDbContext
                 AnosExperiencia = p.AnosExperiencia,
                 CompetenciasTecnicas = p.CompetenciasTecnicas,
                 Idiomas = p.Idiomas,
+                AntecedentesEducacionalesJson = JsonSerializer.Serialize(
+                    Set<AntecedenteEducacional>().Where(a => a.PerfilLaboralId == p.Id)
+                        .OrderByDescending(a => a.FechaInicio).ThenByDescending(a => a.Id)
+                        .Select(a => new AntecedenteEducacionalAnonimoDto(
+                            a.Titulo, a.NivelEducacional, a.FechaInicio.Year, a.FechaTermino.HasValue ? a.FechaTermino.Value.Year : null, a.EnCurso))
+                        .ToList(), OpcionesJson),
+                ExperienciasLaboralesJson = JsonSerializer.Serialize(
+                    Set<ExperienciaLaboral>().Where(a => a.PerfilLaboralId == p.Id)
+                        .OrderByDescending(a => a.FechaInicio).ThenByDescending(a => a.Id)
+                        .Select(a => new ExperienciaLaboralAnonimaDto(
+                            a.Cargo, a.FechaInicio.Year, a.FechaTermino.HasValue ? a.FechaTermino.Value.Year : null, a.ActualmenteTrabajando))
+                        .ToList(), OpcionesJson),
                 DiscapacidadLey21015 = p.DiscapacidadLey21015,
                 RangoRentaOrden = p.PretensionRenta == null ? 0
                     : p.PretensionRenta < 500_000 ? 1
