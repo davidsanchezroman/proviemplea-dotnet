@@ -51,6 +51,7 @@ const Login = () => {
             else navigate('/talento/dashboard');
         } catch (err) {
             setErrorApi(
+                err.response?.data?.detail ||
                 err.response?.data?.message ||
                 'Correo o contraseña incorrectos. Por favor intenta nuevamente.'
             );

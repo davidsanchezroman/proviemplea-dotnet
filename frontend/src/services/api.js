@@ -21,7 +21,8 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        const esLogin = error.config?.url?.replace(/\/+$/, '').endsWith('/auth/login');
+        if (error.response?.status === 401 && !esLogin) {
             localStorage.removeItem('token');
             localStorage.removeItem('usuario');
             window.location.href = '/login';
