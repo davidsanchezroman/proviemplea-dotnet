@@ -10,7 +10,8 @@ DECLARE @extra NVARCHAR(400) = (
   SELECT STRING_AGG(c.name, ', ') FROM sys.columns c
   WHERE c.object_id = OBJECT_ID(N'dbo.vw_cv_ciego')
     AND c.name NOT IN ('CodigoTalento','CarreraOcupacion','NivelEducacional','AnosExperiencia',
-                       'CompetenciasTecnicas','Idiomas','DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
+                       'CompetenciasTecnicas','Idiomas','AntecedentesEducacionalesJson','ExperienciasLaboralesJson',
+                       'DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
 IF @extra IS NULL PRINT 'OK  columnas de la vista: solo lista blanca'
 ELSE PRINT 'ACEPTADO  columnas no permitidas en la vista: ' + @extra;
 
@@ -43,6 +44,10 @@ INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion)
   VALUES('CVC-55555555-5','Rechazado','rechazado@cvc.invalid',@c,'Vecino','Rechazada'); SET @uR=SCOPE_IDENTITY();
 INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional,PretensionRenta,CompetenciasTecnicas)
   VALUES(@uV,'Analista','Universitaria',950000,'SQL, C#'); SET @pV=SCOPE_IDENTITY();
+INSERT AntecedentesEducacionales(PerfilLaboralId,Titulo,NivelEducacional,Institucion,FechaInicio,FechaTermino)
+  VALUES(@pV,'Analista programador','Técnica','Instituto Privado', '2018-03-01','2020-12-01');
+INSERT ExperienciasLaborales(PerfilLaboralId,Cargo,Empresa,Descripcion,FechaInicio,FechaTermino)
+  VALUES(@pV,'Desarrollador backend','Empresa Reservada','Implementación de servicios', '2021-01-01','2024-12-01');
 INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional) VALUES(@uI,'x','x'),(@uE,'x','x'),(@uP,'x','x'),(@uR,'x','x');
 
 DECLARE @cod NVARCHAR(20) = CONCAT('TAL-', RIGHT(CONCAT('000000', @pV), 6));
@@ -50,9 +55,18 @@ DECLARE @fila NVARCHAR(MAX) = (SELECT * FROM dbo.vw_cv_ciego WHERE CodigoTalento
 IF @fila IS NULL PRINT 'ACEPTADO  el vecino activo no aparece en la vista'
 ELSE IF @fila LIKE '%CVC-11111111%' OR @fila LIKE '%Nombre Secreto%' OR @fila LIKE '%secreto@cvc.cl%'
      OR @fila LIKE '%56900000001%' OR @fila LIKE '%Calle Oculta%' OR @fila LIKE '%950000%'
+     OR @fila LIKE '%Instituto Privado%' OR @fila LIKE '%Empresa Reservada%'
+     OR @fila LIKE '%Implementación de servicios%'
   PRINT 'ACEPTADO  la fila contiene PII o renta exacta: ' + @fila
 -- Mensaje corto: sqlcmd puede mezclar texto del script en la salida tras un PRINT largo.
 ELSE PRINT 'OK  fila sin PII (' + @cod + ')';
+
+IF EXISTS (SELECT 1 FROM dbo.vw_cv_ciego
+    WHERE CodigoTalento = @cod
+      AND AntecedentesEducacionalesJson LIKE '%Analista programador%'
+      AND ExperienciasLaboralesJson LIKE '%Desarrollador backend%')
+  PRINT 'OK  la vitrina publica estudios y cargos anonimizados'
+ELSE PRINT 'ACEPTADO  faltan antecedentes anonimizados en la vista';
 
 IF (SELECT COUNT(*) FROM dbo.vw_cv_ciego v JOIN PerfilesLaborales p ON v.CodigoTalento = CONCAT('TAL-', RIGHT(CONCAT('000000', p.Id), 6))
     WHERE p.UsuarioId IN (@uI,@uE)) = 0
