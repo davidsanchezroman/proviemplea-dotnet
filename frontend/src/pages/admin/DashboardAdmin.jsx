@@ -62,6 +62,7 @@ const DashboardAdmin = () => {
         { titulo: 'Seguimiento', desc: 'Monitor de procesos activos', icon: ShieldCheck, to: '/admin/seguimiento', color: '#EF4444' },
         { titulo: 'Estadísticas', desc: 'Reportes y analíticas del sistema', icon: BarChart3, to: '/admin/estadisticas', color: '#0F243E' },
         { titulo: 'Exportación', desc: 'Descargar reportes en Excel', icon: Download, to: '/admin/exportacion', color: '#4198B4' },
+            { titulo: 'Privacidad', desc: 'Revisar solicitudes de anonimización', icon: ShieldCheck, to: '/admin/anonimizaciones', color: '#0F243E' },
     ];
 
     return (

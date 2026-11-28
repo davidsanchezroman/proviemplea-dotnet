@@ -58,15 +58,31 @@ export const catalogoService = {
     getEstadosSeguimiento: () => Promise.resolve({ data: [] }),
 };
 
+export const privacidadService = {
+    getDeclaraciones: () => api.get('/privacidad/consentimientos'),
+    getConsentimientos: () => api.get('/consentimientos/me'),
+    getHistorialConsentimientos: () => api.get('/consentimientos/me/historial'),
+    actualizarConsentimientoGeneral: (acepta) =>
+        api.put('/consentimientos/me/datos-personales', { acepta }),
+    actualizarConsentimientoInclusion: (acepta) =>
+        api.put('/consentimientos/me/inclusion-laboral', { acepta }),
+    getDatosTitular: () => api.get('/usuarios/me'),
+    actualizarDatosTitular: (datos) => api.put('/usuarios/me', datos),
+    exportarDatosTitular: () => api.get('/usuarios/me/exportacion'),
+    solicitarAnonimizacion: () => api.post('/usuarios/me/anonimizacion'),
+};
+
 export const talentoService = {
     getPerfil: () => api.get('/vecinos/me/perfil'),
     updatePerfil: (datos) => api.put('/vecinos/me/perfil', datos),
-    addEducacion: (datos) => api.post('/vecinos/me/perfil', datos),
-    updateEducacion: (id, datos) => api.put('/vecinos/me/perfil', datos),
-    deleteEducacion: () => Promise.resolve({ data: null }),
-    addLaboral: (datos) => api.put('/vecinos/me/perfil', datos),
-    updateLaboral: (id, datos) => api.put('/vecinos/me/perfil', datos),
-    deleteLaboral: () => Promise.resolve({ data: null }),
+    getEstudios: () => api.get('/vecinos/me/perfil/estudios'),
+    addEducacion: (datos) => api.post('/vecinos/me/perfil/estudios', datos),
+    updateEducacion: (id, datos) => api.put(`/vecinos/me/perfil/estudios/${id}`, datos),
+    deleteEducacion: (id) => api.delete(`/vecinos/me/perfil/estudios/${id}`),
+    getExperiencias: () => api.get('/vecinos/me/perfil/experiencias'),
+    addLaboral: (datos) => api.post('/vecinos/me/perfil/experiencias', datos),
+    updateLaboral: (id, datos) => api.put(`/vecinos/me/perfil/experiencias/${id}`, datos),
+    deleteLaboral: (id) => api.delete(`/vecinos/me/perfil/experiencias/${id}`),
     updateCompetencias: (datos) => api.put('/vecinos/me/perfil', datos),
     updateIdiomas: (datos) => api.put('/vecinos/me/perfil', datos),
     getMisSolicitudes: () => Promise.resolve({ data: [] }),
@@ -135,6 +151,8 @@ export const adminService = {
     getVecino: (id) => api.get(`/admin/vecinos/${id}`),
     getComprobante: (id) => api.get(`/admin/comprobantes/${id}/archivo`, { responseType: 'blob' }),
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
+    getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
+    resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
     getSolicitudes: () => Promise.resolve({ data: [] }),
     getEstadisticas: async () => {
         const [talentosAprobados, talentosPendientes, empresasAprobadas, empresasPendientes] =

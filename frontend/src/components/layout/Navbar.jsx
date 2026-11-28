@@ -230,6 +230,13 @@ const Navbar = () => {
                                         <Settings className="w-4 h-4 text-slate-400" />
                                         Configuración
                                     </Link>
+                                    <Link to="/cuenta/privacidad"
+                                        onClick={() => setSubmenuAbierto(false)}
+                                        className="flex items-center gap-2 px-4 py-2.5 text-sm
+                      text-slate-700 hover:bg-slate-50 transition-colors">
+                                        <Shield className="w-4 h-4 text-slate-400" />
+                                        Privacidad y mis datos
+                                    </Link>
                                     <div className="border-t border-slate-100 mt-1" />
                                     <button onClick={handleLogout}
                                         className="flex items-center gap-2 w-full px-4 py-2.5 text-sm
