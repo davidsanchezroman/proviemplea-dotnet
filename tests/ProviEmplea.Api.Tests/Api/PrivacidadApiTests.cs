@@ -178,4 +178,38 @@ public sealed class PrivacidadApiTests : IDisposable
                     s.Id == solicitudId && s.Estado == EstadosSolicitudAnonimizacion.Completada);
         });
     }
+
+    [Fact]
+    public async Task OMIL_rechaza_solicitud_y_la_cuenta_vuelve_a_estar_activa_sin_consentimiento()
+    {
+        using var titular = await _app.ClienteAutenticadoAsync(Email, Clave);
+        var solicitudResp = await titular.PostAsync("/api/usuarios/me/anonimizacion", content: null);
+        var solicitudId = (await solicitudResp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        _app.EnBd(db => DatosPrueba.CrearUsuario(
+            db, "admin-rechazo@test.cl", Clave, tipo: "AdminOMIL", estado: "Aprobada"));
+        using var admin = await _app.ClienteAutenticadoAsync("admin-rechazo@test.cl", Clave);
+
+        var respuesta = await admin.PatchAsJsonAsync($"/api/admin/anonimizaciones/{solicitudId}", new
+        {
+            completar = false,
+            motivo = "Existe una obligación legal de conservar los datos.",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        _app.EnBd(db =>
+        {
+            var usuario = db.Usuarios.Single(u => u.Id == _usuarioId);
+            Assert.True(usuario.Activo);
+            Assert.DoesNotContain("ANON", usuario.Run);
+            Assert.Contains(db.SolicitudesAnonimizacion, s =>
+                s.Id == solicitudId && s.Estado == EstadosSolicitudAnonimizacion.Rechazada);
+            var ultimo = db.Consentimientos
+                .Where(c => c.UsuarioId == _usuarioId && c.Tipo == TiposConsentimiento.DatosPersonales)
+                .OrderByDescending(c => c.Id).First();
+            Assert.False(ultimo.Aceptado);
+        });
+        // El titular puede volver a iniciar sesión para conocer la resolución.
+        using var deNuevo = await _app.ClienteAutenticadoAsync(Email, Clave);
+        Assert.Equal(HttpStatusCode.OK, (await deNuevo.GetAsync("/api/consentimientos/me")).StatusCode);
+    }
 }
