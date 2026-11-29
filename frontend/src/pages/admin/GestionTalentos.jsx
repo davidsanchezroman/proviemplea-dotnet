@@ -91,7 +91,7 @@ const GestionTalentos = () => {
                                     onChange={e => setBusqueda(e.target.value)}
                                     placeholder="Buscar por correo..."
                                     className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200
-                    rounded-xl outline-none focus:border-[#4D9FC1]" />
+                    rounded-xl outline-none focus:border-[#4198B4]" />
                             </div>
                             <select value={filtroEstado}
                                 onChange={e => {
@@ -103,7 +103,7 @@ const GestionTalentos = () => {
                                     }
                                 }}
                                 className="px-3 py-2.5 text-sm border border-slate-200 rounded-xl
-                  outline-none text-slate-600 focus:border-[#4D9FC1]">
+                  outline-none text-slate-600 focus:border-[#4198B4]">
                                 <option value="">Todos los estados</option>
                                 <option value="Pendiente">Pendiente</option>
                                 <option value="Aprobada">Aprobada</option>
@@ -143,7 +143,7 @@ const GestionTalentos = () => {
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-9 h-9 rounded-xl flex items-center
                               justify-center text-white font-bold text-sm shrink-0"
-                                                            style={{ backgroundColor: '#4D9FC1' }}>
+                                                            style={{ backgroundColor: '#4198B4' }}>
                                                             {(talento.nombreCompleto || talento.email || '?').charAt(0).toUpperCase()}
                                                         </div>
                                                         <div>

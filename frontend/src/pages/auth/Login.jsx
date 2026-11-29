@@ -68,7 +68,7 @@ const Login = () => {
             <div className="hidden lg:flex flex-col justify-between w-1/2 p-12 relative overflow-hidden"
                 style={{ backgroundColor: '#0F243E' }}>
                 <div className="absolute inset-0 opacity-10"
-                    style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #4D9FC1 0%, transparent 60%)' }} />
+                    style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, #4198B4 0%, transparent 60%)' }} />
 
                 {/* Logo */}
                 <div>
@@ -80,7 +80,7 @@ const Login = () => {
                 <div className="space-y-6 relative z-10">
                     <h2 className="text-4xl font-black text-white leading-tight">
                         Conectamos el talento de Providencia con{' '}
-                        <span style={{ color: '#4D9FC1' }}>nuevas oportunidades</span>
+                        <span style={{ color: '#4198B4' }}>nuevas oportunidades</span>
                     </h2>
                     <p className="text-slate-300 leading-relaxed">
                         Plataforma oficial de empleabilidad de la Municipalidad de Providencia.
@@ -161,8 +161,8 @@ const Login = () => {
                                     boxShadow: errores.correo ? '0 0 0 3px rgba(239,68,68,0.1)' : 'none',
                                 }}
                                 onFocus={(e) => {
-                                    if (!errores.correo) e.target.style.borderColor = '#4D9FC1';
-                                    if (!errores.correo) e.target.style.boxShadow = '0 0 0 3px rgba(77,159,193,0.15)';
+                                    if (!errores.correo) e.target.style.borderColor = '#4198B4';
+                                    if (!errores.correo) e.target.style.boxShadow = '0 0 0 3px rgba(65,152,180,0.15)';
                                 }}
                                 onBlur={(e) => {
                                     if (!errores.correo) e.target.style.borderColor = '#e2e8f0';
@@ -184,7 +184,7 @@ const Login = () => {
                                 </label>
                                 <Link to="/recuperar-password"
                                     className="text-xs font-medium hover:underline"
-                                    style={{ color: '#4D9FC1' }}>
+                                    style={{ color: '#4198B4' }}>
                                     ¿Olvidaste tu contraseña?
                                 </Link>
                             </div>
@@ -205,8 +205,8 @@ const Login = () => {
                                         boxShadow: errores.password ? '0 0 0 3px rgba(239,68,68,0.1)' : 'none',
                                     }}
                                     onFocus={(e) => {
-                                        if (!errores.password) e.target.style.borderColor = '#4D9FC1';
-                                        if (!errores.password) e.target.style.boxShadow = '0 0 0 3px rgba(77,159,193,0.15)';
+                                        if (!errores.password) e.target.style.borderColor = '#4198B4';
+                                        if (!errores.password) e.target.style.boxShadow = '0 0 0 3px rgba(65,152,180,0.15)';
                                     }}
                                     onBlur={(e) => {
                                         if (!errores.password) e.target.style.borderColor = '#e2e8f0';
@@ -236,7 +236,7 @@ const Login = () => {
                             className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm
                 transition-all flex items-center justify-center gap-2
                 disabled:opacity-60 disabled:cursor-not-allowed"
-                            style={{ backgroundColor: '#4D9FC1' }}
+                            style={{ backgroundColor: '#4198B4' }}
                         >
                             {loading ? (
                                 <>
@@ -269,7 +269,7 @@ const Login = () => {
                         <Link to="/registro/empresa"
                             className="flex items-center justify-center py-2.5 px-4 rounded-xl
       border-2 text-xs font-semibold transition-all hover:bg-slate-50"
-                            style={{ borderColor: '#4D9FC1', color: '#4D9FC1' }}>
+                            style={{ borderColor: '#4198B4', color: '#4198B4' }}>
                             Soy empresa
                         </Link>
                         <Link to="/registro/omil"

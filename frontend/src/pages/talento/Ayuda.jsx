@@ -20,7 +20,7 @@ const categorias = [
     {
         id: 'cuenta',
         icon: User,
-        color: '#4D9FC1',
+        color: '#4198B4',
         titulo: 'Mi cuenta',
         preguntas: [
             {
@@ -106,7 +106,7 @@ const ItemFAQ = ({ pregunta, respuesta }) => {
             <button
                 onClick={() => setAbierto(!abierto)}
                 className="w-full flex items-start justify-between gap-4 py-4 text-left
-          hover:text-[#4D9FC1] transition-colors">
+          hover:text-[#4198B4] transition-colors">
                 <p className="text-sm font-semibold text-slate-700">{pregunta}</p>
                 {abierto
                     ? <ChevronUp className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
@@ -178,8 +178,8 @@ const Ayuda = () => {
                                         ].map(({ icon: Icon, label, desc }) => (
                                             <div key={label} className="flex items-start gap-3">
                                                 <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                                                    style={{ backgroundColor: '#4D9FC115' }}>
-                                                    <Icon className="w-3.5 h-3.5" style={{ color: '#4D9FC1' }} />
+                                                    style={{ backgroundColor: '#4198B415' }}>
+                                                    <Icon className="w-3.5 h-3.5" style={{ color: '#4198B4' }} />
                                                 </div>
                                                 <div>
                                                     <p className="text-xs font-bold text-slate-700">{label}</p>
@@ -216,8 +216,8 @@ const Ayuda = () => {
                                 {/* Banner ayuda adicional */}
                                 <div className="bg-[#0F243E] rounded-2xl p-5 flex items-start gap-4 mt-4">
                                     <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                                        style={{ backgroundColor: 'rgba(77,159,193,0.3)' }}>
-                                        <HelpCircle className="w-5 h-5" style={{ color: '#4D9FC1' }} />
+                                        style={{ backgroundColor: 'rgba(65,152,180,0.3)' }}>
+                                        <HelpCircle className="w-5 h-5" style={{ color: '#4198B4' }} />
                                     </div>
                                     <div>
                                         <p className="font-bold text-white text-sm">

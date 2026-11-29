@@ -77,7 +77,7 @@ const SolicitudesAdmin = () => {
                                         onClick={() => setFiltroEstado(filtroEstado === id ? '' : id)}
                                         className="bg-white rounded-xl border shadow-sm p-3 text-center
                       transition-all hover:shadow-md"
-                                        style={{ borderColor: filtroEstado === id ? '#4D9FC1' : '#f1f5f9' }}>
+                                        style={{ borderColor: filtroEstado === id ? '#4198B4' : '#f1f5f9' }}>
                                         <p className="text-2xl font-black" style={{ color: '#0F243E' }}>{count}</p>
                                         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${estado.color}`}>
                                             {estado.label}
@@ -146,7 +146,7 @@ const SolicitudesAdmin = () => {
                                                             onChange={e => handleCambiarEstado(sol.id, e.target.value)}
                                                             disabled={actualizando === sol.id}
                                                             className="text-xs border border-slate-200 rounded-lg px-2 py-1.5
-                                outline-none focus:border-[#4D9FC1] text-slate-600
+                                outline-none focus:border-[#4198B4] text-slate-600
                                 disabled:opacity-50">
                                                             {Object.entries(ESTADOS_SOLICITUD).map(([id, e]) => (
                                                                 <option key={id} value={id}>{e.label}</option>

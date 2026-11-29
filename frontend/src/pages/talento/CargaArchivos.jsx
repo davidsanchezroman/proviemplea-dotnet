@@ -122,13 +122,13 @@ const ZonaUpload = ({ tipo, onArchivo }) => {
                     className="border-2 border-dashed rounded-xl p-8 text-center cursor-pointer
             transition-all"
                     style={{
-                        borderColor: arrastando ? '#4D9FC1' : '#e2e8f0',
-                        backgroundColor: arrastando ? '#4D9FC115' : '#f8fafc',
+                        borderColor: arrastando ? '#4198B4' : '#e2e8f0',
+                        backgroundColor: arrastando ? '#4198B415' : '#f8fafc',
                     }}>
                     <Upload className="w-8 h-8 mx-auto mb-3 text-slate-300" />
                     <p className="text-sm font-semibold text-slate-600">
                         Arrastra tu archivo aquí o{' '}
-                        <span style={{ color: '#4D9FC1' }}>haz clic para seleccionar</span>
+                        <span style={{ color: '#4198B4' }}>haz clic para seleccionar</span>
                     </p>
                     <p className="text-xs text-slate-400 mt-1">
                         PDF, JPG o PNG — máximo 5MB
@@ -232,7 +232,7 @@ const CargaArchivos = () => {
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5
               flex items-start gap-3">
                             <FileText className="w-5 h-5 shrink-0 mt-0.5"
-                                style={{ color: '#4D9FC1' }} />
+                                style={{ color: '#4198B4' }} />
                             <div>
                                 <p className="font-bold text-sm" style={{ color: '#0F243E' }}>
                                     Privacidad y seguridad de tus documentos

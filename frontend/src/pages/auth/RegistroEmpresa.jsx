@@ -2,15 +2,18 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authService, catalogoService } from '../../services/api';
 import { AlertCircle, CheckCircle, Loader2 } from 'lucide-react';
+import PoliticaAviso from '../../components/privacy/PoliticaAviso';
+import usePoliticaPrivacidad from '../../hooks/usePoliticaPrivacidad';
 
 const RegistroEmpresa = () => {
     const navigate = useNavigate();
+    const { politica, cargandoPolitica, errorPolitica } = usePoliticaPrivacidad();
     const [rubros, setRubros] = useState([]);
     const [comunas, setComunas] = useState([]);
     const [form, setForm] = useState({
         run: '', nombreCompleto: '', email: '', password: '', confirmarPassword: '',
         telefono: '', rutEmpresa: '', razonSocial: '', sectorIndustrialId: '', comunaId: '',
-        tipoEmpresa: '', beneficios: '',
+        tipoEmpresa: '', beneficios: '', aceptaTratamientoDatos: false,
     });
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
@@ -33,6 +36,10 @@ const RegistroEmpresa = () => {
             setError('Las contrasenas no coinciden.');
             return;
         }
+        if (!form.aceptaTratamientoDatos) {
+            setError('Debes aceptar el tratamiento de datos personales para crear la cuenta.');
+            return;
+        }
         setLoading(true);
         try {
             await authService.registrarEmpresa({
@@ -47,6 +54,7 @@ const RegistroEmpresa = () => {
                 ComunaId: Number(form.comunaId),
                 TipoEmpresa: form.tipoEmpresa,
                 Beneficios: form.beneficios,
+                AceptaTratamientoDatos: form.aceptaTratamientoDatos,
             });
             setExito(true);
         } catch (err) {
@@ -64,7 +72,7 @@ const RegistroEmpresa = () => {
                     <CheckCircle className="w-14 h-14 text-green-600 mx-auto mb-4" />
                     <h1 className="text-2xl font-black text-[#0F243E]">Empresa registrada</h1>
                     <p className="text-sm text-slate-500 mt-3">Quedo pendiente de aprobacion por la OMIL.</p>
-                    <button onClick={() => navigate('/login')} className="mt-6 w-full py-3 rounded-xl bg-[#4D9FC1] text-white font-bold">Ir a iniciar sesion</button>
+                    <button onClick={() => navigate('/login')} className="mt-6 w-full py-3 rounded-xl bg-[#4198B4] text-white font-bold">Ir a iniciar sesion</button>
                 </div>
             </div>
         );
@@ -77,6 +85,7 @@ const RegistroEmpresa = () => {
                 <h1 className="text-2xl font-black text-[#0F243E] mt-3">Registro de empresa</h1>
                 <p className="text-sm text-slate-500 mb-6">Crea la cuenta del representante y la empresa quedara pendiente.</p>
                 {error && <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 text-sm flex gap-2"><AlertCircle className="w-4 h-4" />{error}</div>}
+                {errorPolitica && <div role="alert" className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 text-sm flex gap-2"><AlertCircle className="w-4 h-4" />{errorPolitica}</div>}
                 <form onSubmit={registrar} className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <input name="run" value={form.run} onChange={cambiar} required placeholder="RUN representante" className="border rounded-xl px-4 py-3 text-sm" />
                     <input name="nombreCompleto" value={form.nombreCompleto} onChange={cambiar} required placeholder="Nombre representante" className="border rounded-xl px-4 py-3 text-sm" />
@@ -99,7 +108,22 @@ const RegistroEmpresa = () => {
                     <input name="beneficios" value={form.beneficios} onChange={cambiar} placeholder="Beneficios" className="border rounded-xl px-4 py-3 text-sm" />
                     <input name="password" type="password" value={form.password} onChange={cambiar} required placeholder="Contrasena" className="border rounded-xl px-4 py-3 text-sm" />
                     <input name="confirmarPassword" type="password" value={form.confirmarPassword} onChange={cambiar} required placeholder="Confirmar contrasena" className="border rounded-xl px-4 py-3 text-sm" />
-                    <button disabled={loading} className="md:col-span-2 py-3 rounded-xl bg-[#4D9FC1] text-white font-bold flex justify-center">
+                    {politica && (
+                        <div className="md:col-span-2 space-y-3">
+                            <PoliticaAviso politica={politica} texto={politica.textoConsentimientoDatos} />
+                            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-4 text-sm text-slate-700">
+                                <input
+                                    type="checkbox"
+                                    checked={form.aceptaTratamientoDatos}
+                                    onChange={e => setForm(prev => ({ ...prev, aceptaTratamientoDatos: e.target.checked }))}
+                                    required
+                                    className="mt-1 h-4 w-4 accent-[#287A96]"
+                                />
+                                <span>Acepto expresamente el tratamiento de mis datos personales para la finalidad indicada.</span>
+                            </label>
+                        </div>
+                    )}
+                    <button disabled={loading || cargandoPolitica || !politica || !form.aceptaTratamientoDatos} className="md:col-span-2 py-3 rounded-xl bg-[#4198B4] text-white font-bold flex justify-center disabled:opacity-50">
                         {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Registrar empresa'}
                     </button>
                 </form>

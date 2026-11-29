@@ -17,7 +17,7 @@ const NotFound = () => {
           justify-center mx-auto mb-6">
                     <SearchX className="w-12 h-12 text-slate-400" />
                 </div>
-                <h1 className="text-8xl font-black mb-2" style={{ color: '#4D9FC1' }}>404</h1>
+                <h1 className="text-8xl font-black mb-2" style={{ color: '#4198B4' }}>404</h1>
                 <h2 className="text-2xl font-bold mb-3" style={{ color: '#0F243E' }}>
                     Página no encontrada
                 </h2>
@@ -35,7 +35,7 @@ const NotFound = () => {
                     <Link to={estaAutenticado ? getDashboardRuta() : '/'}
                         className="inline-flex items-center justify-center gap-2 px-5 py-2.5
               text-sm font-semibold text-white rounded-xl hover:opacity-90 transition-opacity"
-                        style={{ backgroundColor: '#4D9FC1' }}>
+                        style={{ backgroundColor: '#4198B4' }}>
                         <Home className="w-4 h-4" />
                         Ir al inicio
                     </Link>

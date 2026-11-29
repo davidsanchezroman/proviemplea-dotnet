@@ -78,7 +78,7 @@ const tipoIcono = {
     validacion: { icon: AlertTriangle, color: '#F59E0B', bg: 'bg-yellow-100' },
     empresa: { icon: Building2, color: '#6366f1', bg: 'bg-indigo-100' },
     proceso: { icon: CheckCheck, color: '#22C55E', bg: 'bg-green-100' },
-    informacion: { icon: Info, color: '#4D9FC1', bg: 'bg-sky-100' },
+    informacion: { icon: Info, color: '#4198B4', bg: 'bg-sky-100' },
 };
 
 const filtros = [
@@ -184,7 +184,7 @@ const MensajesAdmin = () => {
                             <button
                                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                   text-white text-sm font-bold transition-opacity hover:opacity-90"
-                                style={{ backgroundColor: '#4D9FC1' }}>
+                                style={{ backgroundColor: '#4198B4' }}>
                                 <Send className="w-4 h-4" />
                                 Nuevo mensaje
                             </button>
@@ -204,7 +204,7 @@ const MensajesAdmin = () => {
                                             onChange={e => setBusqueda(e.target.value)}
                                             placeholder="Buscar mensajes..."
                                             className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border
-                        border-slate-200 rounded-xl outline-none focus:border-[#4D9FC1]" />
+                        border-slate-200 rounded-xl outline-none focus:border-[#4198B4]" />
                                     </div>
                                 </div>
 
@@ -214,7 +214,7 @@ const MensajesAdmin = () => {
                                             className="text-xs font-semibold px-3 py-1.5 rounded-lg
                         whitespace-nowrap shrink-0 transition-all"
                                             style={{
-                                                backgroundColor: filtroActivo === f.value ? '#4D9FC1' : '#f1f5f9',
+                                                backgroundColor: filtroActivo === f.value ? '#4198B4' : '#f1f5f9',
                                                 color: filtroActivo === f.value ? 'white' : '#64748b',
                                             }}>
                                             {f.label}
@@ -229,10 +229,10 @@ const MensajesAdmin = () => {
                                         return (
                                             <button key={mensaje.id} onClick={() => seleccionar(mensaje)}
                                                 className={`w-full p-4 text-left transition-colors hover:bg-slate-50
-                          ${seleccionado?.id === mensaje.id ? 'bg-[#4D9FC1]/5 border-l-2' : ''}
+                          ${seleccionado?.id === mensaje.id ? 'bg-[#4198B4]/5 border-l-2' : ''}
                           ${!mensaje.leido ? 'bg-blue-50/30' : ''}`}
                                                 style={seleccionado?.id === mensaje.id
-                                                    ? { borderLeftColor: '#4D9FC1' } : {}}>
+                                                    ? { borderLeftColor: '#4198B4' } : {}}>
                                                 <div className="flex items-start gap-3">
                                                     <div className={`w-9 h-9 rounded-xl flex items-center
                             justify-center shrink-0 ${tipo.bg}`}>
@@ -255,7 +255,7 @@ const MensajesAdmin = () => {
                                                     </div>
                                                     {!mensaje.leido && (
                                                         <div className="w-2 h-2 rounded-full shrink-0 mt-1"
-                                                            style={{ backgroundColor: '#4D9FC1' }} />
+                                                            style={{ backgroundColor: '#4198B4' }} />
                                                     )}
                                                 </div>
                                             </button>
@@ -287,7 +287,7 @@ const MensajesAdmin = () => {
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <span className="text-xs px-2.5 py-1 rounded-full font-bold
-                          text-white" style={{ backgroundColor: '#4D9FC1' }}>
+                          text-white" style={{ backgroundColor: '#4198B4' }}>
                                                     {filtros.find(f => f.value === seleccionado.tipo)?.label || 'General'}
                                                 </span>
                                                 <span className={`text-xs px-2.5 py-1 rounded-full font-bold
@@ -337,7 +337,7 @@ const MensajesAdmin = () => {
                                                     rows={2}
                                                     className="flex-1 px-4 py-3 text-sm bg-slate-50 border
                             border-slate-200 rounded-xl outline-none resize-none
-                            focus:border-[#4D9FC1]"
+                            focus:border-[#4198B4]"
                                                     onKeyDown={e => {
                                                         if (e.key === 'Enter' && !e.shiftKey) {
                                                             e.preventDefault();

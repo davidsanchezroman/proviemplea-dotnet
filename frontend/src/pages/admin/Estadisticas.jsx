@@ -33,7 +33,7 @@ const Estadisticas = () => {
     }, []);
 
     const kpis = [
-        { label: 'Total talentos', valor: stats?.total_talentos ?? 0, icon: Users, color: '#4D9FC1', desc: 'Vecinos registrados' },
+        { label: 'Total talentos', valor: stats?.total_talentos ?? 0, icon: Users, color: '#4198B4', desc: 'Vecinos registrados' },
         { label: 'Empresas activas', valor: stats?.total_empresas ?? 0, icon: Building2, color: '#6366f1', desc: 'Empresas socias' },
         { label: 'Solicitudes totales', valor: stats?.total_solicitudes ?? 0, icon: Briefcase, color: '#22C55E', desc: 'Procesos iniciados' },
         { label: 'Contratados', valor: stats?.contratados ?? 0, icon: CheckCircle, color: '#F59E0B', desc: 'Colocaciones exitosas' },
@@ -82,7 +82,7 @@ const Estadisticas = () => {
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                             <h2 className="font-bold text-sm mb-4 flex items-center gap-2"
                                 style={{ color: '#0F243E' }}>
-                                <BarChart3 className="w-4 h-4" style={{ color: '#4D9FC1' }} />
+                                <BarChart3 className="w-4 h-4" style={{ color: '#4198B4' }} />
                                 Distribución de solicitudes por estado
                             </h2>
                             <div className="space-y-3">

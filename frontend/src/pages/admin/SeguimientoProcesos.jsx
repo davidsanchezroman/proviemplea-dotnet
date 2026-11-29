@@ -59,7 +59,7 @@ const SeguimientoProcesos = () => {
                         {/* Resumen */}
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                             {[
-                                { label: 'Procesos activos', valor: solicitudes.filter(s => [1, 2, 3].includes(s.id_estado)).length, icon: Clock, color: '#4D9FC1' },
+                                { label: 'Procesos activos', valor: solicitudes.filter(s => [1, 2, 3].includes(s.id_estado)).length, icon: Clock, color: '#4198B4' },
                                 { label: 'Seleccionados', valor: solicitudes.filter(s => s.id_estado === 4).length, icon: CheckCircle, color: '#22C55E' },
                                 { label: 'No seleccionados', valor: solicitudes.filter(s => s.id_estado === 5).length, icon: XCircle, color: '#EF4444' },
                                 { label: 'Total procesos', valor: solicitudes.length, icon: TrendingUp, color: '#6366f1' },
@@ -90,9 +90,9 @@ const SeguimientoProcesos = () => {
                                 <button key={f.value} onClick={() => setFiltro(f.value)}
                                     className="text-xs font-semibold px-3 py-2 rounded-xl transition-all"
                                     style={{
-                                        backgroundColor: filtro === f.value ? '#4D9FC1' : 'white',
+                                        backgroundColor: filtro === f.value ? '#4198B4' : 'white',
                                         color: filtro === f.value ? 'white' : '#64748b',
-                                        border: `1px solid ${filtro === f.value ? '#4D9FC1' : '#e2e8f0'}`,
+                                        border: `1px solid ${filtro === f.value ? '#4198B4' : '#e2e8f0'}`,
                                     }}>
                                     {f.label}
                                 </button>
@@ -157,7 +157,7 @@ const SeguimientoProcesos = () => {
                                                             <div className="h-full rounded-full transition-all"
                                                                 style={{
                                                                     width: `${progreso}%`,
-                                                                    backgroundColor: sol.id_estado === 4 ? '#22C55E' : sol.id_estado === 5 ? '#EF4444' : '#4D9FC1'
+                                                                    backgroundColor: sol.id_estado === 4 ? '#22C55E' : sol.id_estado === 5 ? '#EF4444' : '#4198B4'
                                                                 }} />
                                                         </div>
                                                         <p className="text-[10px] text-slate-400 mt-1">{Math.round(progreso)}%</p>

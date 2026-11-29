@@ -46,7 +46,7 @@ const DashboardAdmin = () => {
     }, []);
 
     const kpis = [
-        { label: 'Total talentos', valor: estadisticas?.total_talentos ?? 0, icon: Users, color: '#4D9FC1' },
+        { label: 'Total talentos', valor: estadisticas?.total_talentos ?? 0, icon: Users, color: '#4198B4' },
         { label: 'Empresas activas', valor: estadisticas?.total_empresas ?? 0, icon: Building2, color: '#6366f1' },
         { label: 'Solicitudes activas', valor: estadisticas?.solicitudes_activas ?? 0, icon: Briefcase, color: '#22C55E' },
         { label: 'Pendientes validación', valor: estadisticas?.pendientes_validacion ?? 0, icon: Clock, color: '#F59E0B' },
@@ -55,13 +55,14 @@ const DashboardAdmin = () => {
     ];
 
     const accesosRapidos = [
-        { titulo: 'Gestión Talentos', desc: 'Ver y validar perfiles de vecinos', icon: Users, to: '/admin/talentos', color: '#4D9FC1' },
+        { titulo: 'Gestión Talentos', desc: 'Ver y validar perfiles de vecinos', icon: Users, to: '/admin/talentos', color: '#4198B4' },
         { titulo: 'Gestión Empresas', desc: 'Ver empresas registradas', icon: Building2, to: '/admin/empresas', color: '#6366f1' },
         { titulo: 'Solicitudes', desc: 'Gestionar procesos de contacto', icon: Briefcase, to: '/admin/solicitudes', color: '#22C55E' },
         { titulo: 'Envío Talentos', desc: 'Enviar perfiles a empresas', icon: Send, to: '/admin/envio-talentos', color: '#F59E0B' },
         { titulo: 'Seguimiento', desc: 'Monitor de procesos activos', icon: ShieldCheck, to: '/admin/seguimiento', color: '#EF4444' },
         { titulo: 'Estadísticas', desc: 'Reportes y analíticas del sistema', icon: BarChart3, to: '/admin/estadisticas', color: '#0F243E' },
-        { titulo: 'Exportación', desc: 'Descargar reportes en Excel', icon: Download, to: '/admin/exportacion', color: '#4D9FC1' },
+        { titulo: 'Exportación', desc: 'Descargar reportes en Excel', icon: Download, to: '/admin/exportacion', color: '#4198B4' },
+            { titulo: 'Privacidad', desc: 'Revisar solicitudes de anonimización', icon: ShieldCheck, to: '/admin/anonimizaciones', color: '#0F243E' },
     ];
 
     return (
@@ -131,7 +132,7 @@ const DashboardAdmin = () => {
                                 </h2>
                                 <Link to="/admin/talentos"
                                     className="text-xs font-semibold hover:underline flex items-center gap-1"
-                                    style={{ color: '#4D9FC1' }}>
+                                    style={{ color: '#4198B4' }}>
                                     Ver todos <ArrowRight className="w-3 h-3" />
                                 </Link>
                             </div>
@@ -171,7 +172,7 @@ const DashboardAdmin = () => {
                                             <Link to={`/admin/talentos`}
                                                 className="text-xs font-bold px-3 py-1.5 rounded-lg text-white
                           transition-opacity hover:opacity-90"
-                                                style={{ backgroundColor: '#4D9FC1' }}>
+                                                style={{ backgroundColor: '#4198B4' }}>
                                                 Validar
                                             </Link>
                                         </div>

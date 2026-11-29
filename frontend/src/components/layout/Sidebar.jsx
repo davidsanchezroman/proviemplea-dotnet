@@ -10,10 +10,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
-    Home, User, FileText, Inbox, Clock,
+    Home, User, Inbox, Clock,
     Download, MessageSquare, Settings, HelpCircle,
     Eye, Users, Building2, Send, ShieldCheck,
-    BarChart3, LayoutDashboard,
+    BarChart3, LayoutDashboard, Shield, GraduationCap,
 } from 'lucide-react';
 
 const linksTalento = [
@@ -25,6 +25,8 @@ const linksTalento = [
     { to: '/talento/archivos', label: 'Mis Archivos', icon: Download },
     { to: '/talento/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 2 },
     { to: '/talento/completar-perfil', label: 'Completar Perfil', icon: Settings },
+    { to: '/talento/antecedentes', label: 'Educación y experiencia', icon: GraduationCap },
+    { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
     { to: '/talento/ayuda', label: 'Ayuda', icon: HelpCircle },
 ];
 
@@ -34,6 +36,7 @@ const linksEmpresa = [
     { to: '/empresa/seguimiento', label: 'Seguimiento', icon: Users },
     { to: '/empresa/historial', label: 'Historial', icon: Clock },
     { to: '/empresa/perfil', label: 'Mi Empresa', icon: Building2 },
+    { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
     { to: '/empresa/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 1 },
 ];
 
@@ -46,6 +49,8 @@ const linksAdmin = [
     { to: '/admin/seguimiento', label: 'Seguimiento', icon: ShieldCheck },
     { to: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
     { to: '/admin/exportacion', label: 'Exportación', icon: Download },
+    { to: '/admin/anonimizaciones', label: 'Anonimización', icon: Shield },
+    { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
     { to: '/admin/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 3 },
 ];
 
@@ -72,7 +77,7 @@ const Sidebar = () => {
 
                 {/* Etiqueta módulo */}
                 <p className="text-[10px] font-black uppercase tracking-widest px-2 mb-3"
-                    style={{ color: '#4D9FC1' }}>
+                    style={{ color: '#4198B4' }}>
                     {moduloLabel}
                 </p>
 
@@ -85,7 +90,7 @@ const Sidebar = () => {
                             className="flex items-center justify-between px-3 py-2.5 rounded-xl
                 text-sm font-medium transition-all duration-200"
                             style={{
-                                backgroundColor: esActivo(to) ? '#4D9FC1' : 'transparent',
+                                backgroundColor: esActivo(to) ? '#4198B4' : 'transparent',
                                 color: esActivo(to) ? 'white' : '#94a3b8',
                             }}
                             onMouseEnter={e => {
@@ -104,7 +109,7 @@ const Sidebar = () => {
                             {badge && !esActivo(to) && (
                                 <span className="text-[10px] font-black text-white px-1.5 py-0.5
                   rounded-full min-w-[18px] text-center"
-                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                    style={{ backgroundColor: '#4198B4' }}>
                                     {badge}
                                 </span>
                             )}

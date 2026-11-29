@@ -1,8 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+@font-face {
+  font-family: 'Raleway';
+  src: url('/fonts/Raleway-Medium.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Raleway';
+  src: url('/fonts/Raleway-Bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  --color-brand: #4198B4;
+  --color-institutional: #0F243E;
+  --color-background: #F8FAFC;
+  --color-text: #1e293b;
+}
 
 * {
   margin: 0;
@@ -11,9 +32,9 @@
 }
 
 html {
-  font-family: 'Inter', sans-serif;
-  background-color: #F8FAFC;
-  color: #1e293b;
+  font-family: 'Raleway', sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-text);
   -webkit-font-smoothing: antialiased;
   scroll-behavior: smooth;
 }
@@ -24,7 +45,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Raleway', sans-serif;
 }
 
 body {
@@ -32,7 +53,7 @@ body {
 }
 
 ::selection {
-  background-color: #4D9FC1;
+  background-color: var(--color-brand);
   color: white;
 }
 
@@ -41,10 +62,10 @@ body {
 
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(77, 159, 193, 0.7);
+    box-shadow: 0 0 0 0 rgba(65, 152, 180, 0.7);
   }
 
   50% {
-    box-shadow: 0 0 0 12px rgba(77, 159, 193, 0);
+    box-shadow: 0 0 0 12px rgba(65, 152, 180, 0);
   }
 }

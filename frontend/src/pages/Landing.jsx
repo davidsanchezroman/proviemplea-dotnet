@@ -54,13 +54,13 @@ const Carrusel = () => {
                 ))}
             </div>
             <div className="flex items-center justify-center gap-4 mt-6">
-                <button onClick={anterior} className="w-9 h-9 rounded-full border-2 flex items-center justify-center text-lg font-bold transition-all hover:bg-[#4D9FC1] hover:text-white" style={{ borderColor: '#4D9FC1', color: '#4D9FC1' }} aria-label="Anterior">‹</button>
+                <button onClick={anterior} className="w-9 h-9 rounded-full border-2 flex items-center justify-center text-lg font-bold transition-all hover:bg-[#4198B4] hover:text-white" style={{ borderColor: '#4198B4', color: '#4198B4' }} aria-label="Anterior">‹</button>
                 <div className="flex gap-2">
                     {slides.map((_, idx) => (
-                        <button key={idx} onClick={() => setActual(idx)} className="h-2 rounded-full transition-all" style={{ backgroundColor: idx === actual ? '#4D9FC1' : '#CBD5E1', width: idx === actual ? '20px' : '8px' }} aria-label={`Slide ${idx + 1}`} />
+                        <button key={idx} onClick={() => setActual(idx)} className="h-2 rounded-full transition-all" style={{ backgroundColor: idx === actual ? '#4198B4' : '#CBD5E1', width: idx === actual ? '20px' : '8px' }} aria-label={`Slide ${idx + 1}`} />
                     ))}
                 </div>
-                <button onClick={siguiente} className="w-9 h-9 rounded-full border-2 flex items-center justify-center text-lg font-bold transition-all hover:bg-[#4D9FC1] hover:text-white" style={{ borderColor: '#4D9FC1', color: '#4D9FC1' }} aria-label="Siguiente">›</button>
+                <button onClick={siguiente} className="w-9 h-9 rounded-full border-2 flex items-center justify-center text-lg font-bold transition-all hover:bg-[#4198B4] hover:text-white" style={{ borderColor: '#4198B4', color: '#4198B4' }} aria-label="Siguiente">›</button>
             </div>
         </div>
     );
@@ -84,7 +84,7 @@ const Landing = () => {
                         </div>
                         <div className="flex items-center gap-3">
                             <Link to="/login" className="text-gray-300 hover:text-white text-sm transition-colors">Iniciar sesión</Link>
-                            <Link to="/registro/talento" style={{ backgroundColor: '#4D9FC1' }} className="text-white text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition-opacity">Crear perfil</Link>
+                            <Link to="/registro/talento" style={{ backgroundColor: '#4198B4' }} className="text-white text-sm font-semibold px-4 py-2 rounded-lg hover:opacity-90 transition-opacity">Crear perfil</Link>
                         </div>
                     </div>
                 </div>
@@ -96,23 +96,23 @@ const Landing = () => {
                     {/* HERO */}
                     <section className="relative rounded-3xl overflow-hidden shadow-2xl min-h-[500px] flex items-center">
                         <div className="absolute inset-0">
-                            <img src="/images/hero-costanera.jpg" alt="Santiago de Chile" className="w-full h-full object-cover" />
-                            <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(15,36,62,0.92) 0%, rgba(15,36,62,0.75) 50%, rgba(77,159,193,0.4) 100%)' }} />
+                            <img src="/images/hero-proviemplea.webp" alt="Diseñadora trabajando en un estudio creativo" className="w-full h-full object-cover" />
+                            <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(15,36,62,0.92) 0%, rgba(15,36,62,0.75) 50%, rgba(65,152,180,0.4) 100%)' }} />
                         </div>
                         <div className="relative z-10 max-w-7xl mx-auto px-8 sm:px-14 py-16 flex flex-col lg:flex-row items-center gap-10 w-full">
                             <div className="max-w-2xl space-y-6">
-                                <span style={{ backgroundColor: 'rgba(77,159,193,0.3)', borderColor: 'rgba(77,159,193,0.4)', color: '#eaf5fa' }} className="font-extrabold text-xs tracking-widest uppercase px-3.5 py-1.5 rounded-lg inline-flex items-center gap-2 border">
+                                <span style={{ backgroundColor: 'rgba(65,152,180,0.3)', borderColor: 'rgba(65,152,180,0.4)', color: '#eaf5fa' }} className="font-extrabold text-xs tracking-widest uppercase px-3.5 py-1.5 rounded-lg inline-flex items-center gap-2 border">
                                     🏛️ Ilustre Municipalidad de Providencia
                                 </span>
                                 <h1 className="text-3xl sm:text-5xl font-black tracking-tight leading-tight text-white">
                                     Conectamos el talento de Providencia con{' '}
-                                    <span style={{ color: '#4D9FC1' }}>nuevas oportunidades</span> laborales
+                                    <span style={{ color: '#4198B4' }}>nuevas oportunidades</span> laborales
                                 </h1>
                                 <p className="text-slate-200 text-sm sm:text-base leading-relaxed max-w-xl">
                                     Una plataforma municipal inclusiva, transparente y segura. Vecinos conectados con empresas mediante CV Ciego.
                                 </p>
                                 <div className="flex flex-wrap gap-4">
-                                    <Link to="/registro/talento" style={{ backgroundColor: '#4D9FC1' }} className="inline-flex items-center gap-2 text-white font-bold px-6 py-3.5 rounded-xl hover:opacity-90 transition-opacity text-sm uppercase tracking-wide shadow-lg">
+                                    <Link to="/registro/talento" style={{ backgroundColor: '#4198B4' }} className="inline-flex items-center gap-2 text-white font-bold px-6 py-3.5 rounded-xl hover:opacity-90 transition-opacity text-sm uppercase tracking-wide shadow-lg">
                                         Crear mi perfil <ArrowRight className="w-4 h-4" />
                                     </Link>
                                     <Link to="/registro/empresa" className="inline-flex items-center gap-2 border-2 border-white/40 text-white hover:bg-white/10 font-bold px-6 py-3.5 rounded-xl transition-colors text-sm uppercase tracking-wide">
@@ -122,7 +122,7 @@ const Landing = () => {
                             </div>
                             <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-2xl max-w-sm w-full shadow-xl space-y-4">
                                 <div className="flex items-center gap-2">
-                                    <div style={{ backgroundColor: '#4D9FC1' }} className="text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg flex items-center gap-1">
+                                    <div style={{ backgroundColor: '#4198B4' }} className="text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg flex items-center gap-1">
                                         <Eye className="w-3 h-3" /> CV Ciego
                                     </div>
                                     <span className="text-[11px] font-bold text-slate-100 uppercase tracking-widest">Inclusión Real</span>
@@ -130,7 +130,7 @@ const Landing = () => {
                                 <h3 className="text-lg font-bold text-white leading-snug">Selección justa basada en experiencia y competencias.</h3>
                                 <p className="text-xs text-slate-200 leading-relaxed">Sin nombre, foto ni datos personales. Eliminamos sesgos inconscientes.</p>
                                 <div className="bg-black/20 p-3 rounded-xl border border-white/10 text-xs text-slate-300 flex items-center gap-2">
-                                    <Shield className="w-4 h-4 shrink-0" style={{ color: '#4D9FC1' }} />
+                                    <Shield className="w-4 h-4 shrink-0" style={{ color: '#4198B4' }} />
                                     <span>Soporte Oficial Departamento de Empleo Municipal</span>
                                 </div>
                             </div>
@@ -140,7 +140,7 @@ const Landing = () => {
                     {/* MÉTRICAS */}
                     <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
-                            { count: '12.000+', label: 'Vecinos registrados', icon: Users, color: '#4D9FC1' },
+                            { count: '12.000+', label: 'Vecinos registrados', icon: Users, color: '#4198B4' },
                             { count: '450+', label: 'Empresas activas', icon: Building2, color: '#6366f1' },
                             { count: '2.300+', label: 'Procesos gestionados', icon: FileText, color: '#22C55E' },
                             { count: '89%', label: 'Satisfacción usuaria', icon: Star, color: '#F59E0B' },
@@ -162,9 +162,9 @@ const Landing = () => {
                     {/* CÓMO FUNCIONA */}
                     <section id="como-funciona" className="space-y-8">
                         <div className="text-center space-y-2">
-                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4D9FC1' }}>Metodología Comunal</span>
+                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4198B4' }}>Metodología Comunal</span>
                             <h2 className="text-2xl sm:text-3xl font-black" style={{ color: '#0F243E' }}>¿Cómo funciona ProviEmplea?</h2>
-                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4D9FC1' }} />
+                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4198B4' }} />
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                             {[
@@ -175,7 +175,7 @@ const Landing = () => {
                                 { step: '05', title: 'Participa y Gana', desc: 'Recibe solicitudes y sigue tus oportunidades.' },
                             ].map((s, idx) => (
                                 <div key={idx} className="bg-white border border-slate-100 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all hover:-translate-y-1 flex flex-col gap-3 relative pt-10">
-                                    <span className="absolute top-3 right-4 text-4xl font-black opacity-10" style={{ color: '#4D9FC1' }}>{s.step}</span>
+                                    <span className="absolute top-3 right-4 text-4xl font-black opacity-10" style={{ color: '#4198B4' }}>{s.step}</span>
                                     <div className="w-8 h-8 rounded-full text-white flex items-center justify-center font-bold text-xs" style={{ backgroundColor: '#0F243E' }}>{idx + 1}</div>
                                     <div>
                                         <h3 className="font-extrabold text-sm" style={{ color: '#0F243E' }}>{s.title}</h3>
@@ -189,9 +189,9 @@ const Landing = () => {
                     {/* CARRUSEL */}
                     <section className="space-y-8">
                         <div className="text-center space-y-2">
-                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4D9FC1' }}>Galería</span>
+                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4198B4' }}>Galería</span>
                             <h2 className="text-2xl sm:text-3xl font-black" style={{ color: '#0F243E' }}>Ferias de Empleo Providencia</h2>
-                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4D9FC1' }} />
+                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4198B4' }} />
                             <p className="text-slate-500 text-sm max-w-lg mx-auto">Conectamos a vecinos y empresas en instancias organizadas por la OMIL de Providencia.</p>
                         </div>
                         <Carrusel />
@@ -200,19 +200,19 @@ const Landing = () => {
                     {/* ALIANZAS */}
                     <section className="space-y-8">
                         <div className="text-center space-y-2">
-                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4D9FC1' }}>Empresas Socias</span>
+                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4198B4' }}>Empresas Socias</span>
                             <h2 className="text-2xl sm:text-3xl font-black" style={{ color: '#0F243E' }}>Nuestras alianzas estratégicas</h2>
-                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4D9FC1' }} />
+                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4198B4' }} />
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                             {[
-                                { nombre: 'Falabella', inicial: 'F', color: '#4D9FC1' },
+                                { nombre: 'Falabella', inicial: 'F', color: '#4198B4' },
                                 { nombre: 'Ripley', inicial: 'R', color: '#0F243E' },
                                 { nombre: 'Sodimac', inicial: 'S', color: '#22C55E' },
                                 { nombre: 'Banco Chile', inicial: 'B', color: '#6366f1' },
                                 { nombre: 'Entel', inicial: 'E', color: '#F59E0B' },
                                 { nombre: 'Claro', inicial: 'C', color: '#EF4444' },
-                                { nombre: 'Walmart', inicial: 'W', color: '#4D9FC1' },
+                                { nombre: 'Walmart', inicial: 'W', color: '#4198B4' },
                                 { nombre: 'Cencosud', inicial: 'C', color: '#0F243E' },
                                 { nombre: 'Cruz Verde', inicial: 'CV', color: '#22C55E' },
                                 { nombre: 'Líder', inicial: 'L', color: '#6366f1' },
@@ -229,7 +229,7 @@ const Landing = () => {
                         </div>
                         <div className="text-center">
                             <p className="text-slate-500 text-sm mb-4">¿Tu empresa quiere ser parte de ProviEmplea?</p>
-                            <Link to="/registro/empresa" className="inline-flex items-center gap-2 font-bold px-6 py-3 rounded-xl transition-opacity hover:opacity-90 text-sm text-white" style={{ backgroundColor: '#4D9FC1' }}>
+                            <Link to="/registro/empresa" className="inline-flex items-center gap-2 font-bold px-6 py-3 rounded-xl transition-opacity hover:opacity-90 text-sm text-white" style={{ backgroundColor: '#4198B4' }}>
                                 Únete como empresa socia <ArrowRight className="w-4 h-4" />
                             </Link>
                         </div>
@@ -241,7 +241,7 @@ const Landing = () => {
                     <section style={{ backgroundColor: '#0F243E' }} className="text-white rounded-3xl p-8 sm:p-14 shadow-xl border border-white/10">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
                             <div className="space-y-6">
-                                <span className="font-bold text-xs uppercase px-3 py-1 rounded-md inline-block border" style={{ backgroundColor: 'rgba(77,159,193,0.2)', color: '#4D9FC1', borderColor: 'rgba(77,159,193,0.3)' }}>
+                                <span className="font-bold text-xs uppercase px-3 py-1 rounded-md inline-block border" style={{ backgroundColor: 'rgba(65,152,180,0.2)', color: '#4198B4', borderColor: 'rgba(65,152,180,0.3)' }}>
                                     Estrategia Antisesgo Certificada
                                 </span>
                                 <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">El valor del Currículum Ciego</h2>
@@ -262,7 +262,7 @@ const Landing = () => {
                                     <div>
                                         <p className="font-mono text-[9px] font-bold text-slate-400 uppercase tracking-widest">Código Oficial</p>
                                         <h4 className="text-base font-black" style={{ color: '#0F243E' }}>TALENTO PVD-2026-154</h4>
-                                        <p className="text-xs font-bold mt-0.5" style={{ color: '#4D9FC1' }}>Analista de Datos Junior</p>
+                                        <p className="text-xs font-bold mt-0.5" style={{ color: '#4198B4' }}>Analista de Datos Junior</p>
                                     </div>
                                     <div className="bg-emerald-100 text-emerald-800 font-mono text-[9px] font-black px-2.5 py-0.5 rounded-full uppercase">CV Ciego ✓</div>
                                 </div>
@@ -285,13 +285,13 @@ const Landing = () => {
                     {/* BENEFICIOS */}
                     <section id="beneficios" className="space-y-8">
                         <div className="text-center space-y-2">
-                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4D9FC1' }}>Beneficios Para Todos</span>
+                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4198B4' }}>Beneficios Para Todos</span>
                             <h2 className="text-2xl sm:text-3xl font-black" style={{ color: '#0F243E' }}>Potenciamos el ecosistema laboral de Providencia</h2>
-                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4D9FC1' }} />
+                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4198B4' }} />
                         </div>
                         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                             {[
-                                { icon: Users, color: '#4D9FC1', titulo: 'Para vecinos', desc: 'Toma control de tu carrera con igualdad real.', items: ['Perfil laboral guiado', 'Subir CV en línea', 'Destacar por competencias', 'Recibir solicitudes'], cta: 'Registrarme', to: '/registro/talento' },
+                                { icon: Users, color: '#4198B4', titulo: 'Para vecinos', desc: 'Toma control de tu carrera con igualdad real.', items: ['Perfil laboral guiado', 'Subir CV en línea', 'Destacar por competencias', 'Recibir solicitudes'], cta: 'Registrarme', to: '/registro/talento' },
                                 { icon: Building2, color: '#6366f1', titulo: 'Para empresas socias', desc: 'Accede al mejor talento local verificado.', items: ['Buscar por habilidades', 'Filtrar por experiencia', 'Solicitar contacto OMIL', 'Seguimiento de fases'], cta: 'Registrar empresa', to: '/registro/empresa' },
                                 { icon: Shield, color: '#22C55E', titulo: 'Para la OMIL Municipal', desc: 'Canal integral de intermediación oficial.', items: ['Validar perfiles', 'Gestionar solicitudes', 'Intermediar contactos', 'Analíticas Ley 21.015'], cta: 'Acceso OMIL', to: '/login' },
                             ].map((card, idx) => (
@@ -323,9 +323,9 @@ const Landing = () => {
                     {/* Preguntas Frecuentes */}
                     <section id="faq" className="space-y-6">
                         <div className="text-center space-y-2">
-                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4D9FC1' }}>Preguntas frecuentes</span>
+                            <span className="text-xs font-black uppercase tracking-widest" style={{ color: '#4198B4' }}>Preguntas frecuentes</span>
                             <h2 className="text-2xl sm:text-3xl font-black" style={{ color: '#0F243E' }}>¿Tienes dudas?</h2>
-                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4D9FC1' }} />
+                            <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4198B4' }} />
                         </div>
                         <div className="max-w-2xl mx-auto space-y-3">
                             {[
@@ -337,7 +337,7 @@ const Landing = () => {
                                 <div key={idx} className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
                                     <button onClick={() => setFaqAbierto(faqAbierto === idx ? null : idx)} className="w-full flex items-center justify-between p-5 text-left hover:bg-slate-50 transition-colors" aria-expanded={faqAbierto === idx}>
                                         <span className="font-semibold text-sm pr-4" style={{ color: '#0F243E' }}>{item.q}</span>
-                                        <ChevronDown className={`w-5 h-5 shrink-0 transition-transform ${faqAbierto === idx ? 'rotate-180' : ''}`} style={{ color: '#4D9FC1' }} />
+                                        <ChevronDown className={`w-5 h-5 shrink-0 transition-transform ${faqAbierto === idx ? 'rotate-180' : ''}`} style={{ color: '#4198B4' }} />
                                     </button>
                                     {faqAbierto === idx && (
                                         <div className="px-5 pb-5"><p className="text-sm text-slate-500 leading-relaxed">{item.a}</p></div>
@@ -348,7 +348,7 @@ const Landing = () => {
                     </section>
 
                     {/* CTA FINAL */}
-                    <section style={{ background: 'linear-gradient(135deg, #0F243E, #4D9FC1)' }} className="rounded-3xl p-10 sm:p-14 text-center text-white shadow-xl">
+                    <section style={{ background: 'linear-gradient(135deg, #0F243E, #4198B4)' }} className="rounded-3xl p-10 sm:p-14 text-center text-white shadow-xl">
                         <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto mb-6">
                             <Zap className="w-7 h-7 text-white" />
                         </div>
@@ -388,7 +388,7 @@ const Landing = () => {
                             <div className="space-y-3">
                                 {[{ icon: MapPin, text: 'Av. Pedro de Valdivia 924' }, { icon: Phone, text: '+56 2 2374 8900' }, { icon: Mail, text: 'empleo@providencia.cl' }].map(({ icon: Icon, text }) => (
                                     <div key={text} className="flex items-start gap-2.5 text-sm">
-                                        <Icon className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#4D9FC1' }} />
+                                        <Icon className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#4198B4' }} />
                                         <span>{text}</span>
                                     </div>
                                 ))}
@@ -400,7 +400,7 @@ const Landing = () => {
                                     { icon: FaYoutube, href: 'https://youtube.com/municipalidadprovidencia', label: 'YouTube' },
                                     { icon: FaXTwitter, href: 'https://twitter.com/mprovidencia', label: 'X Twitter' },
                                 ].map(({ icon: Icon, href, label }) => (
-                                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:opacity-80" style={{ backgroundColor: 'rgba(77,159,193,0.2)', color: '#4D9FC1' }}>
+                                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" aria-label={label} className="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:opacity-80" style={{ backgroundColor: 'rgba(65,152,180,0.2)', color: '#4198B4' }}>
                                         <Icon size={16} />
                                     </a>
                                 ))}

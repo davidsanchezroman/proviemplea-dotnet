@@ -12,7 +12,7 @@ import { ROLES } from './constants/api';
 const LoadingPage = () => (
   <div className="min-h-screen flex items-center justify-center bg-gray-50">
     <div className="text-center">
-      <div className="w-10 h-10 border-4 border-gray-200 border-t-[#4D9FC1]
+      <div className="w-10 h-10 border-4 border-gray-200 border-t-[#4198B4]
         rounded-full animate-spin mx-auto mb-3"></div>
       <p className="text-gray-500 text-sm">Cargando...</p>
     </div>
@@ -30,11 +30,13 @@ const Login = lazy(() => import('./pages/auth/Login'));
 const RegistroTalento = lazy(() => import('./pages/auth/RegistroTalento'));
 const RegistroEmpresa = lazy(() => import('./pages/auth/RegistroEmpresa'));
 const RecuperarPassword = lazy(() => import('./pages/auth/RecuperarPassword'));
+const PrivacidadCuenta = lazy(() => import('./pages/cuenta/PrivacidadCuenta'));
 
 // Talento
 const DashboardTalento = lazy(() => import('./pages/talento/DashboardTalento'));
 const PerfilTalento = lazy(() => import('./pages/talento/PerfilTalento'));
 const CompletarPerfil = lazy(() => import('./pages/talento/CompletarPerfil'));
+const Antecedentes = lazy(() => import('./pages/talento/Antecedentes'));
 const CVCiego = lazy(() => import('./pages/talento/CVCiego'));
 const MisSolicitudes = lazy(() => import('./pages/talento/MisSolicitudes'));
 const HistorialProcesos = lazy(() => import('./pages/talento/HistorialProcesos'));
@@ -64,6 +66,7 @@ const SeguimientoProcesos = lazy(() => import('./pages/admin/SeguimientoProcesos
 const Estadisticas = lazy(() => import('./pages/admin/Estadisticas'));
 const Exportacion = lazy(() => import('./pages/admin/Exportacion'));
 const MensajesAdmin = lazy(() => import('./pages/admin/MensajesAdmin'));
+const SolicitudesAnonimizacion = lazy(() => import('./pages/admin/SolicitudesAnonimizacion'));
 
 function App() {
   return (
@@ -80,6 +83,10 @@ function App() {
             <Route path="/500" element={<ServerError />} />
             <Route path="/acceso-denegado" element={<AccesoDenegado />} />
 
+            {/* Datos personales */}
+            <Route path="/cuenta/privacidad" element={
+              <PrivateRoute><PrivacidadCuenta /></PrivateRoute>} />
+
             {/* Talento */}
             <Route path="/talento/validacion" element={<ValidacionCuenta />} />
             <Route path="/talento/archivos" element={<CargaArchivos />} />
@@ -89,6 +96,8 @@ function App() {
               <PrivateRoute roles={[ROLES.TALENTO]}><PerfilTalento /></PrivateRoute>} />
             <Route path="/talento/completar-perfil" element={
               <PrivateRoute roles={[ROLES.TALENTO]}><CompletarPerfil /></PrivateRoute>} />
+            <Route path="/talento/antecedentes" element={
+              <PrivateRoute roles={[ROLES.TALENTO]}><Antecedentes /></PrivateRoute>} />
             <Route path="/talento/cv-ciego" element={
               <PrivateRoute roles={[ROLES.TALENTO]}><CVCiego /></PrivateRoute>} />
             <Route path="/talento/solicitudes" element={
@@ -139,6 +148,8 @@ function App() {
               <PrivateRoute roles={[ROLES.ADMIN]}><Exportacion /></PrivateRoute>} />
             <Route path="/admin/mensajes" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><MensajesAdmin /></PrivateRoute>} />
+            <Route path="/admin/anonimizaciones" element={
+              <PrivateRoute roles={[ROLES.ADMIN]}><SolicitudesAnonimizacion /></PrivateRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -80,7 +80,7 @@ const ValidacionCuenta = () => {
                         <Link to="/talento/archivos"
                             className="inline-flex items-center justify-center gap-2 w-full py-3 px-4
                 rounded-xl text-white font-bold text-sm transition-opacity hover:opacity-90"
-                            style={{ backgroundColor: '#4D9FC1' }}>
+                            style={{ backgroundColor: '#4198B4' }}>
                             <Upload className="w-4 h-4" />
                             Subir documentos
                         </Link>

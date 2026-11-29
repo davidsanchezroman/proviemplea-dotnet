@@ -42,7 +42,7 @@ const DashboardTalento = () => {
     }, []);
 
     const kpis = [
-        { label: 'Empresas interesadas', valor: estadisticas?.empresas_interesadas ?? 0, icon: Eye, color: '#4D9FC1' },
+        { label: 'Empresas interesadas', valor: estadisticas?.empresas_interesadas ?? 0, icon: Eye, color: '#4198B4' },
         { label: 'Procesos activos', valor: estadisticas?.procesos_activos ?? 0, icon: Briefcase, color: '#6366f1' },
         { label: 'Veces visto mi CV', valor: estadisticas?.perfil_visto ?? 0, icon: User, color: '#22C55E' },
         { label: 'Total solicitudes', valor: estadisticas?.solicitudes_total ?? 0, icon: FileText, color: '#F59E0B' },
@@ -69,7 +69,7 @@ const DashboardTalento = () => {
                             <Link to="/talento/perfil"
                                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl
                   text-white text-sm font-semibold transition-opacity hover:opacity-90"
-                                style={{ backgroundColor: '#4D9FC1' }}>
+                                style={{ backgroundColor: '#4198B4' }}>
                                 Mi perfil <ArrowRight className="w-4 h-4" />
                             </Link>
                         </div>
@@ -122,7 +122,7 @@ const DashboardTalento = () => {
                         {/* Accesos rápidos */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                             {[
-                                { titulo: 'Completar mi perfil', desc: 'Agrega experiencia, educación y competencias', icon: User, to: '/talento/completar-perfil', color: '#4D9FC1' },
+                                { titulo: 'Completar mi perfil', desc: 'Agrega experiencia, educación y competencias', icon: User, to: '/talento/completar-perfil', color: '#4198B4' },
                                 { titulo: 'Ver mi CV Ciego', desc: 'Así te ven las empresas que te buscan', icon: Eye, to: '/talento/cv-ciego', color: '#6366f1' },
                                 { titulo: 'Mis solicitudes', desc: 'Empresas interesadas en tu perfil', icon: Briefcase, to: '/talento/solicitudes', color: '#22C55E' },
                                 { titulo: 'Subir documentos', desc: 'Certificado de residencia y CV', icon: Upload, to: '/talento/archivos', color: '#F59E0B' },

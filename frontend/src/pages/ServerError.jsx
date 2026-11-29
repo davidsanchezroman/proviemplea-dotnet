@@ -33,7 +33,7 @@ const ServerError = () => {
                     <Link to="/"
                         className="inline-flex items-center justify-center gap-2 px-5 py-2.5
               text-sm font-semibold text-white rounded-xl hover:opacity-90 transition-opacity"
-                        style={{ backgroundColor: '#4D9FC1' }}>
+                        style={{ backgroundColor: '#4198B4' }}>
                         <Home className="w-4 h-4" />
                         Ir al inicio
                     </Link>

@@ -43,6 +43,7 @@
 | 📨 **Mensajería interna** | Bandeja institucional vecino ↔ OMIL ↔ empresa |
 | 📊 **Dashboard ejecutivo** | KPIs en tiempo real para funcionarios OMIL |
 | 📤 **Exportación** | Reportes en Excel y PDF |
+| 🔐 **Privacidad y derechos** | Consentimientos versionados, rectificación, exportación propia y solicitudes de anonimización |
 
 ---
 
@@ -55,9 +56,11 @@ frontend/
 ├── 📁 src/
 │   ├── 📁 components/
 │   │   ├── 📁 layout/       # Navbar, Sidebar, PrivateRoute
+│   │   ├── 📁 privacy/      # Avisos de consentimiento y política
 │   │   └── 📁 ui/           # Button, Input, Modal, Toast, Badge...
 │   ├── 📁 pages/
 │   │   ├── 📁 auth/         # Login, Registro, RecuperarPassword
+│   │   ├── 📁 cuenta/       # Privacidad y datos del titular
 │   │   ├── 📁 talento/      # 10 páginas del portal vecino
 │   │   ├── 📁 empresa/      # 7 páginas del portal empresa
 │   │   └── 📁 admin/        # 11 páginas Mesa Control OMIL
@@ -80,7 +83,7 @@ frontend/
 
 - Node.js `v18+`
 - npm `v9+`
-- Backend corriendo en `http://localhost:3000`
+- Backend corriendo en `http://localhost:5000`
 
 ### Pasos
 
@@ -106,6 +109,7 @@ npm run dev
 npm run dev      # Servidor de desarrollo con HMR
 npm run build    # Build optimizado para producción
 npm run preview  # Preview del build
+npm test         # Pruebas automáticas
 npm run lint     # Análisis estático del código
 ```
 
@@ -117,7 +121,7 @@ npm run lint     # Análisis estático del código
 
 | Color | Hex | Uso |
 |-------|-----|-----|
-| 🔵 Azul Providencia | `#4D9FC1` | Botones, activos, badges |
+| 🔵 PANTONE 7459 C | `#4198B4` (aprox. sRGB) | Botones, activos, badges |
 | 🌑 Azul Institucional | `#0F243E` | Navbar, sidebar, headers |
 | ⬜ Fondo | `#F8FAFC` | Background general |
 | 🟢 Éxito | `#22C55E` | Aprobados, validaciones |
@@ -126,7 +130,7 @@ npm run lint     # Análisis estático del código
 
 </div>
 
-**Tipografía:** `Inter` (texto) + `Manrope` (títulos) — Google Fonts
+**Tipografía:** Raleway Medium y Bold, servidas localmente desde la maqueta.
 
 ---
 
@@ -139,6 +143,7 @@ npm run lint     # Análisis estático del código
 | Dashboard | `/talento/dashboard` |
 | Mi Perfil | `/talento/perfil` |
 | Completar Perfil | `/talento/completar-perfil` |
+| Educación y experiencia | `/talento/antecedentes` |
 | CV Ciego | `/talento/cv-ciego` |
 | Mis Solicitudes | `/talento/solicitudes` |
 | Historial | `/talento/historial` |
@@ -167,29 +172,41 @@ npm run lint     # Análisis estático del código
 | Estadísticas | `/admin/estadisticas` |
 | Exportación | `/admin/exportacion` |
 | Mensajes OMIL | `/admin/mensajes` |
+| Solicitudes de anonimización | `/admin/anonimizaciones` |
+
+### Privacidad y datos personales
+
+La ruta protegida `/cuenta/privacidad` permite consultar y corregir los datos propios,
+administrar las autorizaciones general y de inclusión laboral, revisar su historial,
+descargar una exportación JSON y solicitar anonimización. El formulario de registro
+de vecinos y empresas exige una aceptación explícita, inicialmente desmarcada.
+
+Los textos y la URL de privacidad pueden mostrarse como provisionales para la
+demostración. Antes de producción deben ser reemplazados por la OMIL y revisados
+por el área jurídica municipal.
 
 ---
 
 ## 🔌 Conexión con el Backend
 
-URL base configurada en `src/constants/api.js`:
+URL base configurada en `src/constants/api.js` (sobrescribible con `VITE_API_URL`):
 
 ```javascript
-export const API_BASE_URL = 'http://localhost:3000/api/v1';
+export const API_BASE_URL = 'http://localhost:5000/api';
 ```
 
-### Servicios implementados
+### Perfil y antecedentes laborales
 
-```javascript
-authService       // POST /auth/login | /auth/register/*
-talentoService    // GET|PUT /talentos/perfil | educacion | laboral
-vitrinaService    // GET /vitrina | /vitrina/:id
-empresaService    // GET|PUT /empresas/perfil | solicitudes
-solicitudService  // POST /solicitudes | PATCH /solicitudes/:id/estado
-adminService      // GET /admin/usuarios | estadisticas | empresas
-archivoService    // POST /talentos/archivos (multipart/form-data)
-catalogoService   // GET /catalogos/rubros | competencias
-```
+El perfil profesional se obtiene y guarda en `/vecinos/me/perfil`. Los antecedentes
+se administran por separado en `/vecinos/me/perfil/estudios` y
+`/vecinos/me/perfil/experiencias`, con operaciones de listado, creación, edición
+y eliminación. La cuenta debe estar habilitada por OMIL y el perfil profesional
+básico debe existir antes de agregar antecedentes.
+
+Las fechas se envían como `YYYY-MM-DD`; los niveles de estudio aceptados son
+`Básica`, `Media`, `Técnica`, `Universitaria` y `Postgrado`. Evita incluir RUN,
+correo, teléfono u otros datos identificatorios en títulos o descripciones que
+se muestran en el CV ciego.
 
 ### Manejo de errores HTTP
 

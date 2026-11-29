@@ -47,7 +47,7 @@ const mensajesEjemplo = [
 ];
 
 const tipoIcono = {
-    solicitudes: { icon: CheckCheck, color: '#4D9FC1', bg: 'bg-sky-100' },
+    solicitudes: { icon: CheckCheck, color: '#4198B4', bg: 'bg-sky-100' },
     informacion: { icon: Info, color: '#6366f1', bg: 'bg-indigo-100' },
     procesos: { icon: Clock, color: '#F59E0B', bg: 'bg-yellow-100' },
     documentos: { icon: FileText, color: '#EF4444', bg: 'bg-red-100' },
@@ -163,7 +163,7 @@ const MensajesEmpresa = () => {
                                             onChange={e => setBusqueda(e.target.value)}
                                             placeholder="Buscar mensajes..."
                                             className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border border-slate-200
-                        rounded-xl outline-none focus:border-[#4D9FC1]" />
+                        rounded-xl outline-none focus:border-[#4198B4]" />
                                     </div>
                                 </div>
 
@@ -172,7 +172,7 @@ const MensajesEmpresa = () => {
                                         <button key={f.value} onClick={() => setFiltroActivo(f.value)}
                                             className="text-xs font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0"
                                             style={{
-                                                backgroundColor: filtroActivo === f.value ? '#4D9FC1' : '#f1f5f9',
+                                                backgroundColor: filtroActivo === f.value ? '#4198B4' : '#f1f5f9',
                                                 color: filtroActivo === f.value ? 'white' : '#64748b',
                                             }}>
                                             {f.label}
@@ -187,9 +187,9 @@ const MensajesEmpresa = () => {
                                         return (
                                             <button key={mensaje.id} onClick={() => seleccionar(mensaje)}
                                                 className={`w-full p-4 text-left hover:bg-slate-50 transition-colors
-                          ${seleccionado?.id === mensaje.id ? 'bg-[#4D9FC1]/5 border-l-2' : ''}
+                          ${seleccionado?.id === mensaje.id ? 'bg-[#4198B4]/5 border-l-2' : ''}
                           ${!mensaje.leido ? 'bg-blue-50/30' : ''}`}
-                                                style={seleccionado?.id === mensaje.id ? { borderLeftColor: '#4D9FC1' } : {}}>
+                                                style={seleccionado?.id === mensaje.id ? { borderLeftColor: '#4198B4' } : {}}>
                                                 <div className="flex items-start gap-3">
                                                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tipo.bg}`}>
                                                         <Icon className="w-4 h-4" style={{ color: tipo.color }} />
@@ -205,7 +205,7 @@ const MensajesEmpresa = () => {
                                                             {mensaje.asunto}
                                                         </p>
                                                     </div>
-                                                    {!mensaje.leido && <div className="w-2 h-2 rounded-full shrink-0 mt-1" style={{ backgroundColor: '#4D9FC1' }} />}
+                                                    {!mensaje.leido && <div className="w-2 h-2 rounded-full shrink-0 mt-1" style={{ backgroundColor: '#4198B4' }} />}
                                                 </div>
                                             </button>
                                         );
@@ -228,7 +228,7 @@ const MensajesEmpresa = () => {
                                                 </div>
                                             </div>
                                             <span className="text-xs px-2.5 py-1 rounded-full font-semibold text-white"
-                                                style={{ backgroundColor: '#4D9FC1' }}>
+                                                style={{ backgroundColor: '#4198B4' }}>
                                                 {filtros.find(f => f.value === seleccionado.tipo)?.label || 'General'}
                                             </span>
                                         </div>
@@ -237,7 +237,7 @@ const MensajesEmpresa = () => {
                                             {seleccionado.mensajes.map(msg => (
                                                 <div key={msg.id} className={`flex ${msg.esOmil ? 'justify-start' : 'justify-end'}`}>
                                                     <div className={`max-w-lg rounded-2xl px-5 py-4 ${msg.esOmil ? 'bg-slate-50 border border-slate-100' : 'text-white'}`}
-                                                        style={!msg.esOmil ? { backgroundColor: '#4D9FC1' } : {}}>
+                                                        style={!msg.esOmil ? { backgroundColor: '#4198B4' } : {}}>
                                                         <div className="flex items-center justify-between gap-4 mb-2">
                                                             <p className={`text-xs font-bold ${msg.esOmil ? 'text-slate-700' : 'text-white/90'}`}>{msg.emisor}</p>
                                                             <p className={`text-[10px] ${msg.esOmil ? 'text-slate-400' : 'text-white/70'}`}>{msg.fecha}</p>
@@ -253,11 +253,11 @@ const MensajesEmpresa = () => {
                                                 <textarea value={respuesta} onChange={e => setRespuesta(e.target.value)}
                                                     placeholder="Escribe tu respuesta..." rows={2}
                                                     className="flex-1 px-4 py-3 text-sm bg-slate-50 border border-slate-200
-                            rounded-xl outline-none resize-none focus:border-[#4D9FC1]"
+                            rounded-xl outline-none resize-none focus:border-[#4198B4]"
                                                     onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviarRespuesta(); } }} />
                                                 <button onClick={enviarRespuesta} disabled={!respuesta.trim()}
                                                     className="p-3 rounded-xl text-white hover:opacity-90 disabled:opacity-50"
-                                                    style={{ backgroundColor: '#4D9FC1' }}>
+                                                    style={{ backgroundColor: '#4198B4' }}>
                                                     <Send className="w-4 h-4" />
                                                 </button>
                                             </div>

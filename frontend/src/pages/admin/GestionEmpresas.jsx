@@ -63,7 +63,7 @@ const GestionEmpresas = () => {
                                     <input type="text" value={busqueda}
                                         onChange={e => setBusqueda(e.target.value)}
                                         placeholder="Buscar empresa..."
-                                        className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl outline-none focus:border-[#4D9FC1]" />
+                                        className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200 rounded-xl outline-none focus:border-[#4198B4]" />
                                 </div>
                                 <select
                                     value={filtroEstado}

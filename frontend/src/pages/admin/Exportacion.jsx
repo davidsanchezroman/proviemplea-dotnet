@@ -19,7 +19,7 @@ const reportes = [
         titulo: 'Reporte de Talentos',
         desc: 'Lista completa de vecinos registrados con estado de validación.',
         icon: Users,
-        color: '#4D9FC1',
+        color: '#4198B4',
         formatos: ['Excel', 'CSV', 'PDF'],
     },
     {
