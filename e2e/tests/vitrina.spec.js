@@ -4,9 +4,10 @@ import { PATRONES_PII, sesion } from '../soporte.js';
 
 test.use({ storageState: sesion('empresa') });
 
+// Desde V12 la vitrina agrega antecedentes anonimizados (títulos, cargos y años; sin institución ni empresa).
 const CLAVES_PERMITIDAS = [
-  'anosExperiencia', 'carreraOcupacion', 'codigoTalento', 'competencias',
-  'discapacidadLey21015', 'idiomas', 'nivelEducacional', 'rangoRenta',
+  'anosExperiencia', 'antecedentesEducacionales', 'carreraOcupacion', 'codigoTalento', 'competencias',
+  'discapacidadLey21015', 'experienciasLaborales', 'idiomas', 'nivelEducacional', 'rangoRenta',
 ];
 
 test.describe('Vitrina de talentos (empresa aprobada)', () => {

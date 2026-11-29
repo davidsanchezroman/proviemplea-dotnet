@@ -13,7 +13,7 @@ test.describe('Portal del vecino', () => {
   });
 
   test('E2E-19 "Mi CV Ciego" muestra el mismo código TAL que la vitrina', async ({ page }) => {
-    const respuesta = page.waitForResponse((r) => r.url().includes('/api/vecinos/me/perfil') && r.status() === 200);
+    const respuesta = page.waitForResponse((r) => r.url().endsWith('/api/vecinos/me/perfil') && r.status() === 200);
     await page.goto('/talento/cv-ciego');
     const perfil = await (await respuesta).json();
     await expect(page.getByRole('heading', { name: perfil.codigoTalento })).toBeVisible();
@@ -43,7 +43,7 @@ test.describe('Portal del vecino', () => {
   });
 
   test('E2E-25 "Mi Perfil" muestra el perfil real y el estado de la cuenta', async ({ page }) => {
-    const respuesta = page.waitForResponse((r) => r.url().includes('/api/vecinos/me/perfil') && r.status() === 200);
+    const respuesta = page.waitForResponse((r) => r.url().endsWith('/api/vecinos/me/perfil') && r.status() === 200);
     await page.goto('/talento/perfil');
     const perfil = await (await respuesta).json();
     await expect(page.getByText(`Código de talento ${perfil.codigoTalento}`)).toBeVisible();

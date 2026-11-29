@@ -1,0 +1,88 @@
+// Privacidad y derechos del titular (V13, Ley 19.628/21.719): consentimiento que controla
+// la vitrina, pantalla del titular y resolución de anonimizaciones por la OMIL.
+// Los vecinos que se crean usan correos @e2e.invalid y se rechazan al terminar.
+import { test, expect } from '@playwright/test';
+import { api, loginApi, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
+
+// Estas pruebas inician sesión con vecinos nuevos: si chocan con el límite de 10 logins por
+// minuto, loginApi espera 61 s y reintenta, así que necesitan más que los 30 s por defecto.
+const CON_LOGIN = 150_000;
+
+const MOTIVO_LIMPIEZA = 'Vecino de prueba E2E, se rechaza al terminar.';
+
+async function rechazarCuenta(id) {
+  const r = await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${id}/estado`, { estado: 'Rechazada', motivo: MOTIVO_LIMPIEZA });
+  expect(r.status).toBe(200);
+}
+
+test.describe('Privacidad del titular', () => {
+  test.use({ storageState: sesion('vecino') });
+
+  test('E2E-31 la pantalla de privacidad muestra la política provisoria y las autorizaciones vigentes', async ({ page }) => {
+    const estado = page.waitForResponse((r) => r.url().endsWith('/api/consentimientos/me') && r.status() === 200);
+    await page.goto('/cuenta/privacidad');
+    const consentimientos = await (await estado).json();
+    expect(consentimientos.some((c) => c.tipo === 'DatosPersonales' && c.aceptado)).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Privacidad y mis datos' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Mis autorizaciones' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Solicitar anonimización' })).toBeVisible();
+    // La política es una muestra no aprobada y la pantalla debe decirlo.
+    await expect(page.getByText(/MUESTRA|provisori/i).first()).toBeVisible();
+  });
+});
+
+test.describe('Consentimiento y vitrina', () => {
+  test('E2E-32 revocar el consentimiento saca el perfil de la vitrina', async () => {
+    test.setTimeout(CON_LOGIN);
+    const vecino = await registrarVecinoE2E('4');
+    try {
+      // DetectorPii rechaza dígitos (parecen teléfono o RUN) y palabras del nombre ("Vecino Prueba E2E").
+      const carrera = `Ocupacion control ${[...vecino.sufijo].map((d) => 'abcdefghij'[d]).join('')}`;
+      const { token } = await loginApi(vecino.email, vecino.password);
+      const perfil = await api(token, 'PUT', '/vecinos/me/perfil', {
+        carreraOcupacion: carrera, nivelEducacional: 'Técnica', anosExperiencia: 2, competencias: ['SQL'], idiomas: [],
+      });
+      expect(perfil.status).toBe(201); // el primer PUT crea el perfil
+      expect((await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Aprobada' })).status).toBe(200);
+
+      const buscar = async () => (await api(tokenDe('empresa'), 'GET', `/talentos?carrera=${encodeURIComponent(carrera)}`)).body;
+      expect((await buscar()).totalResultados).toBe(1);
+
+      const revocado = await api(token, 'PUT', '/consentimientos/me/datos-personales', { acepta: false });
+      expect(revocado.status).toBe(200);
+      expect((await buscar()).totalResultados).toBe(0);
+    } finally {
+      await rechazarCuenta(vecino.id); // limpieza aunque falle una verificación
+    }
+  });
+});
+
+test.describe('Anonimización (panel OMIL)', () => {
+  test.use({ storageState: sesion('admin') });
+
+  test('E2E-33 la OMIL rechaza una solicitud de anonimización y la cuenta vuelve a estar activa', async ({ page }) => {
+    test.setTimeout(CON_LOGIN);
+    const vecino = await registrarVecinoE2E('5');
+    try {
+      const { token } = await loginApi(vecino.email, vecino.password);
+      const solicitud = await api(token, 'POST', '/usuarios/me/anonimizacion');
+      expect(solicitud.status).toBe(202);
+
+      await page.goto('/admin/anonimizaciones');
+      const fila = page.locator('li', { hasText: `Usuario interno #${vecino.id}` });
+      await expect(fila).toBeVisible();
+      await fila.getByRole('button', { name: 'Rechazar' }).click();
+      await page.getByLabel('Motivo de la decisión').fill('Existe una obligación legal de conservar los datos.');
+      const patch = page.waitForResponse((r) => r.url().includes(`/api/admin/anonimizaciones/${solicitud.body.id}`));
+      await page.getByRole('button', { name: 'Registrar rechazo' }).click();
+      expect((await patch).status()).toBe(200);
+      await expect(fila).toHaveCount(0);
+
+      // Antes de la corrección (BL-42) la cuenta quedaba desactivada para siempre.
+      const deNuevo = await loginApi(vecino.email, vecino.password);
+      expect(deNuevo.token).toBeTruthy();
+    } finally {
+      await rechazarCuenta(vecino.id); // limpieza aunque falle una verificación
+    }
+  });
+});

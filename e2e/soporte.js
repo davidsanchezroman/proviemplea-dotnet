@@ -32,6 +32,10 @@ export function credencialesAdmin() {
 
 export const sesion = (rol) => path.join(DIR_SESIONES, `${rol}.json`);
 
+// Token guardado por global-setup para un rol: evita logins extra (límite de 10 por minuto).
+export const tokenDe = (rol) => JSON.parse(fs.readFileSync(sesion(rol), 'utf8'))
+  .origins[0].localStorage.find((x) => x.name === 'token').value;
+
 // Login contra la API. Reintenta una vez si choca con el límite (429).
 export async function loginApi(email, password) {
   for (let intento = 0; intento < 2; intento++) {
@@ -93,3 +97,36 @@ export const PATRONES_PII = {
   telefono: /\+?56\s?9\s?\d{4}\s?\d{4}/,
   run: /\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/,
 };
+
+// Registra un vecino de prueba (@e2e.invalid) por la API, con el consentimiento que exige V13.
+export async function registrarVecinoE2E(prefijo = '3') {
+  const comunas = await fetch(`${API}/comunas`).then((r) => r.json());
+  const providencia = comunas.find((c) => /providencia/i.test(c.nombre));
+  const sufijo = Date.now().toString().slice(-7);
+  const email = `vecino.${sufijo}@e2e.invalid`;
+  const password = 'ClaveE2E2026!';
+  const form = new FormData();
+  form.append('Run', runValido(`${prefijo}${sufijo}`));
+  form.append('NombreCompleto', 'Vecino Prueba E2E');
+  form.append('Email', email);
+  form.append('Password', password);
+  form.append('ComunaId', String(providencia.id));
+  form.append('AceptaTratamientoDatos', 'true');
+  form.append('Comprobante', new Blob([PDF_MINIMO], { type: 'application/pdf' }), 'comprobante.pdf');
+  const r = await fetch(`${API}/vecinos/registro`, { method: 'POST', body: form });
+  if (r.status !== 201) throw new Error(`Registro de vecino E2E falló: HTTP ${r.status} ${await r.text()}`);
+  return { ...(await r.json()), email, password, sufijo };
+}
+
+// Llamada autenticada a la API que devuelve { status, body }.
+export async function api(token, metodo, ruta, cuerpo) {
+  const r = await fetch(`${API}${ruta}`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${token}`, ...(cuerpo ? { 'Content-Type': 'application/json' } : {}) },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  const texto = await r.text();
+  let body = null;
+  try { body = texto ? JSON.parse(texto) : null; } catch { body = texto; }
+  return { status: r.status, body };
+}

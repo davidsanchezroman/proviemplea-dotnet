@@ -1,34 +1,27 @@
 // Panel OMIL: revisión y rechazo de un vecino con motivo (RF_06).
-// Crea un vecino nuevo con correo @e2e.invalid para no tocar los datos de demo
-// (María Contreras debe seguir Pendiente para la demo en vivo).
+// Crea vecinos nuevos con correo @e2e.invalid para no tocar los datos de demo y los
+// rechaza al terminar. Las pruebas no dependen de que María Contreras siga Pendiente
+// (la OMIL puede aprobarla en una demo en vivo).
 import { test, expect } from '@playwright/test';
-import { API, PDF_MINIMO, runValido, sesion } from '../soporte.js';
+import { API, api, registrarVecinoE2E as registrarVecinoPrueba, sesion, tokenDe } from '../soporte.js';
 
 test.use({ storageState: sesion('admin') });
 
-async function registrarVecinoPrueba() {
-  const comunas = await fetch(`${API}/comunas`).then((r) => r.json());
-  const providencia = comunas.find((c) => /providencia/i.test(c.nombre));
-  const sufijo = Date.now().toString().slice(-7);
-  const form = new FormData();
-  form.append('Run', runValido(`3${sufijo}`));
-  form.append('NombreCompleto', 'Vecino Prueba E2E');
-  form.append('Email', `vecino.${sufijo}@e2e.invalid`);
-  form.append('Password', 'ClaveE2E2026!');
-  form.append('ComunaId', String(providencia.id));
-  form.append('Comprobante', new Blob([PDF_MINIMO], { type: 'application/pdf' }), 'comprobante.pdf');
-  const r = await fetch(`${API}/vecinos/registro`, { method: 'POST', body: form });
-  if (r.status !== 201) throw new Error(`Registro de vecino E2E falló: HTTP ${r.status} ${await r.text()}`);
-  return r.json();
-}
-
 test.describe('Panel OMIL', () => {
   test('E2E-15 el panel lista los vecinos pendientes', async ({ page }) => {
-    const respuesta = page.waitForResponse((r) => r.url().includes('/api/admin/vecinos') && r.status() === 200);
-    await page.goto('/admin/talentos');
-    const datos = await (await respuesta).json();
-    expect(datos.totalResultados).toBeGreaterThan(0);
-    await expect(page.getByText(datos.resultados[0].email).first()).toBeVisible();
+    const vecino = await registrarVecinoPrueba();
+    try {
+      const respuesta = page.waitForResponse((r) => r.url().includes('/api/admin/vecinos') && r.status() === 200);
+      await page.goto('/admin/talentos');
+      const datos = await (await respuesta).json();
+      expect(datos.totalResultados).toBeGreaterThan(0);
+      await expect(page.getByText(datos.resultados[0].email).first()).toBeVisible();
+    } finally {
+      // Limpieza: el vecino de prueba no queda en la lista de pendientes de la demo.
+      const r = await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
+      expect(r.status).toBe(200);
+    }
   });
 
   test('E2E-16 rechazar exige un motivo de 10 caracteres y queda registrado', async ({ page }) => {
@@ -76,13 +69,16 @@ test.describe('Panel OMIL', () => {
   });
 
   test('E2E-26 el comprobante de los datos demo es un PDF legible rotulado como ficticio', async ({ page }) => {
-    // Solo lectura: María Contreras debe seguir Pendiente para la demo.
+    // Solo lectura. María Contreras puede estar Pendiente o Aprobada (si se aprobó en una demo).
     await page.goto('/admin/talentos');
     const token = await page.evaluate(() => localStorage.getItem('token'));
     const auth = { headers: { Authorization: `Bearer ${token}` } };
-    const pendientes = await fetch(`${API}/admin/vecinos?estado=Pendiente`, auth).then((r) => r.json());
-    const maria = pendientes.resultados.find((v) => v.email === 'maria.contreras@demo.cl');
-    expect(maria, 'María Contreras debe seguir Pendiente').toBeTruthy();
+    let maria;
+    for (const estado of ['Pendiente', 'Aprobada']) {
+      const lista = await fetch(`${API}/admin/vecinos?estado=${estado}&tamanoPagina=50`, auth).then((r) => r.json());
+      maria ??= lista.resultados.find((v) => v.email === 'maria.contreras@demo.cl');
+    }
+    expect(maria, 'María Contreras debe existir (bash demo/cargar-demo.sh)').toBeTruthy();
     const detalle = await fetch(`${API}/admin/vecinos/${maria.id}`, auth).then((r) => r.json());
     const archivo = await fetch(`${API}/admin/comprobantes/${detalle.comprobantes[0].id}/archivo`, auth);
     expect(archivo.headers.get('content-type')).toContain('application/pdf');
