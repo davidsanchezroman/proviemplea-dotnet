@@ -154,6 +154,13 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
             usuario.PasswordHash = null;
             usuario.Activo = false;
         }
+        else
+        {
+            // Rechazada: la cuenta vuelve a estar activa para que el titular pueda entrar y ver la
+            // resolución. El consentimiento revocado al solicitar se mantiene: volver a la vitrina
+            // exige que el titular lo otorgue de nuevo.
+            usuario.Activo = true;
+        }
 
         solicitud.Estado = dto.Completar
             ? EstadosSolicitudAnonimizacion.Completada
