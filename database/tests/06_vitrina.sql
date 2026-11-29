@@ -6,6 +6,9 @@ BEGIN TRAN;
 DECLARE @c INT, @u INT, @p INT, @cod NVARCHAR(20);
 SET @c = (SELECT Id FROM Comunas WHERE Nombre = N'Providencia');
 INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion) VALUES('VT-1','Vitrina','vt1@vitrina.invalid',@c,'Vecino','Aprobada'); SET @u = SCOPE_IDENTITY();
+INSERT Consentimientos(UsuarioId,Tipo,Aceptado,VersionDocumento,UrlDocumento,TextoConsentimiento,Origen)
+  VALUES(@u,'DatosPersonales',1,'PRIV-0.1-MUESTRA','https://example.invalid/privacidad',
+         'Consentimiento de prueba de intermediacion laboral','Prueba');
 INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional,CompetenciasTecnicas,Idiomas)
   VALUES(@u, N'Técnico en informática', N'Técnica', N'Análisis de datos, SQL', N'Inglés avanzado'); SET @p = SCOPE_IDENTITY();
 SET @cod = CONCAT('TAL-', RIGHT(CONCAT('000000', @p), 6));

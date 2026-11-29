@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ProviEmplea.Api.Tests.Soporte;
+using ProviEmplea.Models;
 
 namespace ProviEmplea.Api.Tests.Api;
 
@@ -25,7 +26,7 @@ public sealed class RegistroVecinosApiTests : IDisposable
 
     private MultipartFormDataContent Formulario(
         string run = "12.345.678-5", string email = "vecina@test.cl", string password = "Clave2026!",
-        int? comunaId = null, byte[]? archivo = null, bool incluirArchivo = true)
+        int? comunaId = null, byte[]? archivo = null, bool incluirArchivo = true, bool acepta = true)
     {
         var form = new MultipartFormDataContent
         {
@@ -34,6 +35,7 @@ public sealed class RegistroVecinosApiTests : IDisposable
             { new StringContent(email), "Email" },
             { new StringContent(password), "Password" },
             { new StringContent((comunaId ?? _providenciaId).ToString()), "ComunaId" },
+            { new StringContent(acepta ? "true" : "false"), "AceptaTratamientoDatos" },
         };
         if (incluirArchivo)
         {
@@ -65,6 +67,15 @@ public sealed class RegistroVecinosApiTests : IDisposable
         Assert.DoesNotContain("password", texto, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("12345678", texto); // tampoco devuelve el RUN
         Assert.Single(Directory.GetFiles(_app.DirectorioComprobantes));
+        _app.EnBd(db =>
+        {
+            var usuario = db.Usuarios.Single(u => u.Email == "vecina@test.cl");
+            var consentimiento = Assert.Single(db.Consentimientos.Where(c =>
+                c.UsuarioId == usuario.Id && c.Tipo == TiposConsentimiento.DatosPersonales));
+            Assert.True(consentimiento.Aceptado);
+            Assert.Contains("MUESTRA", consentimiento.VersionDocumento);
+            Assert.Contains("NO APROBADA", consentimiento.TextoConsentimiento);
+        });
     }
 
     [Fact]
@@ -75,6 +86,19 @@ public sealed class RegistroVecinosApiTests : IDisposable
         var respuesta = await _cliente.PostAsync(Ruta, Formulario(email: "otra@test.cl"));
 
         Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Sin_aceptar_tratamiento_no_crea_cuenta_ni_guarda_comprobante()
+    {
+        using var form = Formulario(acepta: false);
+
+        var respuesta = await _cliente.PostAsync(Ruta, form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("AceptaTratamientoDatos", await respuesta.Content.ReadAsStringAsync());
+        Assert.Empty(Directory.GetFiles(_app.DirectorioComprobantes));
+        _app.EnBd(db => Assert.Empty(db.Usuarios));
     }
 
     [Fact]

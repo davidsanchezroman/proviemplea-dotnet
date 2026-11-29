@@ -34,6 +34,11 @@ builder.Services.AddScoped<IHealthService, HealthService>();
 builder.Services.AddScoped<IVecinoService, VecinoService>();
 builder.Services.AddScoped<IComunaService, ComunaService>();
 builder.Services.AddScoped<IPerfilService, PerfilService>();
+builder.Services.AddScoped<IAntecedentesService, AntecedentesService>();
+builder.Services.AddScoped<IConsentimientoService, ConsentimientoService>();
+builder.Services.AddScoped<IAuditoriaDatosService, AuditoriaDatosService>();
+builder.Services.AddScoped<IDatosTitularService, DatosTitularService>();
+builder.Services.AddScoped<ISolicitudAnonimizacionService, SolicitudAnonimizacionService>();
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<ITalentoService, TalentoService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
@@ -42,6 +47,11 @@ builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.Configure<AlmacenamientoOptions>(builder.Configuration.GetSection(AlmacenamientoOptions.Seccion));
 builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
+builder.Services.AddOptions<PrivacidadOptions>()
+    .Bind(builder.Configuration.GetSection(PrivacidadOptions.Seccion))
+    .Validate(o => !builder.Environment.IsProduction() || o.TienePoliticaDefinitiva,
+        "La politica de privacidad es provisional. Produccion requiere texto, URL y version aprobados por la OMIL y el area juridica.")
+    .ValidateOnStart();
 
 // 4. Autenticación JWT. La clave se valida al iniciar: sin Jwt__Key la API no arranca.
 builder.Services.AddOptions<JwtOptions>()

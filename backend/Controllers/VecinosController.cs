@@ -44,6 +44,9 @@ public class VecinosController : ControllerBase
             case ErrorRegistro.ArchivoInvalido:
                 ModelState.AddModelError(nameof(dto.Comprobante), resultado.Mensaje!);
                 return ValidationProblem(ModelState);
+            case ErrorRegistro.ConsentimientoRequerido:
+                ModelState.AddModelError(nameof(dto.AceptaTratamientoDatos), resultado.Mensaje!);
+                return ValidationProblem(ModelState);
             default:
                 return Problem(resultado.Mensaje, statusCode: StatusCodes.Status409Conflict, title: "Cuenta existente");
         }

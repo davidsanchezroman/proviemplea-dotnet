@@ -15,12 +15,17 @@ public class ApplicationDbContext : DbContext
     public DbSet<CategoriaEmpleo> CategoriasEmpleo => Set<CategoriaEmpleo>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<PerfilLaboral> PerfilesLaborales => Set<PerfilLaboral>();
+    public DbSet<AntecedenteEducacional> AntecedentesEducacionales => Set<AntecedenteEducacional>();
+    public DbSet<ExperienciaLaboral> ExperienciasLaborales => Set<ExperienciaLaboral>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<OfertaLaboral> OfertasLaborales => Set<OfertaLaboral>();
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
     public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
     public DbSet<ValidacionCuenta> ValidacionesCuenta => Set<ValidacionCuenta>();
+    public DbSet<Consentimiento> Consentimientos => Set<Consentimiento>();
+    public DbSet<AuditoriaAccesoDatos> AuditoriaAccesoDatos => Set<AuditoriaAccesoDatos>();
+    public DbSet<SolicitudAnonimizacion> SolicitudesAnonimizacion => Set<SolicitudAnonimizacion>();
 
     /// <summary>Vitrina anonimizada (vw_cv_ciego). Solo lectura.</summary>
     public DbSet<TalentoVitrina> Vitrina => Set<TalentoVitrina>();
@@ -48,10 +53,46 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<TalentoVitrina>().HasNoKey().ToView("vw_cv_ciego");
 
+        modelBuilder.Entity<AntecedenteEducacional>(e =>
+        {
+            e.ToTable("AntecedentesEducacionales");
+            e.HasOne(a => a.PerfilLaboral).WithMany(p => p.AntecedentesEducacionales)
+                .HasForeignKey(a => a.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ExperienciaLaboral>(e =>
+        {
+            e.ToTable("ExperienciasLaborales");
+            e.HasOne(a => a.PerfilLaboral).WithMany(p => p.ExperienciasLaborales)
+                .HasForeignKey(a => a.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
+        });
+
         modelBuilder.Entity<ValidacionCuenta>(e =>
         {
             e.ToTable("ValidacionesCuenta");
             e.HasOne(v => v.Admin).WithMany().HasForeignKey(v => v.AdminId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<Consentimiento>(e =>
+        {
+            e.ToTable("Consentimientos");
+            e.HasOne(c => c.Usuario).WithMany(u => u.Consentimientos)
+                .HasForeignKey(c => c.UsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(c => new { c.UsuarioId, c.Tipo, c.FechaUtc, c.Id });
+        });
+
+        modelBuilder.Entity<AuditoriaAccesoDatos>(e =>
+        {
+            e.ToTable("AuditoriaAccesoDatos");
+            e.HasKey(a => a.Id);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(a => a.ActorUsuarioId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<SolicitudAnonimizacion>(e =>
+        {
+            e.ToTable("SolicitudesAnonimizacion");
+            e.HasOne(a => a.Usuario).WithMany().HasForeignKey(a => a.UsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(a => a.AdminId).OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

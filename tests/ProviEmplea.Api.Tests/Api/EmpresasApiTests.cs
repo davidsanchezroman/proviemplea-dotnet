@@ -28,7 +28,7 @@ public sealed class EmpresasApiTests : IDisposable
     public void Dispose() => _app.Dispose();
 
     private object Registro(string email = "admin@andes.cl", string rut = RutAndes, string run = "12.345.678-5",
-        int? rubro = null, string tipo = "Mediana") => new
+        int? rubro = null, string tipo = "Mediana", bool acepta = true) => new
     {
         run,
         nombreCompleto = "Ana Representante",
@@ -40,14 +40,17 @@ public sealed class EmpresasApiTests : IDisposable
         comunaId = _comunaId,
         tipoEmpresa = tipo,
         beneficios = "Horario flexible",
+        aceptaTratamientoDatos = acepta,
     };
 
-    private static object Reclutador(string email = "rrhh@andes.cl", string run = "11.111.111-1") => new
+    private static object Reclutador(string email = "rrhh@andes.cl", string run = "11.111.111-1",
+        bool acepta = true) => new
     {
         run,
         nombreCompleto = "Rodrigo Reclutador",
         email,
         password = Clave,
+        aceptaTratamientoDatos = acepta,
     };
 
     private async Task<HttpClient> AdminAndesAsync()
@@ -82,6 +85,24 @@ public sealed class EmpresasApiTests : IDisposable
             Assert.Equal("Empresa", admin.Usuario.TipoUsuario);
             Assert.Equal("admin@andes.cl", admin.Usuario.Email);
             Assert.NotEqual(Clave, admin.Usuario.PasswordHash);
+            var consentimiento = Assert.Single(db.Consentimientos.Where(c => c.UsuarioId == admin.UsuarioId));
+            Assert.True(consentimiento.Aceptado);
+            Assert.Contains("MUESTRA", consentimiento.VersionDocumento);
+        });
+    }
+
+    [Fact]
+    public async Task Registro_sin_consentimiento_general_no_crea_empresa_ni_usuario()
+    {
+        var respuesta = await _anonimo.PostAsJsonAsync("/api/empresas/registro", Registro(acepta: false));
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("AceptaTratamientoDatos", await respuesta.Content.ReadAsStringAsync());
+        _app.EnBd(db =>
+        {
+            Assert.Empty(db.Empresas);
+            Assert.Empty(db.Usuarios);
+            Assert.Empty(db.Consentimientos);
         });
     }
 
@@ -200,6 +221,22 @@ public sealed class EmpresasApiTests : IDisposable
 
         var miembros = await Json(await admin.GetAsync("/api/empresas/me/usuarios"));
         Assert.Equal(2, miembros.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Reclutador_sin_consentimiento_general_no_se_enrola()
+    {
+        var admin = await AdminAndesAsync();
+
+        var respuesta = await admin.PostAsJsonAsync(
+            "/api/empresas/me/usuarios", Reclutador(acepta: false));
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        _app.EnBd(db =>
+        {
+            Assert.Single(db.UsuariosEmpresa);
+            Assert.Single(db.Consentimientos);
+        });
     }
 
     [Fact]

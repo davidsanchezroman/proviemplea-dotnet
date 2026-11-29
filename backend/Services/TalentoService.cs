@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using ProviEmplea.Auth;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
 using ProviEmplea.Models;
@@ -7,12 +9,15 @@ namespace ProviEmplea.Services;
 
 public class TalentoService : ITalentoService
 {
+    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
     private readonly ApplicationDbContext _db;
+    private readonly TimeProvider _reloj;
     private readonly ILogger<TalentoService> _logger;
 
-    public TalentoService(ApplicationDbContext db, ILogger<TalentoService> logger)
+    public TalentoService(ApplicationDbContext db, TimeProvider reloj, ILogger<TalentoService> logger)
     {
         _db = db;
+        _reloj = reloj;
         _logger = logger;
     }
 
@@ -23,7 +28,11 @@ public class TalentoService : ITalentoService
         var empresaAprobada = await _db.UsuariosEmpresa.AnyAsync(m =>
             m.UsuarioId == usuarioId
             && m.Usuario.Activo
-            && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada, ct);
+            && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada
+            && _db.Consentimientos
+                .Where(c => c.UsuarioId == m.UsuarioId && c.Tipo == TiposConsentimiento.DatosPersonales)
+                .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+                .Select(c => c.Aceptado).FirstOrDefault(), ct);
         if (!empresaAprobada)
             return Resultado<PaginaDto<TalentoDto>>.Prohibido(
                 "Tu empresa aún no ha sido aprobada por la OMIL. Podrás buscar talentos cuando sea validada.");
@@ -43,7 +52,7 @@ public class TalentoService : ITalentoService
         if (f.AnosExperienciaMinimo is { } anos)
             consulta = consulta.Where(t => t.AnosExperiencia >= anos);
         if (f.SoloLey21015)
-            consulta = consulta.Where(t => t.DiscapacidadLey21015);
+            consulta = consulta.Where(t => t.DiscapacidadLey21015 == true);
         if (f.RentaMaxima is { } renta)
         {
             var rangoMaximo = RangosRenta.RangoMaximoPara(renta);
@@ -61,6 +70,18 @@ public class TalentoService : ITalentoService
             .ToListAsync(ct);
 
         _logger.LogInformation("Usuario {UsuarioId} buscó en la vitrina: {Total} resultados", usuarioId, total);
+        foreach (var talento in pagina)
+            await _db.AuditoriaAccesoDatos.AddAsync(new AuditoriaAccesoDatos
+            {
+                ActorUsuarioId = usuarioId,
+                ActorRol = Roles.Empresa,
+                Accion = "BusquedaCiega",
+                Recurso = "Talento",
+                RecursoId = talento.CodigoTalento,
+                Finalidad = "IntermediacionLaboral",
+                FechaUtc = _reloj.GetUtcNow().UtcDateTime,
+            }, ct);
+        if (pagina.Count > 0) await _db.SaveChangesAsync(ct);
 
         return Resultado<PaginaDto<TalentoDto>>.Ok(new PaginaDto<TalentoDto>(
             f.Pagina,
@@ -69,7 +90,10 @@ public class TalentoService : ITalentoService
             (int)Math.Ceiling(total / (double)f.TamanoPagina),
             pagina.Select(t => new TalentoDto(
                 t.CodigoTalento, t.CarreraOcupacion, t.NivelEducacional, t.AnosExperiencia,
-                Separar(t.CompetenciasTecnicas), Separar(t.Idiomas), t.DiscapacidadLey21015, t.RangoRenta)).ToList()));
+                Separar(t.CompetenciasTecnicas), Separar(t.Idiomas),
+                Deserializar<AntecedenteEducacionalAnonimoDto>(t.AntecedentesEducacionalesJson),
+                Deserializar<ExperienciaLaboralAnonimaDto>(t.ExperienciasLaboralesJson),
+                t.RangoRenta)).ToList()));
     }
 
     private static string? Texto(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
@@ -81,4 +105,7 @@ public class TalentoService : ITalentoService
         string.IsNullOrWhiteSpace(texto)
             ? []
             : texto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+    private static IReadOnlyList<T> Deserializar<T>(string json) =>
+        JsonSerializer.Deserialize<List<T>>(json, OpcionesJson) ?? [];
 }

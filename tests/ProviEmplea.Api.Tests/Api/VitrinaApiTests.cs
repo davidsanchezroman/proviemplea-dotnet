@@ -33,6 +33,26 @@ public sealed class VitrinaApiTests : IDisposable
                 "Redes, Soporte TI", "Inglés básico", 600_000, ley21015: true, nombre: "Tito Soto");
             c = DatosPrueba.CrearVecinoConPerfil(db, "carla@test.cl", "Contadora", "Universitaria", 8,
                 "Excel, SAP", null, null, nombre: "Carla Díaz");
+            var perfilId = int.Parse(a[^6..]);
+            db.AntecedentesEducacionales.Add(new()
+            {
+                PerfilLaboralId = perfilId,
+                Titulo = "Analista programador",
+                NivelEducacional = "Técnica",
+                Institucion = "Instituto Reservado",
+                FechaInicio = new DateOnly(2018, 3, 1),
+                FechaTermino = new DateOnly(2020, 12, 1),
+            });
+            db.ExperienciasLaborales.Add(new()
+            {
+                PerfilLaboralId = perfilId,
+                Cargo = "Desarrollador backend",
+                Empresa = "Empresa Reservada",
+                Descripcion = "Implementación de servicios",
+                FechaInicio = new DateOnly(2021, 1, 1),
+                FechaTermino = new DateOnly(2024, 12, 1),
+            });
+            db.SaveChanges();
             // No debe aparecer: cuenta desactivada.
             DatosPrueba.CrearVecinoConPerfil(db, "inactivo@test.cl", "Analista QA", "Universitaria", 10,
                 "C#", "Inglés avanzado", 900_000, activo: false);
@@ -52,6 +72,7 @@ public sealed class VitrinaApiTests : IDisposable
         {
             run, nombreCompleto = "Admin Empresa", email, password = Clave, rutEmpresa = rut,
             razonSocial = "Andes SpA", sectorIndustrialId = rubro, comunaId = comuna, tipoEmpresa = "Mediana",
+            aceptaTratamientoDatos = true,
         });
         registro.EnsureSuccessStatusCode();
         if (aprobada)
@@ -127,7 +148,7 @@ public sealed class VitrinaApiTests : IDisposable
     {
         var admin = await EmpresaAsync();
         (await admin.PostAsJsonAsync("/api/empresas/me/usuarios",
-            new { run = "11.111.111-1", nombreCompleto = "Rodrigo Reclutador", email = "rrhh@andes.cl", password = Clave }))
+            new { run = "11.111.111-1", nombreCompleto = "Rodrigo Reclutador", email = "rrhh@andes.cl", password = Clave, aceptaTratamientoDatos = true }))
             .EnsureSuccessStatusCode();
         var reclutador = await _app.ClienteAutenticadoAsync("rrhh@andes.cl", Clave);
 
@@ -156,13 +177,48 @@ public sealed class VitrinaApiTests : IDisposable
 
         var texto = await (await empresa.GetAsync(Ruta)).Content.ReadAsStringAsync();
 
-        foreach (var pii in new[] { "Ana Rojas", "Tito", "Carla", "@test.cl", "usuarioId", "run", "950000", "600000", "email", "telefono" })
+        foreach (var pii in new[] { "Ana Rojas", "Tito", "Carla", "@test.cl", "usuarioId", "run", "950000", "600000", "email", "telefono",
+                     "Instituto Reservado", "Empresa Reservada", "Implementación de servicios" })
             Assert.DoesNotContain(pii, texto, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("$800.000 - $1.199.999", texto);   // solo el rango
-        var primero = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")[0];
+        var primero = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")
+            .EnumerateArray().Single(t => t.GetProperty("codigoTalento").GetString() == _analista);
         Assert.Equal(
-            ["codigoTalento", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas", "discapacidadLey21015", "rangoRenta"],
+            ["codigoTalento", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
+                "antecedentesEducacionales", "experienciasLaborales", "rangoRenta"],
             primero.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("Analista programador",
+            primero.GetProperty("antecedentesEducacionales")[0].GetProperty("titulo").GetString());
+        Assert.Equal(2018,
+            primero.GetProperty("antecedentesEducacionales")[0].GetProperty("anioInicio").GetInt32());
+        Assert.Equal("Desarrollador backend",
+            primero.GetProperty("experienciasLaborales")[0].GetProperty("cargo").GetString());
+    }
+
+    [Fact]
+    public async Task Revocar_consentimiento_general_oculta_el_perfil_de_la_busqueda()
+    {
+        using var vecina = await _app.ClienteAutenticadoAsync("ana@test.cl", Clave);
+        var revocacion = await vecina.PutAsJsonAsync(
+            "/api/consentimientos/me/datos-personales", new { acepta = false });
+        Assert.Equal(HttpStatusCode.OK, revocacion.StatusCode);
+
+        var empresa = await EmpresaAsync();
+
+        Assert.DoesNotContain(_analista, await Codigos(await empresa.GetAsync(Ruta)));
+    }
+
+    [Fact]
+    public async Task Revocar_consentimiento_de_inclusion_elimina_el_filtro_sensible()
+    {
+        using var vecino = await _app.ClienteAutenticadoAsync("tito@test.cl", Clave);
+        var revocacion = await vecino.PutAsJsonAsync(
+            "/api/consentimientos/me/inclusion-laboral", new { acepta = false });
+        Assert.Equal(HttpStatusCode.OK, revocacion.StatusCode);
+
+        var empresa = await EmpresaAsync();
+
+        Assert.Empty(await Codigos(await empresa.GetAsync($"{Ruta}?soloLey21015=true")));
     }
 
     // ---------- Filtros ----------
