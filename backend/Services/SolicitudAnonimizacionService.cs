@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ProviEmplea.Auth;
 using ProviEmplea.Data;
@@ -15,17 +16,20 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
     private readonly IAlmacenamientoComprobantes _almacenamiento;
     private readonly PrivacidadOptions _opciones;
     private readonly TimeProvider _reloj;
+    private readonly ILogger<SolicitudAnonimizacionService> _logger;
 
     public SolicitudAnonimizacionService(
         ApplicationDbContext db,
         IAlmacenamientoComprobantes almacenamiento,
         IOptions<PrivacidadOptions> opciones,
-        TimeProvider reloj)
+        TimeProvider reloj,
+        ILogger<SolicitudAnonimizacionService> logger)
     {
         _db = db;
         _almacenamiento = almacenamiento;
         _opciones = opciones.Value;
         _reloj = reloj;
+        _logger = logger;
     }
 
     public async Task<Resultado<SolicitudAnonimizacionDto>> SolicitarAsync(
@@ -180,8 +184,19 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
             FechaUtc = ahora.UtcDateTime,
         });
         await _db.SaveChangesAsync(ct);
+        // La decisión ya está guardada: si un archivo no se puede borrar, se registra y no se
+        // revierte la anonimización (un reintento daría 404 porque la solicitud ya no está pendiente).
         foreach (var ruta in rutasPorEliminar)
-            _almacenamiento.Eliminar(ruta);
+        {
+            try
+            {
+                _almacenamiento.Eliminar(ruta);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _logger.LogWarning(ex, "No se pudo borrar el comprobante {Ruta} de la solicitud {SolicitudId}", ruta, solicitud.Id);
+            }
+        }
         return Resultado<SolicitudAnonimizacionDto>.Ok(Respuesta(solicitud));
     }
 
