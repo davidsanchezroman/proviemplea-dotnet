@@ -112,6 +112,8 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
 
         var usuario = await _db.Usuarios.SingleAsync(u => u.Id == solicitud.UsuarioId, ct);
         var ahora = _reloj.GetUtcNow();
+        // Los archivos se borran solo después de guardar: si el guardado falla, no se pierden.
+        var rutasPorEliminar = new List<string>();
         if (dto.Completar)
         {
             var tieneProcesoActivo = await _db.Postulaciones.AnyAsync(p =>
@@ -122,8 +124,7 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
 
             var comprobantes = await _db.ComprobantesResidencia
                 .Where(c => c.UsuarioId == usuario.Id).ToListAsync(ct);
-            foreach (var comprobante in comprobantes)
-                _almacenamiento.Eliminar(comprobante.RutaAlmacenamiento);
+            rutasPorEliminar.AddRange(comprobantes.Select(c => c.RutaAlmacenamiento));
             _db.ComprobantesResidencia.RemoveRange(comprobantes);
 
             var perfil = await _db.PerfilesLaborales.SingleOrDefaultAsync(p => p.UsuarioId == usuario.Id, ct);
@@ -179,6 +180,8 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
             FechaUtc = ahora.UtcDateTime,
         });
         await _db.SaveChangesAsync(ct);
+        foreach (var ruta in rutasPorEliminar)
+            _almacenamiento.Eliminar(ruta);
         return Resultado<SolicitudAnonimizacionDto>.Ok(Respuesta(solicitud));
     }
 
