@@ -22,6 +22,7 @@ public class Empresa
     public CategoriaEmpleo SectorIndustrial { get; set; } = null!;
     public ICollection<OfertaLaboral> OfertasLaborales { get; set; } = new List<OfertaLaboral>();
     public ICollection<UsuarioEmpresa> Miembros { get; set; } = new List<UsuarioEmpresa>();
+    public ICollection<SolicitudTalento> SolicitudesTalento { get; set; } = new List<SolicitudTalento>();
 }
 
 public static class TiposEmpresa

@@ -1,0 +1,20 @@
+@baseUrl = http://localhost:5000
+@token = reemplazar-por-el-token-del-login
+
+### Registrar solicitudes de información para la OMIL
+POST {{baseUrl}}/api/empresas/me/solicitudes-talento
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigosTalento": ["TAL-000001", "TAL-000002"]
+}
+
+### Repetir un código con una solicitud activa responde 409 Conflict
+POST {{baseUrl}}/api/empresas/me/solicitudes-talento
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "codigosTalento": ["TAL-000001"]
+}

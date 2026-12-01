@@ -41,6 +41,7 @@ builder.Services.AddScoped<IDatosTitularService, DatosTitularService>();
 builder.Services.AddScoped<ISolicitudAnonimizacionService, SolicitudAnonimizacionService>();
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<ITalentoService, TalentoService>();
+builder.Services.AddScoped<ISolicitudTalentoService, SolicitudTalentoService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
