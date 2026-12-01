@@ -12,11 +12,14 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
     private const int MaximoCodigos = 50;
     private readonly ApplicationDbContext _db;
     private readonly ILogger<SolicitudTalentoService> _logger;
+    private readonly TimeProvider _reloj;
 
-    public SolicitudTalentoService(ApplicationDbContext db, ILogger<SolicitudTalentoService> logger)
+    public SolicitudTalentoService(
+        ApplicationDbContext db, ILogger<SolicitudTalentoService> logger, TimeProvider reloj)
     {
         _db = db;
         _logger = logger;
+        _reloj = reloj;
     }
 
     public async Task<Resultado<IReadOnlyList<SolicitudTalentoDto>>> CrearAsync(
@@ -103,5 +106,145 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             usuarioId, respuesta.Count, empresa.EmpresaId);
 
         return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Ok(respuesta);
+    }
+
+    public async Task<Resultado<SolicitudTalentoAutorizadaDto>> AutorizarAsync(
+        int adminId, int solicitudId, CancellationToken ct = default)
+    {
+        var solicitud = await _db.SolicitudesTalento
+            .Include(s => s.PerfilLaboral)
+            .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
+        if (solicitud is null)
+            return Resultado<SolicitudTalentoAutorizadaDto>.NoEncontrado(
+                "No existe una solicitud de talento con ese id.");
+        if (!solicitud.ProcesoActivo || solicitud.Estado != EstadosSolicitudTalento.PendienteOmil)
+            return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
+                "La solicitud ya fue resuelta o el proceso ya no está activo.");
+
+        var vecinoHabilitado = await _db.Usuarios.AnyAsync(u =>
+            u.Id == solicitud.PerfilLaboral.UsuarioId
+            && u.TipoUsuario == Roles.Vecino
+            && u.Activo
+            && u.EstadoValidacion == EstadosValidacion.Aprobada, ct);
+        if (!vecinoHabilitado)
+            return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
+                "No se puede autorizar la entrega: el perfil ya no está habilitado en la vitrina.");
+
+        var consentimientoVigente = await _db.Consentimientos
+            .Where(c => c.UsuarioId == solicitud.PerfilLaboral.UsuarioId
+                && c.Tipo == TiposConsentimiento.DatosPersonales)
+            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+            .Select(c => (bool?)c.Aceptado)
+            .FirstOrDefaultAsync(ct);
+        if (consentimientoVigente != true)
+            return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
+                "No se puede autorizar la entrega: el vecino no tiene consentimiento vigente para mostrar sus datos.");
+
+        var ahora = _reloj.GetUtcNow();
+        solicitud.Estado = EstadosSolicitudTalento.Autorizada;
+        solicitud.FechaAutorizacionUtc = ahora;
+        _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+        {
+            ActorUsuarioId = adminId,
+            ActorRol = Roles.AdminOmil,
+            Accion = "AutorizacionContacto",
+            Recurso = "SolicitudTalento",
+            RecursoId = solicitud.Id.ToString(),
+            Finalidad = "LiberacionContactoEmpresa",
+            FechaUtc = ahora.UtcDateTime,
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Autorización concurrente de la solicitud {SolicitudId}", solicitudId);
+            return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
+                "La solicitud fue modificada por otro administrador. Actualiza su estado e inténtalo nuevamente.");
+        }
+
+        var codigo = CodigoTalento.Formatear(solicitud.PerfilLaboralId);
+        _logger.LogInformation(
+            "Admin {AdminId} autorizó la liberación de contacto para la solicitud {SolicitudId}",
+            adminId, solicitud.Id);
+        return Resultado<SolicitudTalentoAutorizadaDto>.Ok(new SolicitudTalentoAutorizadaDto(
+            solicitud.Id, codigo, solicitud.Estado, solicitud.ProcesoActivo, ahora));
+    }
+
+    public async Task<Resultado<ContactoTalentoDto>> ObtenerContactoAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default)
+    {
+        var empresaId = await _db.UsuariosEmpresa.AsNoTracking()
+            .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo
+                && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada)
+            .Select(m => (int?)m.EmpresaId)
+            .SingleOrDefaultAsync(ct);
+        if (empresaId is null)
+            return Resultado<ContactoTalentoDto>.Prohibido(
+                "Tu empresa aún no ha sido aprobada por la OMIL.");
+
+        var solicitud = await _db.SolicitudesTalento.AsNoTracking()
+            .Where(s => s.Id == solicitudId && s.EmpresaId == empresaId.Value)
+            .Select(s => new
+            {
+                s.Estado,
+                s.ProcesoActivo,
+                s.PerfilLaboral.UsuarioId,
+                s.PerfilLaboralId,
+                s.PerfilLaboral.Usuario.Activo,
+                s.PerfilLaboral.Usuario.TipoUsuario,
+                s.PerfilLaboral.Usuario.EstadoValidacion,
+            })
+            .SingleOrDefaultAsync(ct);
+        if (solicitud is null)
+            return Resultado<ContactoTalentoDto>.NoEncontrado(
+                "No existe una solicitud de talento de esta empresa con ese id.");
+        if (!solicitud.ProcesoActivo || solicitud.Estado != EstadosSolicitudTalento.Autorizada)
+            return Resultado<ContactoTalentoDto>.Prohibido(
+                "La OMIL aún no ha autorizado la liberación de contacto para esta solicitud.");
+        if (!solicitud.Activo || solicitud.TipoUsuario != Roles.Vecino
+            || solicitud.EstadoValidacion != EstadosValidacion.Aprobada)
+            return Resultado<ContactoTalentoDto>.Prohibido(
+                "El perfil ya no está habilitado para compartir información.");
+
+        var consentimientoVigente = await _db.Consentimientos.AsNoTracking()
+            .Where(c => c.UsuarioId == solicitud.UsuarioId && c.Tipo == TiposConsentimiento.DatosPersonales)
+            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+            .Select(c => (bool?)c.Aceptado)
+            .FirstOrDefaultAsync(ct);
+        if (consentimientoVigente != true)
+            return Resultado<ContactoTalentoDto>.Prohibido(
+                "El vecino ya no tiene consentimiento vigente para compartir sus datos.");
+
+        var vecino = await _db.Usuarios.AsNoTracking()
+            .Where(u => u.Id == solicitud.UsuarioId
+                && u.TipoUsuario == Roles.Vecino
+                && u.Activo
+                && u.EstadoValidacion == EstadosValidacion.Aprobada)
+            .Select(u => new { u.NombreCompleto, u.Email, u.Telefono })
+            .SingleOrDefaultAsync(ct);
+        if (vecino is null)
+            return Resultado<ContactoTalentoDto>.Prohibido(
+                "El perfil ya no está habilitado para compartir información.");
+
+        _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+        {
+            ActorUsuarioId = usuarioId,
+            ActorRol = Roles.Empresa,
+            Accion = "ConsultaContactoAutorizado",
+            Recurso = "SolicitudTalento",
+            RecursoId = solicitudId.ToString(),
+            Finalidad = "SolicitudContactoEmpresa",
+            FechaUtc = _reloj.GetUtcNow().UtcDateTime,
+        });
+        await _db.SaveChangesAsync(ct);
+
+        return Resultado<ContactoTalentoDto>.Ok(new ContactoTalentoDto(
+            CodigoTalento.Formatear(solicitud.PerfilLaboralId),
+            vecino.NombreCompleto,
+            vecino.Email,
+            vecino.Telefono));
     }
 }

@@ -17,3 +17,18 @@ public sealed record SolicitudTalentoDto(
     string Estado,
     bool ProcesoActivo,
     DateTimeOffset FechaSolicitudUtc);
+
+/// <summary>Resultado de autorizar la liberación de contacto a la empresa solicitante.</summary>
+public sealed record SolicitudTalentoAutorizadaDto(
+    int Id,
+    string CodigoTalento,
+    string Estado,
+    bool ProcesoActivo,
+    DateTimeOffset FechaAutorizacionUtc);
+
+/// <summary>Datos de contacto visibles para la empresa tras la autorización de la OMIL.</summary>
+public sealed record ContactoTalentoDto(
+    string CodigoTalento,
+    string NombreCompleto,
+    string Email,
+    string? Telefono);

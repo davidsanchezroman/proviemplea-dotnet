@@ -88,4 +88,14 @@ public class EmpresasController : ControllerBase
     public async Task<ActionResult> SolicitarTalentos([FromBody] CrearSolicitudesTalentoDto dto, CancellationToken ct) =>
         this.Responder(await _solicitudes.CrearAsync(User.Id(), dto, ct),
             r => StatusCode(StatusCodes.Status201Created, r));
+
+    /// <summary>Consulta el contacto del talento solo tras autorización OMIL y mientras el proceso esté activo.</summary>
+    [HttpGet("me/solicitudes-talento/{id:int}/contacto")]
+    [Authorize(Roles = Roles.Empresa)]
+    [ProducesResponseType(typeof(ContactoTalentoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ObtenerContactoSolicitudTalento(int id, CancellationToken ct) =>
+        this.Responder(await _solicitudes.ObtenerContactoAsync(User.Id(), id, ct), Ok);
 }

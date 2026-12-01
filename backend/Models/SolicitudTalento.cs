@@ -6,6 +6,7 @@ public class SolicitudTalento
     public int EmpresaId { get; set; }
     public int PerfilLaboralId { get; set; }
     public DateTimeOffset FechaSolicitudUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? FechaAutorizacionUtc { get; set; }
     public string Estado { get; set; } = EstadosSolicitudTalento.PendienteOmil;
     public bool ProcesoActivo { get; set; } = true;
 
@@ -16,4 +17,5 @@ public class SolicitudTalento
 public static class EstadosSolicitudTalento
 {
     public const string PendienteOmil = "Pendiente OMIL";
+    public const string Autorizada = "Autorizada";
 }

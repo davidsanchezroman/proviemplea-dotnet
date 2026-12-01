@@ -43,7 +43,9 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<SolicitudTalento>(e =>
         {
             e.ToTable("SolicitudesTalento");
-            e.Property(s => s.Estado).HasMaxLength(30).HasDefaultValue(EstadosSolicitudTalento.PendienteOmil);
+            e.Property(s => s.Estado).HasMaxLength(30)
+                .HasDefaultValue(EstadosSolicitudTalento.PendienteOmil)
+                .IsConcurrencyToken();
             e.Property(s => s.ProcesoActivo).HasDefaultValue(true);
             e.HasOne(s => s.Empresa).WithMany(em => em.SolicitudesTalento)
                 .HasForeignKey(s => s.EmpresaId).OnDelete(DeleteBehavior.NoAction);
