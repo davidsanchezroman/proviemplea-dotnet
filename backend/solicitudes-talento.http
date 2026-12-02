@@ -56,3 +56,11 @@ Content-Type: application/json
 {
   "estado": "Contratado"
 }
+
+### Seguimiento OMIL: solicitudes por estado (los estados con espacio van codificados, %20)
+GET {{baseUrl}}/api/admin/solicitudes-talento?estado=Pendiente%20OMIL&pagina=1&tamanoPagina=20
+Authorization: Bearer {{adminToken}}
+
+### Detalle con historial de etapas
+GET {{baseUrl}}/api/admin/solicitudes-talento/{{solicitudId}}
+Authorization: Bearer {{adminToken}}

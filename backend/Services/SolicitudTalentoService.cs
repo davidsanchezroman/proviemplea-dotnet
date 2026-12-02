@@ -280,6 +280,74 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             solicitud.ProcesoActivo, ahora, cerradas));
     }
 
+    public async Task<PaginaDto<SolicitudTalentoAdminDto>> ListarAsync(
+        string? estado, int pagina, int tamanoPagina, CancellationToken ct = default)
+    {
+        var consulta = _db.SolicitudesTalento.AsNoTracking();
+        if (!string.IsNullOrEmpty(estado))
+            consulta = consulta.Where(s => s.Estado == estado);
+
+        var total = await consulta.CountAsync(ct);
+        var filas = await consulta
+            .OrderBy(s => s.FechaSolicitudUtc).ThenBy(s => s.Id)   // por orden de llegada, como el panel OMIL
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .Select(s => new
+            {
+                s.Id,
+                s.PerfilLaboralId,
+                s.EmpresaId,
+                s.Empresa.RazonSocial,
+                s.Estado,
+                s.ProcesoActivo,
+                s.FechaSolicitudUtc,
+                s.FechaAutorizacionUtc,
+                UltimoCambio = s.Historial.Max(h => (DateTimeOffset?)h.FechaUtc),
+            })
+            .ToListAsync(ct);
+
+        var resultados = filas.Select(f => new SolicitudTalentoAdminDto(
+            f.Id, CodigoTalento.Formatear(f.PerfilLaboralId), f.EmpresaId, f.RazonSocial, f.Estado,
+            f.ProcesoActivo, f.FechaSolicitudUtc, f.FechaAutorizacionUtc,
+            f.UltimoCambio ?? f.FechaSolicitudUtc)).ToList();
+        return new PaginaDto<SolicitudTalentoAdminDto>(
+            pagina, tamanoPagina, total, (int)Math.Ceiling(total / (double)tamanoPagina), resultados);
+    }
+
+    public async Task<Resultado<SolicitudTalentoDetalleAdminDto>> ObtenerAsync(
+        int solicitudId, CancellationToken ct = default)
+    {
+        var fila = await _db.SolicitudesTalento.AsNoTracking()
+            .Where(s => s.Id == solicitudId)
+            .Select(s => new
+            {
+                s.Id,
+                s.PerfilLaboralId,
+                s.EmpresaId,
+                s.Empresa.RazonSocial,
+                s.Estado,
+                s.ProcesoActivo,
+                s.FechaSolicitudUtc,
+                s.FechaAutorizacionUtc,
+            })
+            .SingleOrDefaultAsync(ct);
+        if (fila is null)
+            return Resultado<SolicitudTalentoDetalleAdminDto>.NoEncontrado(
+                "No existe una solicitud de talento con ese id.");
+
+        var historial = await _db.HistorialEtapasSolicitud.AsNoTracking()
+            .Where(h => h.SolicitudTalentoId == solicitudId)
+            .OrderBy(h => h.FechaUtc).ThenBy(h => h.Id)
+            .Select(h => new EtapaSolicitudDto(h.EstadoAnterior, h.EstadoNuevo, h.Motivo, h.FechaUtc))
+            .ToListAsync(ct);
+
+        var solicitud = new SolicitudTalentoAdminDto(
+            fila.Id, CodigoTalento.Formatear(fila.PerfilLaboralId), fila.EmpresaId,
+            fila.RazonSocial, fila.Estado, fila.ProcesoActivo, fila.FechaSolicitudUtc,
+            fila.FechaAutorizacionUtc,
+            historial.Count > 0 ? historial[^1].FechaUtc : fila.FechaSolicitudUtc);
+        return Resultado<SolicitudTalentoDetalleAdminDto>.Ok(new SolicitudTalentoDetalleAdminDto(solicitud, historial));
+    }
+
     public async Task<Resultado<ContactoTalentoDto>> ObtenerContactoAsync(
         int usuarioId, int solicitudId, CancellationToken ct = default)
     {

@@ -15,6 +15,13 @@ public interface ISolicitudTalentoService
     Task<Resultado<SolicitudTalentoEtapaDto>> CambiarEtapaAsync(
         int adminId, int solicitudId, CambiarEtapaSolicitudDto dto, CancellationToken ct = default);
 
+    /// <summary>Seguimiento de la OMIL: solicitudes por estado, de la más antigua a la más reciente.</summary>
+    Task<PaginaDto<SolicitudTalentoAdminDto>> ListarAsync(
+        string? estado, int pagina, int tamanoPagina, CancellationToken ct = default);
+
+    /// <summary>Detalle de una solicitud con su historial de etapas.</summary>
+    Task<Resultado<SolicitudTalentoDetalleAdminDto>> ObtenerAsync(int solicitudId, CancellationToken ct = default);
+
     Task<Resultado<ContactoTalentoDto>> ObtenerContactoAsync(
         int usuarioId, int solicitudId, CancellationToken ct = default);
 }

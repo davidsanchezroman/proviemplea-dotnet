@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProviEmplea.Auth;
 using ProviEmplea.DTOs;
+using ProviEmplea.Models;
 using ProviEmplea.Services;
 
 namespace ProviEmplea.Controllers;
@@ -112,6 +113,28 @@ public class AdminController : ControllerBase
             ? Problem(resultado.Mensaje, statusCode: StatusCodes.Status409Conflict)
             : Problem(resultado.Mensaje, statusCode: StatusCodes.Status404NotFound);
     }
+
+    /// <summary>
+    /// Seguimiento de solicitudes de talento (RF_08), por estado y de la más antigua a la más
+    /// reciente. Sin datos personales: el talento se identifica por su código.
+    /// </summary>
+    [HttpGet("solicitudes-talento")]
+    [ProducesResponseType(typeof(PaginaDto<SolicitudTalentoAdminDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PaginaDto<SolicitudTalentoAdminDto>>> ListarSolicitudesTalento(
+        [FromQuery, AllowedValues(null, EstadosSolicitudTalento.PendienteOmil, EstadosSolicitudTalento.Autorizada,
+            EstadosSolicitudTalento.Entrevista, EstadosSolicitudTalento.Contratado,
+            EstadosSolicitudTalento.NoSeleccionado, EstadosSolicitudTalento.Cerrada)] string? estado = null,
+        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
+        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
+        CancellationToken ct = default) =>
+        Ok(await _solicitudesTalento.ListarAsync(estado, pagina, tamanoPagina, ct));
+
+    /// <summary>Detalle de una solicitud de talento con su historial de etapas.</summary>
+    [HttpGet("solicitudes-talento/{id:int}")]
+    [ProducesResponseType(typeof(SolicitudTalentoDetalleAdminDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ObtenerSolicitudTalento(int id, CancellationToken ct) =>
+        this.Responder(await _solicitudesTalento.ObtenerAsync(id, ct), Ok);
 
     /// <summary>Autoriza a la empresa solicitante a ver el contacto del vecino.</summary>
     [HttpPatch("solicitudes-talento/{id:int}/autorizar")]

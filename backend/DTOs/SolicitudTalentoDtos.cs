@@ -47,6 +47,30 @@ public sealed record SolicitudTalentoEtapaDto(
     DateTimeOffset FechaCambioUtc,
     int SolicitudesCerradasPorContratacion);
 
+/// <summary>Solicitud vista por la OMIL en el seguimiento (sin datos personales del vecino).</summary>
+public sealed record SolicitudTalentoAdminDto(
+    int Id,
+    string CodigoTalento,
+    int EmpresaId,
+    string RazonSocial,
+    string Estado,
+    bool ProcesoActivo,
+    DateTimeOffset FechaSolicitudUtc,
+    DateTimeOffset? FechaAutorizacionUtc,
+    DateTimeOffset FechaUltimoCambioUtc);
+
+/// <summary>Un cambio de etapa. EstadoAnterior nulo = creación de la solicitud.</summary>
+public sealed record EtapaSolicitudDto(
+    string? EstadoAnterior,
+    string EstadoNuevo,
+    string? Motivo,
+    DateTimeOffset FechaUtc);
+
+/// <summary>Solicitud con su historial de etapas, del más antiguo al más reciente.</summary>
+public sealed record SolicitudTalentoDetalleAdminDto(
+    SolicitudTalentoAdminDto Solicitud,
+    IReadOnlyList<EtapaSolicitudDto> Historial);
+
 /// <summary>Datos de contacto visibles para la empresa tras la autorización de la OMIL.</summary>
 public sealed record ContactoTalentoDto(
     string CodigoTalento,
