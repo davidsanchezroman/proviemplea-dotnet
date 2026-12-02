@@ -9,7 +9,7 @@ namespace ProviEmplea.Api.Tests.Services;
 
 /// <summary>
 /// Reglas de SolicitudTalentoService que no se ven por HTTP (PB_16): dos administradores
-/// cambiando la misma solicitud a la vez.
+/// cambiando la misma solicitud a la vez, y la regla de 1 a 50 códigos por lote (PB_12).
 /// </summary>
 public sealed class SolicitudTalentoServiceTests
 {
@@ -91,6 +91,29 @@ public sealed class SolicitudTalentoServiceTests
         Assert.Equal(TipoError.Conflicto, autorizacion.Error);
         using var verificacion = new ContextoPruebas(_opciones);
         Assert.Equal(EstadosSolicitudTalento.Cerrada, verificacion.SolicitudesTalento.Single(s => s.Id == pendienteId).Estado);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(51)]
+    public async Task Lote_vacio_ausente_o_sobre_el_limite_se_rechaza_en_el_servicio(int? cantidad)
+    {
+        // El servicio no depende de la validación de modelo: repite la regla de 1 a 50 códigos.
+        int usuarioEmpresa;
+        using (var db = new ContextoPruebas(_opciones))
+        {
+            var empresaId = DatosPrueba.CrearEmpresa(db, DatosPrueba.SembrarRubros(db), "e@lote.invalid", "L-EMP-1", aprobada: true);
+            usuarioEmpresa = db.UsuariosEmpresa.Single(m => m.EmpresaId == empresaId).UsuarioId;
+        }
+        var codigos = cantidad is null ? null! : Enumerable.Range(1, cantidad.Value).Select(CodigoTalento.Formatear).ToList();
+        using var ctx = new ContextoPruebas(_opciones);
+
+        var resultado = await Servicio(ctx).CrearAsync(usuarioEmpresa, new CrearSolicitudesTalentoDto { CodigosTalento = codigos });
+
+        Assert.Equal(TipoError.Validacion, resultado.Error);
+        Assert.Contains("entre 1 y 50", resultado.Mensaje);
+        Assert.Empty(ctx.SolicitudesTalento);
     }
 
     private (int SolicitudId, int AdminId) SembrarSolicitudAutorizada()

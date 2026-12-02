@@ -246,6 +246,127 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         });
     }
 
+    // Validación del lote (PB_12): entrada / acción / resultado documentados en cada caso.
+
+    [Theory]
+    [InlineData(false)]   // mismo código dos veces
+    [InlineData(true)]    // mismo código, una vez con espacios alrededor
+    public async Task Codigos_repetidos_en_el_lote_se_rechazan_sin_registrar_nada(bool conEspacios)
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        var segundo = conEspacios ? $"  {_codigoTalento} " : _codigoTalento;
+
+        var respuesta = await empresa.PostAsJsonAsync(Ruta, new { codigosTalento = new[] { _codigoTalento, segundo } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("No repitas", await ErrorDeCodigosAsync(respuesta));
+        _app.EnBd(db => Assert.Empty(db.SolicitudesTalento));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("TAL-12")]
+    [InlineData("tal-000001")]
+    [InlineData("TAL-000000")]
+    [InlineData("TAL-+00001")]
+    public async Task Codigo_en_blanco_o_con_formato_invalido_se_rechaza(string codigo)
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+
+        var respuesta = await empresa.PostAsJsonAsync(Ruta, new { codigosTalento = new[] { _codigoTalento, codigo } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("códigos de talento válidos", await ErrorDeCodigosAsync(respuesta));
+        _app.EnBd(db => Assert.Empty(db.SolicitudesTalento));
+    }
+
+    [Fact]
+    public async Task Lista_vacia_o_ausente_se_rechaza()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+
+        var vacia = await empresa.PostAsJsonAsync(Ruta, new { codigosTalento = Array.Empty<string>() });
+        var ausente = await empresa.PostAsJsonAsync(Ruta, new { });
+
+        // Lo rechaza el DTO (MinLength y miembro required, este al deserializar); la regla del
+        // servicio se prueba en SolicitudTalentoServiceTests.
+        Assert.Equal(HttpStatusCode.BadRequest, vacia.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, ausente.StatusCode);
+        Assert.True((await Json(vacia)).GetProperty("errors").TryGetProperty("CodigosTalento", out _));
+        _app.EnBd(db => Assert.Empty(db.SolicitudesTalento));
+    }
+
+    [Fact]
+    public async Task Lote_de_51_talentos_disponibles_supera_el_limite()
+    {
+        // Los 51 existen en la vitrina: el único motivo de rechazo es el límite.
+        var codigos = CrearTalentosDisponibles(51);
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+
+        var respuesta = await empresa.PostAsJsonAsync(Ruta, new { codigosTalento = codigos });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.True((await Json(respuesta)).GetProperty("errors").TryGetProperty("CodigosTalento", out _));
+        _app.EnBd(db => Assert.Empty(db.SolicitudesTalento));
+    }
+
+    [Fact]
+    public async Task Lote_de_50_talentos_disponibles_se_registra_completo()
+    {
+        var codigos = CrearTalentosDisponibles(50);
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+
+        var respuesta = await empresa.PostAsJsonAsync(Ruta, new { codigosTalento = codigos });
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        Assert.Equal(50, (await Json(respuesta)).GetArrayLength());
+        _app.EnBd(db => Assert.Equal(50, db.SolicitudesTalento.Count(s => s.Estado == EstadosSolicitudTalento.PendienteOmil)));
+    }
+
+    [Fact]
+    public async Task Codigo_con_espacios_alrededor_se_registra_normalizado()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+
+        var respuesta = await empresa.PostAsJsonAsync(Ruta, new { codigosTalento = new[] { $"  {_codigoTalento}  " } });
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        Assert.Equal(_codigoTalento, (await Json(respuesta))[0].GetProperty("codigoTalento").GetString());
+    }
+
+    [Fact]
+    public async Task Vecino_ni_admin_pueden_crear_solicitudes_y_sin_token_responde_401()
+    {
+        using var vecino = await _app.ClienteAutenticadoAsync(EmailVecino, Clave);
+        using var admin = await AdminAsync();
+        using var anonimo = _app.CreateClient();
+        var datos = new { codigosTalento = new[] { _codigoTalento } };
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await vecino.PostAsJsonAsync(Ruta, datos)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await admin.PostAsJsonAsync(Ruta, datos)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.PostAsJsonAsync(Ruta, datos)).StatusCode);
+        _app.EnBd(db => Assert.Empty(db.SolicitudesTalento));
+    }
+
+    /// <summary>El talento del constructor más (cantidad - 1) vecinos aprobados con perfil.</summary>
+    private List<string> CrearTalentosDisponibles(int cantidad)
+    {
+        var codigos = new List<string> { _codigoTalento };
+        _app.EnBd(db =>
+        {
+            for (var i = 1; i < cantidad; i++)
+                codigos.Add(DatosPrueba.CrearVecinoConPerfil(
+                    db, $"lote{i}@solicitudes.invalid", "Analista", "Universitaria", 2, "SQL", null, null));
+        });
+        return codigos;
+    }
+
+    private static async Task<string> ErrorDeCodigosAsync(HttpResponseMessage respuesta)
+    {
+        var errores = (await Json(respuesta)).GetProperty("errors");
+        return string.Join(" ", errores.GetProperty("CodigosTalento").EnumerateArray().Select(e => e.GetString()));
+    }
+
     private async Task<HttpClient> EmpresaAsync(string email) =>
         await _app.ClienteAutenticadoAsync(email, Clave);
 
