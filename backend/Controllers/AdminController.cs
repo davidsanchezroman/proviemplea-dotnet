@@ -120,4 +120,17 @@ public class AdminController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> AutorizarSolicitudTalento(int id, CancellationToken ct) =>
         this.Responder(await _solicitudesTalento.AutorizarAsync(User.Id(), id, ct), Ok);
+
+    /// <summary>
+    /// Registra la etapa del proceso de selección (Entrevista, Contratado, No seleccionado o
+    /// Cerrada). Al contratar, el talento sale de la vitrina y se cierran sus otras solicitudes.
+    /// </summary>
+    [HttpPatch("solicitudes-talento/{id:int}/etapa")]
+    [ProducesResponseType(typeof(SolicitudTalentoEtapaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CambiarEtapaSolicitudTalento(
+        int id, [FromBody] CambiarEtapaSolicitudDto dto, CancellationToken ct) =>
+        this.Responder(await _solicitudesTalento.CambiarEtapaAsync(User.Id(), id, dto, ct), Ok);
 }

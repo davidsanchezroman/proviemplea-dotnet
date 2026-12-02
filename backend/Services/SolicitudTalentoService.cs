@@ -10,6 +10,8 @@ namespace ProviEmplea.Services;
 public sealed class SolicitudTalentoService : ISolicitudTalentoService
 {
     private const int MaximoCodigos = 50;
+    private const string MotivoCierrePorContratacion =
+        "Perfil no disponible: proceso finalizado en otra solicitud.";
     private readonly ApplicationDbContext _db;
     private readonly ILogger<SolicitudTalentoService> _logger;
     private readonly TimeProvider _reloj;
@@ -70,7 +72,7 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Conflicto(
                 "Ya existe una solicitud activa para uno o más talentos seleccionados.");
 
-        var ahora = DateTimeOffset.UtcNow;
+        var ahora = _reloj.GetUtcNow();
         var solicitudes = perfiles.Select(p => new SolicitudTalento
         {
             EmpresaId = empresa.EmpresaId,
@@ -78,6 +80,15 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             Estado = EstadosSolicitudTalento.PendienteOmil,
             ProcesoActivo = true,
             FechaSolicitudUtc = ahora,
+            Historial =
+            [
+                new HistorialEtapaSolicitud
+                {
+                    EstadoNuevo = EstadosSolicitudTalento.PendienteOmil,
+                    ActorUsuarioId = usuarioId,
+                    FechaUtc = ahora,
+                },
+            ],
         }).ToList();
 
         _db.SolicitudesTalento.AddRange(solicitudes);
@@ -120,6 +131,9 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
         if (!solicitud.ProcesoActivo || solicitud.Estado != EstadosSolicitudTalento.PendienteOmil)
             return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
                 "La solicitud ya fue resuelta o el proceso ya no está activo.");
+        if (solicitud.PerfilLaboral.FechaContratacionUtc is not null)
+            return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
+                "No se puede autorizar la entrega: el talento ya fue contratado. Cierra la solicitud.");
 
         var vecinoHabilitado = await _db.Usuarios.AnyAsync(u =>
             u.Id == solicitud.PerfilLaboral.UsuarioId
@@ -143,6 +157,14 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
         var ahora = _reloj.GetUtcNow();
         solicitud.Estado = EstadosSolicitudTalento.Autorizada;
         solicitud.FechaAutorizacionUtc = ahora;
+        _db.HistorialEtapasSolicitud.Add(new HistorialEtapaSolicitud
+        {
+            SolicitudTalentoId = solicitud.Id,
+            EstadoAnterior = EstadosSolicitudTalento.PendienteOmil,
+            EstadoNuevo = EstadosSolicitudTalento.Autorizada,
+            ActorUsuarioId = adminId,
+            FechaUtc = ahora,
+        });
         _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
         {
             ActorUsuarioId = adminId,
@@ -173,6 +195,91 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             solicitud.Id, codigo, solicitud.Estado, solicitud.ProcesoActivo, ahora));
     }
 
+    public async Task<Resultado<SolicitudTalentoEtapaDto>> CambiarEtapaAsync(
+        int adminId, int solicitudId, CambiarEtapaSolicitudDto dto, CancellationToken ct = default)
+    {
+        var solicitud = await _db.SolicitudesTalento
+            .Include(s => s.PerfilLaboral)
+            .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
+        if (solicitud is null)
+            return Resultado<SolicitudTalentoEtapaDto>.NoEncontrado(
+                "No existe una solicitud de talento con ese id.");
+
+        var anterior = solicitud.Estado;
+        var nuevo = dto.Estado;
+        if (!TransicionesSolicitudTalento.EsValida(anterior, nuevo))
+            return Resultado<SolicitudTalentoEtapaDto>.Conflicto(
+                $"No se puede pasar de \"{anterior}\" a \"{nuevo}\".");
+
+        var motivo = string.IsNullOrWhiteSpace(dto.Motivo) ? null : dto.Motivo.Trim();
+        if (TransicionesSolicitudTalento.RequiereMotivo(nuevo) && (motivo is null || motivo.Length < 10))
+            return Resultado<SolicitudTalentoEtapaDto>.Invalido(
+                nameof(dto.Motivo), "Indica el motivo (al menos 10 caracteres).");
+
+        var ahora = _reloj.GetUtcNow();
+        var cerradas = 0;
+        // La OMIL registra un hecho ya ocurrido: no se revalida al vecino (eso se hizo al autorizar).
+        // Una solicitud creada justo entre esta lectura y el guardado quedaría activa sobre un perfil
+        // contratado; no puede autorizarse (409 en AutorizarAsync) y la OMIL la cierra desde el listado.
+        if (nuevo == EstadosSolicitudTalento.Contratado)
+        {
+            if (solicitud.PerfilLaboral.FechaContratacionUtc is not null)
+                return Resultado<SolicitudTalentoEtapaDto>.Conflicto(
+                    "El talento ya figura como contratado en otro proceso.");
+
+            solicitud.PerfilLaboral.FechaContratacionUtc = ahora;
+            var otras = await _db.SolicitudesTalento
+                .Where(s => s.PerfilLaboralId == solicitud.PerfilLaboralId
+                    && s.Id != solicitud.Id && s.ProcesoActivo)
+                .ToListAsync(ct);
+            foreach (var otra in otras)
+            {
+                _db.HistorialEtapasSolicitud.Add(new HistorialEtapaSolicitud
+                {
+                    SolicitudTalentoId = otra.Id,
+                    EstadoAnterior = otra.Estado,
+                    EstadoNuevo = EstadosSolicitudTalento.Cerrada,
+                    ActorUsuarioId = adminId,
+                    Motivo = MotivoCierrePorContratacion,
+                    FechaUtc = ahora,
+                });
+                otra.Estado = EstadosSolicitudTalento.Cerrada;
+                otra.ProcesoActivo = false;
+            }
+            cerradas = otras.Count;
+        }
+
+        solicitud.Estado = nuevo;
+        solicitud.ProcesoActivo = !TransicionesSolicitudTalento.EsFinal(nuevo);
+        _db.HistorialEtapasSolicitud.Add(new HistorialEtapaSolicitud
+        {
+            SolicitudTalentoId = solicitud.Id,
+            EstadoAnterior = anterior,
+            EstadoNuevo = nuevo,
+            ActorUsuarioId = adminId,
+            Motivo = motivo,
+            FechaUtc = ahora,
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Cambio de etapa concurrente de la solicitud {SolicitudId}", solicitudId);
+            return Resultado<SolicitudTalentoEtapaDto>.Conflicto(
+                "La solicitud fue modificada por otro administrador. Actualiza su estado e inténtalo nuevamente.");
+        }
+
+        _logger.LogInformation(
+            "Admin {AdminId} cambió la solicitud {SolicitudId} de {Anterior} a {Nuevo}; cerradas por contratación: {Cerradas}",
+            adminId, solicitud.Id, anterior, nuevo, cerradas);
+        return Resultado<SolicitudTalentoEtapaDto>.Ok(new SolicitudTalentoEtapaDto(
+            solicitud.Id, CodigoTalento.Formatear(solicitud.PerfilLaboralId), solicitud.Estado,
+            solicitud.ProcesoActivo, ahora, cerradas));
+    }
+
     public async Task<Resultado<ContactoTalentoDto>> ObtenerContactoAsync(
         int usuarioId, int solicitudId, CancellationToken ct = default)
     {
@@ -201,7 +308,11 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
         if (solicitud is null)
             return Resultado<ContactoTalentoDto>.NoEncontrado(
                 "No existe una solicitud de talento de esta empresa con ese id.");
-        if (!solicitud.ProcesoActivo || solicitud.Estado != EstadosSolicitudTalento.Autorizada)
+        // El contacto sigue visible durante la entrevista; al cerrar el proceso deja de estarlo.
+        if (!solicitud.ProcesoActivo)
+            return Resultado<ContactoTalentoDto>.Prohibido(
+                "El proceso de esta solicitud ya finalizó; el contacto ya no está disponible.");
+        if (solicitud.Estado is not (EstadosSolicitudTalento.Autorizada or EstadosSolicitudTalento.Entrevista))
             return Resultado<ContactoTalentoDto>.Prohibido(
                 "La OMIL aún no ha autorizado la liberación de contacto para esta solicitud.");
         if (!solicitud.Activo || solicitud.TipoUsuario != Roles.Vecino
