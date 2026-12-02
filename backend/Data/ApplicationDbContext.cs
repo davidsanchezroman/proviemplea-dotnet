@@ -20,6 +20,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<OfertaLaboral> OfertasLaborales => Set<OfertaLaboral>();
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
+    public DbSet<SolicitudTalento> SolicitudesTalento => Set<SolicitudTalento>();
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
     public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
     public DbSet<ValidacionCuenta> ValidacionesCuenta => Set<ValidacionCuenta>();
@@ -38,6 +39,22 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Postulacion>()
             .HasIndex(p => new { p.OfertaLaboralId, p.PerfilLaboralId })
             .IsUnique();
+
+        modelBuilder.Entity<SolicitudTalento>(e =>
+        {
+            e.ToTable("SolicitudesTalento");
+            e.Property(s => s.Estado).HasMaxLength(30)
+                .HasDefaultValue(EstadosSolicitudTalento.PendienteOmil)
+                .IsConcurrencyToken();
+            e.Property(s => s.ProcesoActivo).HasDefaultValue(true);
+            e.HasOne(s => s.Empresa).WithMany(em => em.SolicitudesTalento)
+                .HasForeignKey(s => s.EmpresaId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(s => s.PerfilLaboral).WithMany(p => p.SolicitudesTalento)
+                .HasForeignKey(s => s.PerfilLaboralId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(s => new { s.EmpresaId, s.PerfilLaboralId })
+                .IsUnique()
+                .HasFilter("[ProcesoActivo] = 1");
+        });
 
         // Miembros de empresa: PK = UsuarioId (un usuario, una empresa). Igual que en V7,
         // la FK a Empresas no borra en cascada (evita dos rutas de cascada en SQL Server).

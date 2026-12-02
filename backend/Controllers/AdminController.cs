@@ -17,11 +17,16 @@ public class AdminController : ControllerBase
 {
     private readonly IAdminService _admin;
     private readonly ISolicitudAnonimizacionService _anonimizacion;
+    private readonly ISolicitudTalentoService _solicitudesTalento;
 
-    public AdminController(IAdminService admin, ISolicitudAnonimizacionService anonimizacion)
+    public AdminController(
+        IAdminService admin,
+        ISolicitudAnonimizacionService anonimizacion,
+        ISolicitudTalentoService solicitudesTalento)
     {
         _admin = admin;
         _anonimizacion = anonimizacion;
+        _solicitudesTalento = solicitudesTalento;
     }
 
     /// <summary>Vecinos por estado de validación (por defecto, Pendiente), del más antiguo al más reciente.</summary>
@@ -107,4 +112,12 @@ public class AdminController : ControllerBase
             ? Problem(resultado.Mensaje, statusCode: StatusCodes.Status409Conflict)
             : Problem(resultado.Mensaje, statusCode: StatusCodes.Status404NotFound);
     }
+
+    /// <summary>Autoriza a la empresa solicitante a ver el contacto del vecino.</summary>
+    [HttpPatch("solicitudes-talento/{id:int}/autorizar")]
+    [ProducesResponseType(typeof(SolicitudTalentoAutorizadaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> AutorizarSolicitudTalento(int id, CancellationToken ct) =>
+        this.Responder(await _solicitudesTalento.AutorizarAsync(User.Id(), id, ct), Ok);
 }

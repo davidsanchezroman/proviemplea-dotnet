@@ -12,10 +12,12 @@ namespace ProviEmplea.Controllers;
 public class EmpresasController : ControllerBase
 {
     private readonly IEmpresaService _empresas;
+    private readonly ISolicitudTalentoService _solicitudes;
 
-    public EmpresasController(IEmpresaService empresas)
+    public EmpresasController(IEmpresaService empresas, ISolicitudTalentoService solicitudes)
     {
         _empresas = empresas;
+        _solicitudes = solicitudes;
     }
 
     /// <summary>Registra una empresa y a su representante (Administrador). Ambos quedan en estado Pendiente.</summary>
@@ -70,4 +72,30 @@ public class EmpresasController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> DesactivarUsuario(int usuarioId, CancellationToken ct) =>
         this.Responder(await _empresas.DesactivarMiembroAsync(User.Id(), usuarioId, ct), Ok);
+
+    /// <summary>Solicita a la OMIL información de talentos seleccionados en la vitrina.</summary>
+    /// <response code="201">Solicitudes registradas en estado Pendiente OMIL.</response>
+    /// <response code="400">La lista está vacía, contiene duplicados o códigos no disponibles.</response>
+    /// <response code="403">La empresa aún no ha sido aprobada por la OMIL.</response>
+    /// <response code="409">Ya existe una solicitud activa para uno o más talentos.</response>
+    [HttpPost("me/solicitudes-talento")]
+    [Authorize(Roles = Roles.Empresa)]
+    [ProducesResponseType(typeof(IReadOnlyList<SolicitudTalentoDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> SolicitarTalentos([FromBody] CrearSolicitudesTalentoDto dto, CancellationToken ct) =>
+        this.Responder(await _solicitudes.CrearAsync(User.Id(), dto, ct),
+            r => StatusCode(StatusCodes.Status201Created, r));
+
+    /// <summary>Consulta el contacto del talento solo tras autorización OMIL y mientras el proceso esté activo.</summary>
+    [HttpGet("me/solicitudes-talento/{id:int}/contacto")]
+    [Authorize(Roles = Roles.Empresa)]
+    [ProducesResponseType(typeof(ContactoTalentoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ObtenerContactoSolicitudTalento(int id, CancellationToken ct) =>
+        this.Responder(await _solicitudes.ObtenerContactoAsync(User.Id(), id, ct), Ok);
 }
