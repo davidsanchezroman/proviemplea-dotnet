@@ -51,4 +51,17 @@ public record PerfilProfesionalRespuestaDto(
     IReadOnlyList<string> Competencias,
     IReadOnlyList<string> Idiomas,
     bool? DiscapacidadLey21015,
-    DateTime FechaActualizacionUtc);
+    DateTime FechaActualizacionUtc,
+    bool Disponible,
+    DateTimeOffset? FechaContratacionUtc);
+
+/// <summary>El vecino vuelve a publicarse en la vitrina tras un proceso que terminó en contratación.</summary>
+public sealed record CambiarDisponibilidadDto
+{
+    /// <summary>Solo se acepta true: las contrataciones las registra la OMIL.</summary>
+    [Required]
+    public required bool? Disponible { get; init; }
+}
+
+/// <summary>Disponibilidad del perfil en la vitrina (RF_08).</summary>
+public sealed record DisponibilidadPerfilDto(bool Disponible, DateTimeOffset? FechaContratacionUtc);

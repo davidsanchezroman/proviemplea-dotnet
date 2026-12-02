@@ -68,3 +68,12 @@ Authorization: Bearer {{adminToken}}
 ### Estadísticas de empleabilidad (solo AdminOMIL)
 GET {{baseUrl}}/api/admin/estadisticas
 Authorization: Bearer {{adminToken}}
+
+### El vecino contratado vuelve a publicarse en la vitrina (token de vecino)
+PATCH {{baseUrl}}/api/vecinos/me/perfil/disponibilidad
+Authorization: Bearer {{vecinoToken}}
+Content-Type: application/json
+
+{
+  "disponible": true
+}

@@ -107,6 +107,32 @@ public class PerfilService : IPerfilService
             ? []
             : texto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
+    public async Task<Resultado<DisponibilidadPerfilDto>> CambiarDisponibilidadAsync(
+        int usuarioId, bool disponible, CancellationToken ct = default)
+    {
+        if (!disponible)
+            return Resultado<DisponibilidadPerfilDto>.Invalido(
+                nameof(CambiarDisponibilidadDto.Disponible),
+                "Solo puedes volver a publicar tu perfil; la contratación la registra la OMIL.");
+
+        var perfil = await _db.PerfilesLaborales
+            .SingleOrDefaultAsync(p => p.UsuarioId == usuarioId && p.Usuario.Activo, ct);
+        if (perfil is null)
+            return Resultado<DisponibilidadPerfilDto>.NoEncontrado("Aún no has creado tu perfil profesional.");
+
+        if (perfil.FechaContratacionUtc is not null)
+        {
+            // La contratación la registró la OMIL; queda constancia de que el vecino la dejó sin efecto.
+            perfil.FechaContratacionUtc = null;
+            perfil.FechaActualizacion = _reloj.GetUtcNow().UtcDateTime;
+            await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "Modificacion", "Perfil",
+                perfil.Id.ToString(), "GestionCV", ct);
+            await _db.SaveChangesAsync(ct);
+        }
+        return Resultado<DisponibilidadPerfilDto>.Ok(
+            new DisponibilidadPerfilDto(perfil.FechaContratacionUtc is null, perfil.FechaContratacionUtc));
+    }
+
     private static PerfilProfesionalRespuestaDto ARespuesta(PerfilLaboral p) => new(
         CodigoTalento.Formatear(p.Id),
         p.CarreraOcupacion,
@@ -116,7 +142,9 @@ public class PerfilService : IPerfilService
         Separar(p.CompetenciasTecnicas),
         Separar(p.Idiomas),
         p.DiscapacidadLey21015,
-        DateTime.SpecifyKind(p.FechaActualizacion, DateTimeKind.Utc));
+        DateTime.SpecifyKind(p.FechaActualizacion, DateTimeKind.Utc),
+        p.FechaContratacionUtc is null,
+        p.FechaContratacionUtc);
 
     private Task<bool> ConsentimientoVigenteAsync(int usuarioId, string tipo, CancellationToken ct) =>
         _db.Consentimientos

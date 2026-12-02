@@ -67,6 +67,20 @@ public class PerfilController : ControllerBase
             : Ok(resultado.Perfil);
     }
 
+    /// <summary>
+    /// Vuelve a publicar el perfil en la vitrina después de un proceso que terminó en contratación
+    /// (RF_08). Solo acepta <c>{"disponible": true}</c>: la contratación la registra la OMIL.
+    /// </summary>
+    /// <response code="400">Se pidió marcarse como no disponible.</response>
+    /// <response code="404">El vecino aún no crea su perfil.</response>
+    [HttpPatch("disponibilidad")]
+    [ProducesResponseType(typeof(DisponibilidadPerfilDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DisponibilidadPerfilDto>> CambiarDisponibilidad(
+        [FromBody] CambiarDisponibilidadDto dto, CancellationToken ct) =>
+        this.Responder(await _perfilService.CambiarDisponibilidadAsync(User.Id(), dto.Disponible!.Value, ct), Ok);
+
     /// <summary>Lista los estudios del vecino autenticado, incluidos los datos privados de institución.</summary>
     [HttpGet("estudios")]
     public async Task<ActionResult<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>> ListarEstudios(CancellationToken ct) =>

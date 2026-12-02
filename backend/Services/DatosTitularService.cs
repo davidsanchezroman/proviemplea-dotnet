@@ -125,7 +125,8 @@ public sealed class DatosTitularService : IDatosTitularService
     private static PerfilProfesionalRespuestaDto APerfil(PerfilLaboral p) => new(
         CodigoTalento.Formatear(p.Id), p.CarreraOcupacion, p.NivelEducacional, p.AnosExperiencia,
         p.PretensionRenta, Separar(p.CompetenciasTecnicas), Separar(p.Idiomas), p.DiscapacidadLey21015,
-        DateTime.SpecifyKind(p.FechaActualizacion, DateTimeKind.Utc));
+        DateTime.SpecifyKind(p.FechaActualizacion, DateTimeKind.Utc),
+        p.FechaContratacionUtc is null, p.FechaContratacionUtc);
 
     private static IReadOnlyList<string> Separar(string? valor) =>
         string.IsNullOrWhiteSpace(valor)

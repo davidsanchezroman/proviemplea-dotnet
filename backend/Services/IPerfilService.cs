@@ -9,6 +9,15 @@ public interface IPerfilService
 
     /// <summary>Crea o reemplaza el perfil del vecino.</summary>
     Task<ResultadoPerfil> GuardarAsync(int usuarioId, PerfilProfesionalDto dto, CancellationToken ct = default);
+
+    /// <summary>
+    /// Vuelve a publicar en la vitrina el perfil de un vecino contratado (idempotente).
+    /// Marcarse como no disponible no se permite: la contratación la registra la OMIL.
+    /// "Disponible" solo indica que no hay contratación vigente: la vitrina además exige cuenta
+    /// aprobada y consentimiento de datos personales vigente.
+    /// </summary>
+    Task<Resultado<DisponibilidadPerfilDto>> CambiarDisponibilidadAsync(
+        int usuarioId, bool disponible, CancellationToken ct = default);
 }
 
 public record ResultadoPerfil(
