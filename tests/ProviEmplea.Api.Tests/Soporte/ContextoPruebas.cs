@@ -26,6 +26,7 @@ public class ContextoPruebas : ApplicationDbContext
             from p in Set<PerfilLaboral>()
             join u in Set<Usuario>() on p.UsuarioId equals u.Id
             where u.TipoUsuario == "Vecino" && u.Activo && u.EstadoValidacion == "Aprobada"
+                && p.FechaContratacionUtc == null
                 && Set<Consentimiento>().Where(c => c.UsuarioId == u.Id && c.Tipo == TiposConsentimiento.DatosPersonales)
                     .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
                     .Select(c => c.Aceptado).FirstOrDefault()

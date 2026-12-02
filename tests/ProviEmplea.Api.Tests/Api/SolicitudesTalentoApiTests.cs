@@ -94,6 +94,7 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         {
             var solicitud = db.SolicitudesTalento.Single();
             solicitud.ProcesoActivo = false;
+            solicitud.Estado = EstadosSolicitudTalento.Cerrada;
             db.SaveChanges();
         });
 
