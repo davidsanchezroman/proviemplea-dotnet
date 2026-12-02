@@ -29,9 +29,9 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
             var vecino = db.Usuarios.Single(u => u.Email == EmailVecino);
             vecino.Telefono = "+56912345678";
             vecino.Direccion = "Dirección confidencial";
-            CrearEmpresa(db, rubro, "empresa1@solicitudes.invalid", "S-EMP-1", aprobada: true);
-            CrearEmpresa(db, rubro, "empresa2@solicitudes.invalid", "S-EMP-2", aprobada: true);
-            CrearEmpresa(db, rubro, "pendiente@solicitudes.invalid", "S-EMP-3", aprobada: false);
+            DatosPrueba.CrearEmpresa(db, rubro, "empresa1@solicitudes.invalid", "S-EMP-1", aprobada: true);
+            DatosPrueba.CrearEmpresa(db, rubro, "empresa2@solicitudes.invalid", "S-EMP-2", aprobada: true);
+            DatosPrueba.CrearEmpresa(db, rubro, "pendiente@solicitudes.invalid", "S-EMP-3", aprobada: false);
             DatosPrueba.CrearUsuario(
                 db, EmailAdmin, Clave, tipo: "AdminOMIL", estado: "Aprobada", nombre: "Admin OMIL");
             db.SaveChanges();
@@ -261,28 +261,4 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
 
     private static async Task<JsonElement> Json(HttpResponseMessage respuesta) =>
         await respuesta.Content.ReadFromJsonAsync<JsonElement>();
-
-    private static void CrearEmpresa(
-        ApplicationDbContext db, int rubro, string email, string rut, bool aprobada)
-    {
-        var usuarioId = DatosPrueba.CrearUsuario(
-            db, email, Clave, tipo: "Empresa", estado: aprobada ? "Aprobada" : "Pendiente");
-        var empresa = new Empresa
-        {
-            UsuarioId = usuarioId,
-            RutEmpresa = rut,
-            RazonSocial = $"Empresa {rut}",
-            SectorIndustrialId = rubro,
-            EstadoValidacion = aprobada ? "Aprobada" : "Pendiente",
-        };
-        db.Empresas.Add(empresa);
-        db.SaveChanges();
-        db.UsuariosEmpresa.Add(new UsuarioEmpresa
-        {
-            UsuarioId = usuarioId,
-            EmpresaId = empresa.Id,
-            Rol = RolesEmpresa.Administrador,
-        });
-        db.SaveChanges();
-    }
 }

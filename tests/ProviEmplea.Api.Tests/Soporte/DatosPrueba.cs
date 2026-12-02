@@ -58,6 +58,31 @@ public static class DatosPrueba
         return CodigoTalento.Formatear(perfil.Id);
     }
 
+    /// <summary>Crea una empresa con su usuario administrador (clave Clave2026!). Devuelve el Id de la empresa.</summary>
+    public static int CrearEmpresa(ApplicationDbContext db, int rubro, string email, string rut, bool aprobada)
+    {
+        var estado = aprobada ? "Aprobada" : "Pendiente";
+        var usuarioId = CrearUsuario(db, email, "Clave2026!", tipo: "Empresa", estado: estado);
+        var empresa = new Empresa
+        {
+            UsuarioId = usuarioId,
+            RutEmpresa = rut,
+            RazonSocial = $"Empresa {rut}",
+            SectorIndustrialId = rubro,
+            EstadoValidacion = estado,
+        };
+        db.Empresas.Add(empresa);
+        db.SaveChanges();
+        db.UsuariosEmpresa.Add(new UsuarioEmpresa
+        {
+            UsuarioId = usuarioId,
+            EmpresaId = empresa.Id,
+            Rol = RolesEmpresa.Administrador,
+        });
+        db.SaveChanges();
+        return empresa.Id;
+    }
+
     /// <summary>Crea un usuario con contraseña hasheada (como lo haría el registro). Devuelve su Id.</summary>
     public static int CrearUsuario(ApplicationDbContext db, string email, string password,
         string tipo = "Vecino", string estado = "Pendiente", bool activo = true, string nombre = "María José Pérez",
