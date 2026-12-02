@@ -234,6 +234,32 @@ public sealed class EtapasSolicitudesApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Vecino_contratado_vuelve_a_la_vitrina_sin_reabrir_sus_solicitudes()
+    {
+        using var admin = await AdminAsync();
+        var contratada = await SolicitudAutorizadaAsync(Empresa1, admin);
+        var cerradaPorContratacion = await SolicitudAutorizadaAsync(Empresa2, admin);
+        Assert.Equal(HttpStatusCode.OK, (await CambiarEtapaAsync(admin, contratada, "Contratado")).StatusCode);
+        Assert.DoesNotContain(_codigoTalento, await CodigosEnVitrinaAsync());
+
+        using var vecino = await _app.ClienteAutenticadoAsync(EmailVecino, Clave);
+        var respuesta = await vecino.PatchAsJsonAsync("/api/vecinos/me/perfil/disponibilidad", new { disponible = true });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Contains(_codigoTalento, await CodigosEnVitrinaAsync());
+        _app.EnBd(db =>
+        {
+            Assert.Equal("Contratado", db.SolicitudesTalento.Single(s => s.Id == contratada).Estado);
+            var cerrada = db.SolicitudesTalento.Single(s => s.Id == cerradaPorContratacion);
+            Assert.Equal("Cerrada", cerrada.Estado);
+            Assert.False(cerrada.ProcesoActivo);
+        });
+        // Una empresa puede volver a solicitarlo y la OMIL autorizarlo.
+        var nueva = await SolicitudAutorizadaAsync(Empresa2, admin);
+        _app.EnBd(db => Assert.Equal("Autorizada", db.SolicitudesTalento.Single(s => s.Id == nueva).Estado));
+    }
+
+    [Fact]
     public async Task Contratar_no_reabre_ni_modifica_solicitudes_ya_cerradas()
     {
         using var admin = await AdminAsync();

@@ -189,4 +189,147 @@ public sealed class PerfilApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Forbidden, (await cliente.PutAsJsonAsync(Ruta, Perfil())).StatusCode);
     }
+
+    // --- Disponibilidad (PB_16, RF_08): el vecino contratado vuelve a publicarse ---
+
+    private const string RutaDisponibilidad = Ruta + "/disponibilidad";
+    private static readonly DateTimeOffset Contratacion = new(2026, 11, 20, 15, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Vecina con perfil marcada como contratada por la OMIL.</summary>
+    private async Task<HttpClient> VecinaContratadaAsync()
+    {
+        var cliente = await VecinoAsync();
+        Assert.Equal(HttpStatusCode.Created, (await cliente.PutAsJsonAsync(Ruta, Perfil())).StatusCode);
+        _app.EnBd(db =>
+        {
+            db.PerfilesLaborales.Single(p => p.Usuario.Email == "vecina@test.cl").FechaContratacionUtc = Contratacion;
+            db.SaveChanges();
+        });
+        return cliente;
+    }
+
+    private DateTimeOffset? FechaContratacionEnBd()
+    {
+        DateTimeOffset? fecha = null;
+        _app.EnBd(db => fecha = db.PerfilesLaborales.Single(p => p.Usuario.Email == "vecina@test.cl").FechaContratacionUtc);
+        return fecha;
+    }
+
+    [Fact]
+    public async Task Perfil_nuevo_se_informa_disponible()
+    {
+        var cliente = await VecinoAsync();
+        await cliente.PutAsJsonAsync(Ruta, Perfil());
+
+        var perfil = await (await cliente.GetAsync(Ruta)).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.True(perfil.GetProperty("disponible").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, perfil.GetProperty("fechaContratacionUtc").ValueKind);
+    }
+
+    [Fact]
+    public async Task Perfil_contratado_se_informa_no_disponible_con_su_fecha()
+    {
+        using var cliente = await VecinaContratadaAsync();
+
+        var perfil = await (await cliente.GetAsync(Ruta)).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.False(perfil.GetProperty("disponible").GetBoolean());
+        Assert.Equal(Contratacion, perfil.GetProperty("fechaContratacionUtc").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Vecino_contratado_vuelve_a_publicarse()
+    {
+        using var cliente = await VecinaContratadaAsync();
+
+        var respuesta = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var cuerpo = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(cuerpo.GetProperty("disponible").GetBoolean());
+        Assert.Null(FechaContratacionEnBd());
+        var perfil = await (await cliente.GetAsync(Ruta)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(perfil.GetProperty("disponible").GetBoolean());
+        // Queda constancia de que el vecino dejó sin efecto la contratación registrada por la OMIL.
+        _app.EnBd(db => Assert.Contains(db.AuditoriaAccesoDatos, a =>
+            a.Accion == "Modificacion" && a.Recurso == "Perfil" && a.ActorRol == "Vecino"));
+    }
+
+    [Fact]
+    public async Task Volver_a_publicarse_es_idempotente()
+    {
+        var cliente = await VecinoAsync();
+        await cliente.PutAsJsonAsync(Ruta, Perfil());
+
+        var primera = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true });
+        var segunda = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true });
+
+        Assert.Equal(HttpStatusCode.OK, primera.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, segunda.StatusCode);
+        Assert.Null(FechaContratacionEnBd());
+    }
+
+    [Fact]
+    public async Task Vecino_no_puede_marcarse_no_disponible()
+    {
+        var cliente = await VecinoAsync();
+        await cliente.PutAsJsonAsync(Ruta, Perfil());
+
+        var respuesta = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = false });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("OMIL", (await Errores(respuesta, "Disponible"))[0]);
+        Assert.Null(FechaContratacionEnBd());
+    }
+
+    [Fact]
+    public async Task Disponibilidad_sin_valor_responde_400()
+    {
+        using var cliente = await VecinaContratadaAsync();
+
+        var respuesta = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Equal(Contratacion, FechaContratacionEnBd());
+    }
+
+    [Fact]
+    public async Task Disponibilidad_sin_perfil_responde_404()
+    {
+        var cliente = await VecinoAsync();
+
+        var respuesta = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true });
+
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Disponibilidad_exige_ser_vecino()
+    {
+        _app.CrearUsuario("empresa@test.cl", Clave, tipo: "Empresa");
+        var empresa = await _app.ClienteAutenticadoAsync("empresa@test.cl", Clave);
+        var anonimo = _app.CreateClient();
+
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await empresa.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await anonimo.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Cuenta_desactivada_no_puede_volver_a_publicarse()
+    {
+        using var cliente = await VecinaContratadaAsync();
+        _app.EnBd(db =>
+        {
+            db.Usuarios.Single(u => u.Email == "vecina@test.cl").Activo = false;
+            db.SaveChanges();
+        });
+
+        var respuesta = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true });
+
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+        Assert.Equal(Contratacion, FechaContratacionEnBd());
+    }
 }
