@@ -42,7 +42,7 @@ END
 
 INSERT SolicitudesTalento(EmpresaId,PerfilLaboralId) VALUES(@e2,@p);
 PRINT 'OK  Otra empresa puede solicitar el mismo talento mientras existe un proceso activo';
-UPDATE SolicitudesTalento SET ProcesoActivo=0 WHERE EmpresaId=@e1 AND PerfilLaboralId=@p;
+UPDATE SolicitudesTalento SET ProcesoActivo=0, Estado=N'Cerrada' WHERE EmpresaId=@e1 AND PerfilLaboralId=@p;
 INSERT SolicitudesTalento(EmpresaId,PerfilLaboralId) VALUES(@e1,@p);
 PRINT 'OK  La empresa puede solicitar nuevamente el talento al finalizar el proceso previo';
 ROLLBACK TRAN;
