@@ -126,6 +126,15 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
                 return Resultado<SolicitudAnonimizacionDto>.Conflicto(
                     "La cuenta tiene postulaciones activas. Deben cerrarse o contar con una base de conservación aprobada antes de anonimizar.");
 
+            // Una empresa en proceso con el vecino (Pendiente OMIL, Autorizada o Entrevista) perdería
+            // la trazabilidad: la OMIL debe finalizar esas solicitudes antes de anonimizar.
+            // ProcesoActivo equivale a esos tres estados (CK_SolicitudesTalento_ProcesoActivo, V16).
+            var tieneSolicitudTalentoActiva = await _db.SolicitudesTalento.AnyAsync(s =>
+                s.PerfilLaboral.UsuarioId == usuario.Id && s.ProcesoActivo, ct);
+            if (tieneSolicitudTalentoActiva)
+                return Resultado<SolicitudAnonimizacionDto>.Conflicto(
+                    "La cuenta tiene solicitudes de talento en curso. La OMIL debe finalizarlas antes de anonimizar.");
+
             var comprobantes = await _db.ComprobantesResidencia
                 .Where(c => c.UsuarioId == usuario.Id).ToListAsync(ct);
             rutasPorEliminar.AddRange(comprobantes.Select(c => c.RutaAlmacenamiento));
