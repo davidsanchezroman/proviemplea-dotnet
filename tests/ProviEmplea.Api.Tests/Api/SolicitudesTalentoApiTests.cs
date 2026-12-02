@@ -11,6 +11,8 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
 {
     private const string Ruta = "/api/empresas/me/solicitudes-talento";
     private const string Clave = "Clave2026!";
+    private const string EmailVecino = "talento@solicitudes.invalid";
+    private const string EmailAdmin = "admin@omil.solicitudes.invalid";
     private readonly ApiFactory _app = new();
     private readonly string _codigoTalento;
 
@@ -22,11 +24,17 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         _app.EnBd(db =>
         {
             codigo = DatosPrueba.CrearVecinoConPerfil(
-                db, "talento@solicitudes.invalid", "Analista", "Universitaria", 4,
-                "C#, SQL", "Inglés", 900_000);
+                db, EmailVecino, "Analista", "Universitaria", 4,
+                "C#, SQL", "Inglés", 900_000, nombre: "Vecino Contacto");
+            var vecino = db.Usuarios.Single(u => u.Email == EmailVecino);
+            vecino.Telefono = "+56912345678";
+            vecino.Direccion = "Dirección confidencial";
             CrearEmpresa(db, rubro, "empresa1@solicitudes.invalid", "S-EMP-1", aprobada: true);
             CrearEmpresa(db, rubro, "empresa2@solicitudes.invalid", "S-EMP-2", aprobada: true);
             CrearEmpresa(db, rubro, "pendiente@solicitudes.invalid", "S-EMP-3", aprobada: false);
+            DatosPrueba.CrearUsuario(
+                db, EmailAdmin, Clave, tipo: "AdminOMIL", estado: "Aprobada", nombre: "Admin OMIL");
+            db.SaveChanges();
         });
         _codigoTalento = codigo;
     }
@@ -118,8 +126,140 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         _app.EnBd(db => Assert.Empty(db.SolicitudesTalento));
     }
 
+    [Fact]
+    public async Task Admin_omil_autoriza_y_audita_la_liberacion_de_contacto_a_la_empresa()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        using var admin = await AdminAsync();
+        var solicitudId = await CrearSolicitudAsync(empresa);
+        var rutaContacto = $"{Ruta}/{solicitudId}/contacto";
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync(rutaContacto)).StatusCode);
+        var autorizacion = await admin.PatchAsync(
+            $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null);
+
+        Assert.Equal(HttpStatusCode.OK, autorizacion.StatusCode);
+        var solicitud = await Json(autorizacion);
+        Assert.Equal("Autorizada", solicitud.GetProperty("estado").GetString());
+        Assert.True(solicitud.GetProperty("procesoActivo").GetBoolean());
+        Assert.True(solicitud.GetProperty("fechaAutorizacionUtc").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
+
+        var contacto = await empresa.GetAsync(rutaContacto);
+
+        Assert.Equal(HttpStatusCode.OK, contacto.StatusCode);
+        var datos = await Json(contacto);
+        Assert.Equal(_codigoTalento, datos.GetProperty("codigoTalento").GetString());
+        Assert.Equal("Vecino Contacto", datos.GetProperty("nombreCompleto").GetString());
+        Assert.Equal(EmailVecino, datos.GetProperty("email").GetString());
+        Assert.Equal("+56912345678", datos.GetProperty("telefono").GetString());
+        Assert.Equal(
+            ["codigoTalento", "nombreCompleto", "email", "telefono"],
+            datos.EnumerateObject().Select(p => p.Name));
+
+        _app.EnBd(db =>
+        {
+            var registrada = Assert.Single(db.SolicitudesTalento);
+            Assert.Equal(EstadosSolicitudTalento.Autorizada, registrada.Estado);
+            Assert.True(registrada.ProcesoActivo);
+            Assert.Contains(db.AuditoriaAccesoDatos, a =>
+                a.ActorRol == "AdminOMIL"
+                && a.Accion == "AutorizacionContacto"
+                && a.Recurso == "SolicitudTalento"
+                && a.RecursoId == solicitudId.ToString()
+                && a.Finalidad == "LiberacionContactoEmpresa");
+            Assert.Contains(db.AuditoriaAccesoDatos, a =>
+                a.ActorRol == "Empresa"
+                && a.Accion == "ConsultaContactoAutorizado"
+                && a.Recurso == "SolicitudTalento"
+                && a.RecursoId == solicitudId.ToString()
+                && a.Finalidad == "SolicitudContactoEmpresa");
+        });
+    }
+
+    [Fact]
+    public async Task Empresa_no_puede_autorizar_ni_consultar_contacto_sin_autorizacion_omil()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        var solicitudId = await CrearSolicitudAsync(empresa);
+
+        var respuesta = await empresa.PatchAsync(
+            $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+        _app.EnBd(db => Assert.Equal(EstadosSolicitudTalento.PendienteOmil,
+            Assert.Single(db.SolicitudesTalento).Estado));
+    }
+
+    [Fact]
+    public async Task No_se_puede_autorizar_dos_veces_la_misma_solicitud()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        using var admin = await AdminAsync();
+        var solicitudId = await CrearSolicitudAsync(empresa);
+        var ruta = $"/api/admin/solicitudes-talento/{solicitudId}/autorizar";
+        Assert.Equal(HttpStatusCode.OK, (await admin.PatchAsync(ruta, content: null)).StatusCode);
+
+        var repetida = await admin.PatchAsync(ruta, content: null);
+
+        Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
+        _app.EnBd(db => Assert.Single(db.AuditoriaAccesoDatos.Where(a =>
+            a.Accion == "AutorizacionContacto" && a.RecursoId == solicitudId.ToString())));
+    }
+
+    [Fact]
+    public async Task Otra_empresa_no_puede_consultar_el_contacto_de_una_solicitud_ajena()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        using var otraEmpresa = await EmpresaAsync("empresa2@solicitudes.invalid");
+        using var admin = await AdminAsync();
+        var solicitudId = await CrearSolicitudAsync(empresa);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PatchAsync(
+            $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null)).StatusCode);
+
+        var respuesta = await otraEmpresa.GetAsync($"{Ruta}/{solicitudId}/contacto");
+
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+        _app.EnBd(db => Assert.DoesNotContain(db.AuditoriaAccesoDatos, a =>
+            a.Accion == "ConsultaContactoAutorizado" && a.ActorRol == "Empresa"));
+    }
+
+    [Fact]
+    public async Task No_se_autoriza_si_el_vecino_revoco_el_consentimiento()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        using var admin = await AdminAsync();
+        using var vecino = await _app.ClienteAutenticadoAsync(EmailVecino, Clave);
+        var solicitudId = await CrearSolicitudAsync(empresa);
+        var revocacion = await vecino.PutAsJsonAsync(
+            "/api/consentimientos/me/datos-personales", new { acepta = false });
+        Assert.Equal(HttpStatusCode.OK, revocacion.StatusCode);
+
+        var autorizacion = await admin.PatchAsync(
+            $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null);
+
+        Assert.Equal(HttpStatusCode.Conflict, autorizacion.StatusCode);
+        _app.EnBd(db =>
+        {
+            Assert.Equal(EstadosSolicitudTalento.PendienteOmil, Assert.Single(db.SolicitudesTalento).Estado);
+            Assert.Empty(db.AuditoriaAccesoDatos.Where(a => a.Accion == "AutorizacionContacto"));
+        });
+    }
+
     private async Task<HttpClient> EmpresaAsync(string email) =>
         await _app.ClienteAutenticadoAsync(email, Clave);
+
+    private Task<HttpClient> AdminAsync() => _app.ClienteAutenticadoAsync(EmailAdmin, Clave);
+
+    private async Task<int> CrearSolicitudAsync(HttpClient empresa)
+    {
+        var respuesta = await empresa.PostAsJsonAsync(
+            Ruta, new { codigosTalento = new[] { _codigoTalento } });
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        return (await Json(respuesta))[0].GetProperty("id").GetInt32();
+    }
+
+    private static async Task<JsonElement> Json(HttpResponseMessage respuesta) =>
+        await respuesta.Content.ReadFromJsonAsync<JsonElement>();
 
     private static void CrearEmpresa(
         ApplicationDbContext db, int rubro, string email, string rut, bool aprobada)
