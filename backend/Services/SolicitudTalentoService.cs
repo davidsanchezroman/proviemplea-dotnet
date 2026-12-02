@@ -10,7 +10,7 @@ namespace ProviEmplea.Services;
 public sealed class SolicitudTalentoService : ISolicitudTalentoService
 {
     private const int MaximoCodigos = 50;
-    private const string MotivoCierrePorContratacion =
+    public const string MotivoCierrePorContratacion =
         "Perfil no disponible: proceso finalizado en otra solicitud.";
     private readonly ApplicationDbContext _db;
     private readonly ILogger<SolicitudTalentoService> _logger;

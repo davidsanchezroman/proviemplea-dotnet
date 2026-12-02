@@ -19,16 +19,29 @@ public class AdminController : ControllerBase
     private readonly IAdminService _admin;
     private readonly ISolicitudAnonimizacionService _anonimizacion;
     private readonly ISolicitudTalentoService _solicitudesTalento;
+    private readonly IEstadisticasService _estadisticas;
 
     public AdminController(
         IAdminService admin,
         ISolicitudAnonimizacionService anonimizacion,
-        ISolicitudTalentoService solicitudesTalento)
+        ISolicitudTalentoService solicitudesTalento,
+        IEstadisticasService estadisticas)
     {
         _admin = admin;
         _anonimizacion = anonimizacion;
         _solicitudesTalento = solicitudesTalento;
+        _estadisticas = estadisticas;
     }
+
+    /// <summary>
+    /// Métricas de empleabilidad (RF_08): talentos en vitrina, solicitudes por etapa, contratados,
+    /// tasa de contratación y días promedio hasta la contratación. Solo cifras agregadas; la de
+    /// contratados por la Ley 21.015 se oculta (null) cuando está entre 1 y 4.
+    /// </summary>
+    [HttpGet("estadisticas")]
+    [ProducesResponseType(typeof(EstadisticasEmpleabilidadDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<EstadisticasEmpleabilidadDto>> ObtenerEstadisticas(CancellationToken ct) =>
+        Ok(await _estadisticas.ObtenerAsync(ct));
 
     /// <summary>Vecinos por estado de validación (por defecto, Pendiente), del más antiguo al más reciente.</summary>
     [HttpGet("vecinos")]

@@ -64,3 +64,7 @@ Authorization: Bearer {{adminToken}}
 ### Detalle con historial de etapas
 GET {{baseUrl}}/api/admin/solicitudes-talento/{{solicitudId}}
 Authorization: Bearer {{adminToken}}
+
+### Estadísticas de empleabilidad (solo AdminOMIL)
+GET {{baseUrl}}/api/admin/estadisticas
+Authorization: Bearer {{adminToken}}
