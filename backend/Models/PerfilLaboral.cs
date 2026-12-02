@@ -13,6 +13,9 @@ public class PerfilLaboral
     public string? Idiomas { get; set; }
     public DateTime FechaActualizacion { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Fecha en que la OMIL registró la contratación; null = disponible en la vitrina (V16).</summary>
+    public DateTimeOffset? FechaContratacionUtc { get; set; }
+
     // Relaciones
     public Usuario Usuario { get; set; } = null!;
     public ICollection<Postulacion> Postulaciones { get; set; } = new List<Postulacion>();

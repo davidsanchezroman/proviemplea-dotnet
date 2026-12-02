@@ -21,6 +21,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<OfertaLaboral> OfertasLaborales => Set<OfertaLaboral>();
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<SolicitudTalento> SolicitudesTalento => Set<SolicitudTalento>();
+    public DbSet<HistorialEtapaSolicitud> HistorialEtapasSolicitud => Set<HistorialEtapaSolicitud>();
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
     public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
     public DbSet<ValidacionCuenta> ValidacionesCuenta => Set<ValidacionCuenta>();
@@ -103,6 +104,22 @@ public class ApplicationDbContext : DbContext
             e.ToTable("AuditoriaAccesoDatos");
             e.HasKey(a => a.Id);
             e.HasOne<Usuario>().WithMany().HasForeignKey(a => a.ActorUsuarioId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<HistorialEtapaSolicitud>(e =>
+        {
+            e.ToTable("HistorialEtapasSolicitud");
+            e.Property(h => h.EstadoAnterior).HasMaxLength(30);
+            e.Property(h => h.EstadoNuevo).HasMaxLength(30);
+            e.Property(h => h.Motivo).HasMaxLength(500);
+            e.Property(h => h.FechaUtc).HasDefaultValueSql("TODATETIMEOFFSET(SYSUTCDATETIME(), '+00:00')");
+            e.HasOne(h => h.SolicitudTalento).WithMany(s => s.Historial)
+                .HasForeignKey(h => h.SolicitudTalentoId).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne<Usuario>().WithMany().HasForeignKey(h => h.ActorUsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(h => new { h.SolicitudTalentoId, h.FechaUtc })
+                .HasDatabaseName("IX_HistorialEtapasSolicitud_Solicitud");
+            e.HasIndex(h => new { h.EstadoNuevo, h.FechaUtc })
+                .HasDatabaseName("IX_HistorialEtapasSolicitud_EstadoNuevo");
         });
 
         modelBuilder.Entity<SolicitudAnonimizacion>(e =>
