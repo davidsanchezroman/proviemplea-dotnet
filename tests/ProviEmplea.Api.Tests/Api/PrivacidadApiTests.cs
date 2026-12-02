@@ -212,4 +212,92 @@ public sealed class PrivacidadApiTests : IDisposable
         using var deNuevo = await _app.ClienteAutenticadoAsync(Email, Clave);
         Assert.Equal(HttpStatusCode.OK, (await deNuevo.GetAsync("/api/consentimientos/me")).StatusCode);
     }
+
+    // --- Anonimización con solicitudes de talento (PB_16) ---
+
+    /// <summary>Solicitud de talento de una empresa sobre el perfil del titular, en el estado pedido.</summary>
+    private void SembrarSolicitudTalento(string estado)
+    {
+        var rubro = _app.SembrarRubros();
+        _app.EnBd(db =>
+        {
+            var empresaId = DatosPrueba.CrearEmpresa(db, rubro, "empresa-privacidad@test.cl", "PRIV-EMP-1", aprobada: true);
+            db.SolicitudesTalento.Add(new SolicitudTalento
+            {
+                EmpresaId = empresaId,
+                PerfilLaboralId = db.PerfilesLaborales.Single(p => p.UsuarioId == _usuarioId).Id,
+                Estado = estado,
+                ProcesoActivo = !TransicionesSolicitudTalento.EsFinal(estado),
+            });
+            db.SaveChanges();
+        });
+    }
+
+    /// <summary>El titular solicita la anonimización y la OMIL intenta completarla.</summary>
+    private async Task<HttpResponseMessage> CompletarAnonimizacionAsync(bool completar = true)
+    {
+        using var titular = await _app.ClienteAutenticadoAsync(Email, Clave);
+        var solicitudResp = await titular.PostAsync("/api/usuarios/me/anonimizacion", content: null);
+        solicitudResp.EnsureSuccessStatusCode();
+        var solicitudId = (await solicitudResp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        _app.EnBd(db => DatosPrueba.CrearUsuario(
+            db, "admin-talento@test.cl", Clave, tipo: "AdminOMIL", estado: "Aprobada"));
+        using var admin = await _app.ClienteAutenticadoAsync("admin-talento@test.cl", Clave);
+        return await admin.PatchAsJsonAsync($"/api/admin/anonimizaciones/{solicitudId}", new
+        {
+            completar,
+            motivo = "Solicitud verificada por la OMIL.",
+        });
+    }
+
+    [Theory]
+    [InlineData("Pendiente OMIL")]
+    [InlineData("Autorizada")]
+    [InlineData("Entrevista")]
+    public async Task Anonimizacion_se_bloquea_con_solicitudes_de_talento_activas(string estado)
+    {
+        SembrarSolicitudTalento(estado);
+
+        var respuesta = await CompletarAnonimizacionAsync();
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        Assert.Contains("solicitudes de talento", await respuesta.Content.ReadAsStringAsync());
+        _app.EnBd(db =>
+        {
+            var usuario = db.Usuarios.Single(u => u.Id == _usuarioId);
+            Assert.DoesNotContain("ANON", usuario.Run);
+            Assert.False(usuario.Activo);   // sigue desactivada a la espera de la resolución
+            Assert.Contains(db.SolicitudesAnonimizacion, s =>
+                s.UsuarioId == _usuarioId && s.Estado == EstadosSolicitudAnonimizacion.Pendiente);
+        });
+    }
+
+    [Fact]
+    public async Task Rechazar_anonimizacion_no_se_bloquea_por_solicitudes_activas()
+    {
+        SembrarSolicitudTalento("Entrevista");
+
+        var respuesta = await CompletarAnonimizacionAsync(completar: false);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        _app.EnBd(db => Assert.True(db.Usuarios.Single(u => u.Id == _usuarioId).Activo));
+    }
+
+    [Theory]
+    [InlineData("Contratado")]
+    [InlineData("No seleccionado")]
+    [InlineData("Cerrada")]
+    public async Task Anonimizacion_procede_si_las_solicitudes_de_talento_terminaron(string estado)
+    {
+        SembrarSolicitudTalento(estado);
+
+        var respuesta = await CompletarAnonimizacionAsync();
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        _app.EnBd(db =>
+        {
+            Assert.StartsWith("ANON-RUN-", db.Usuarios.Single(u => u.Id == _usuarioId).Run);
+            Assert.Single(db.SolicitudesTalento);   // la solicitud terminada se conserva (estadísticas)
+        });
+    }
 }
