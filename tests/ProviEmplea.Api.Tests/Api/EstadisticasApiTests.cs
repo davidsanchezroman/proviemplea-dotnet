@@ -1,0 +1,275 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using ProviEmplea.Api.Tests.Soporte;
+using ProviEmplea.Data;
+using ProviEmplea.Models;
+using ProviEmplea.Services;
+
+namespace ProviEmplea.Api.Tests.Api;
+
+/// <summary>
+/// GET /api/admin/estadisticas (PB_16, RF_08): métricas agregadas de empleabilidad.
+/// Entrada: solicitudes y contrataciones sembradas. Acción: la OMIL consulta las métricas.
+/// Resultado: conteos por etapa, tasa, tiempo medio y cifra Ley 21.015 con supresión de 1 a 4.
+/// </summary>
+public sealed class EstadisticasApiTests : IDisposable
+{
+    private const string Clave = "Clave2026!";
+    private const string Ruta = "/api/admin/estadisticas";
+    private const string EmailAdmin = "admin@omil.estadisticas.invalid";
+    private const string EmailEmpresa = "empresa@estadisticas.invalid";
+    private static readonly DateTimeOffset Inicio = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+    private readonly ApiFactory _app = new();
+    private readonly int _empresaId;
+    private int _vecinos;
+
+    public EstadisticasApiTests()
+    {
+        _app.SembrarComunas();
+        var rubro = _app.SembrarRubros();
+        var empresaId = 0;
+        _app.EnBd(db =>
+        {
+            empresaId = DatosPrueba.CrearEmpresa(db, rubro, EmailEmpresa, "ES-EMP-1", aprobada: true);
+            DatosPrueba.CrearEmpresa(db, rubro, "pendiente@estadisticas.invalid", "ES-EMP-2", aprobada: false);
+            DatosPrueba.CrearUsuario(db, EmailAdmin, Clave, tipo: "AdminOMIL", estado: "Aprobada");
+        });
+        _empresaId = empresaId;
+    }
+
+    public void Dispose() => _app.Dispose();
+
+    [Fact]
+    public async Task Sin_solicitudes_las_metricas_quedan_en_cero_y_la_tasa_es_nula()
+    {
+        var e = await EstadisticasAsync();
+
+        Assert.Equal(0, e.GetProperty("talentosEnVitrina").GetInt32());
+        Assert.Equal(1, e.GetProperty("empresasAprobadas").GetInt32());
+        Assert.Equal(0, e.GetProperty("solicitudesTotales").GetInt32());
+        var porEstado = e.GetProperty("solicitudesPorEstado");
+        Assert.Equal(
+            ["Pendiente OMIL", "Autorizada", "Entrevista", "Contratado", "No seleccionado", "Cerrada"],
+            porEstado.EnumerateObject().Select(p => p.Name));
+        Assert.All(porEstado.EnumerateObject(), p => Assert.Equal(0, p.Value.GetInt32()));
+        Assert.Equal(0, e.GetProperty("contratados").GetInt32());
+        Assert.Equal(JsonValueKind.Null, e.GetProperty("tasaContratacion").ValueKind);
+        Assert.Equal(JsonValueKind.Null, e.GetProperty("diasPromedioSolicitudAContratacion").ValueKind);
+        Assert.Equal(0, e.GetProperty("contratadosLey21015").GetInt32());
+    }
+
+    [Fact]
+    public async Task Cuenta_por_etapa_y_calcula_la_tasa_sobre_procesos_finalizados()
+    {
+        _app.EnBd(db =>
+        {
+            Sembrar(db, EstadosSolicitudTalento.PendienteOmil);
+            Sembrar(db, EstadosSolicitudTalento.Entrevista);
+            Sembrar(db, EstadosSolicitudTalento.Contratado, diasHastaContratar: 10);
+            Sembrar(db, EstadosSolicitudTalento.NoSeleccionado);
+            Sembrar(db, EstadosSolicitudTalento.Cerrada);
+        });
+
+        var e = await EstadisticasAsync();
+
+        Assert.Equal(5, e.GetProperty("solicitudesTotales").GetInt32());
+        var porEstado = e.GetProperty("solicitudesPorEstado");
+        Assert.Equal(1, porEstado.GetProperty("Pendiente OMIL").GetInt32());
+        Assert.Equal(1, porEstado.GetProperty("Entrevista").GetInt32());
+        Assert.Equal(0, porEstado.GetProperty("Autorizada").GetInt32());
+        Assert.Equal(1, e.GetProperty("contratados").GetInt32());
+        Assert.Equal(0.3333, e.GetProperty("tasaContratacion").GetDouble());   // 1 de 3 finalizados
+        Assert.Equal(5, e.GetProperty("vecinosAprobados").GetInt32());         // el contratado sigue aprobado
+        Assert.Equal(4, e.GetProperty("talentosEnVitrina").GetInt32());        // el contratado no
+    }
+
+    [Fact]
+    public async Task Tiempo_medio_hasta_la_contratacion_usa_el_historial()
+    {
+        _app.EnBd(db =>
+        {
+            Sembrar(db, EstadosSolicitudTalento.Contratado, diasHastaContratar: 10);
+            Sembrar(db, EstadosSolicitudTalento.Contratado, diasHastaContratar: 20.5);
+        });
+
+        var e = await EstadisticasAsync();
+
+        Assert.Equal(15.3, e.GetProperty("diasPromedioSolicitudAContratacion").GetDouble());   // 15,25 redondeado
+        Assert.Equal(1.0, e.GetProperty("tasaContratacion").GetDouble());
+    }
+
+    [Fact]
+    public async Task Contratados_ley21015_se_informan_desde_cinco()
+    {
+        _app.EnBd(db =>
+        {
+            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
+            Sembrar(db, EstadosSolicitudTalento.Contratado);                         // sin Ley 21.015
+            Sembrar(db, EstadosSolicitudTalento.Entrevista, ley21015: true);          // aún no contratado
+        });
+
+        var e = await EstadisticasAsync();
+
+        Assert.Equal(5, e.GetProperty("contratadosLey21015").GetInt32());
+        Assert.Equal(6, e.GetProperty("contratados").GetInt32());
+    }
+
+    [Fact]
+    public async Task Contratados_ley21015_se_ocultan_si_son_entre_uno_y_cuatro()
+    {
+        _app.EnBd(db =>
+        {
+            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
+            // Un vecino revoca el consentimiento de inclusión laboral: deja de contarse y quedan 4.
+            var revoca = db.PerfilesLaborales.OrderBy(p => p.Id).First().UsuarioId;
+            db.Consentimientos.Add(new Consentimiento
+            {
+                UsuarioId = revoca,
+                Tipo = TiposConsentimiento.InclusionLaboral,
+                Aceptado = false,
+                VersionDocumento = "v1",
+                UrlDocumento = "https://example.invalid",
+                TextoConsentimiento = "revocación",
+                FechaUtc = DateTime.UtcNow.AddMinutes(1),
+                Origen = "Prueba",
+            });
+            db.SaveChanges();
+        });
+
+        var e = await EstadisticasAsync();
+
+        Assert.Equal(JsonValueKind.Null, e.GetProperty("contratadosLey21015").ValueKind);
+        Assert.Equal(5, e.GetProperty("contratados").GetInt32());
+    }
+
+    [Fact]
+    public async Task Cierres_automaticos_por_contratacion_no_bajan_la_tasa()
+    {
+        _app.EnBd(db =>
+        {
+            Sembrar(db, EstadosSolicitudTalento.Contratado);
+            Sembrar(db, EstadosSolicitudTalento.NoSeleccionado);
+            var cerrada = Sembrar(db, EstadosSolicitudTalento.Cerrada);
+            cerrada.Historial.Add(new HistorialEtapaSolicitud
+            {
+                EstadoAnterior = EstadosSolicitudTalento.Entrevista,
+                EstadoNuevo = EstadosSolicitudTalento.Cerrada,
+                Motivo = SolicitudTalentoService.MotivoCierrePorContratacion,
+                FechaUtc = Inicio.AddDays(30),
+            });
+            db.SaveChanges();
+        });
+
+        var e = await EstadisticasAsync();
+
+        Assert.Equal(1, e.GetProperty("solicitudesPorEstado").GetProperty("Cerrada").GetInt32());
+        Assert.Equal(0.5, e.GetProperty("tasaContratacion").GetDouble());   // 1 de 2, sin el cierre automático
+    }
+
+    [Fact]
+    public async Task Ley21015_no_cuenta_sin_consentimiento_ni_cuentas_inactivas()
+    {
+        _app.EnBd(db =>
+        {
+            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
+            // Marcó la Ley 21.015 sin el consentimiento de inclusión laboral: no se cuenta.
+            Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true, consentimientoInclusion: false);
+            // Cuenta desactivada (p. ej. anonimización solicitada): no se cuenta.
+            var inactiva = Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
+            db.Usuarios.Single(u => u.PerfilLaboral!.Id == inactiva.PerfilLaboralId).Activo = false;
+            db.SaveChanges();
+        });
+
+        var e = await EstadisticasAsync();
+
+        Assert.Equal(5, e.GetProperty("contratadosLey21015").GetInt32());
+        Assert.Equal(7, e.GetProperty("contratados").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, null)]
+    [InlineData(4, null)]
+    [InlineData(5, 5)]
+    [InlineData(12, 12)]
+    public void Supresion_de_cifras_pequenas(int cantidad, int? esperado) =>
+        Assert.Equal(esperado, EstadisticasService.Suprimir(cantidad));
+
+    [Fact]
+    public async Task Contratar_por_la_api_reduce_los_talentos_en_vitrina()
+    {
+        string codigo = "";
+        _app.EnBd(db => codigo = DatosPrueba.CrearVecinoConPerfil(
+            db, "api@estadisticas.invalid", "Analista", "Universitaria", 3, null, null, null));
+        using var admin = await AdminAsync();
+        using var empresa = await _app.ClienteAutenticadoAsync(EmailEmpresa, Clave);
+        var creada = await empresa.PostAsJsonAsync("/api/empresas/me/solicitudes-talento",
+            new { codigosTalento = new[] { codigo } });
+        var id = (await creada.Content.ReadFromJsonAsync<JsonElement>())[0].GetProperty("id").GetInt32();
+        Assert.Equal(1, (await EstadisticasAsync()).GetProperty("talentosEnVitrina").GetInt32());
+        await admin.PatchAsync($"/api/admin/solicitudes-talento/{id}/autorizar", content: null);
+
+        var contratacion = await admin.PatchAsJsonAsync($"/api/admin/solicitudes-talento/{id}/etapa",
+            new { estado = "Contratado" });
+
+        Assert.Equal(HttpStatusCode.OK, contratacion.StatusCode);
+        var e = await EstadisticasAsync();
+        Assert.Equal(0, e.GetProperty("talentosEnVitrina").GetInt32());
+        Assert.Equal(1, e.GetProperty("contratados").GetInt32());
+        Assert.True(e.GetProperty("diasPromedioSolicitudAContratacion").GetDouble() >= 0);
+    }
+
+    [Fact]
+    public async Task Estadisticas_requieren_admin()
+    {
+        using var empresa = await _app.ClienteAutenticadoAsync(EmailEmpresa, Clave);
+        using var anonimo = _app.CreateClient();
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync(Ruta)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.GetAsync(Ruta)).StatusCode);
+    }
+
+    /// <summary>Vecino aprobado con una solicitud en el estado pedido (coherente con V16).</summary>
+    private SolicitudTalento Sembrar(ApplicationDbContext db, string estado, double diasHastaContratar = 5,
+        bool ley21015 = false, bool? consentimientoInclusion = null)
+    {
+        var n = ++_vecinos;
+        var codigo = DatosPrueba.CrearVecinoConPerfil(db, $"v{n}@estadisticas.invalid", "Analista",
+            "Universitaria", 2, null, null, null, ley21015: ley21015, consentimientoInclusion: consentimientoInclusion);
+        CodigoTalento.TryParse(codigo, out var perfilId);
+        var fechaSolicitud = Inicio.AddDays(n);
+        var solicitud = new SolicitudTalento
+        {
+            EmpresaId = _empresaId,
+            PerfilLaboralId = perfilId,
+            Estado = estado,
+            ProcesoActivo = !TransicionesSolicitudTalento.EsFinal(estado),
+            FechaSolicitudUtc = fechaSolicitud,
+        };
+        if (estado == EstadosSolicitudTalento.Contratado)
+        {
+            var fecha = fechaSolicitud.AddDays(diasHastaContratar);
+            db.PerfilesLaborales.Single(p => p.Id == perfilId).FechaContratacionUtc = fecha;
+            solicitud.Historial.Add(new HistorialEtapaSolicitud
+            {
+                EstadoAnterior = EstadosSolicitudTalento.Autorizada,
+                EstadoNuevo = EstadosSolicitudTalento.Contratado,
+                FechaUtc = fecha,
+            });
+        }
+        db.SolicitudesTalento.Add(solicitud);
+        db.SaveChanges();
+        return solicitud;
+    }
+
+    private Task<HttpClient> AdminAsync() => _app.ClienteAutenticadoAsync(EmailAdmin, Clave);
+
+    private async Task<JsonElement> EstadisticasAsync()
+    {
+        using var admin = await AdminAsync();
+        var respuesta = await admin.GetAsync(Ruta);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        return await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+    }
+}
