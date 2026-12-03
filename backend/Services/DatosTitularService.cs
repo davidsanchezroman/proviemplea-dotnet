@@ -70,7 +70,9 @@ public sealed class DatosTitularService : IDatosTitularService
             .SingleOrDefaultAsync(u => u.Id == usuarioId, ct);
         if (usuario is null) return Resultado<ExportacionTitularDto>.NoEncontrado("No se encontró la cuenta.");
 
-        var perfil = await _db.PerfilesLaborales.AsNoTracking().SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
+        var perfil = await _db.PerfilesLaborales.AsNoTracking()
+            .Include(p => p.IdiomasPerfil)
+            .SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
         var estudios = perfil is null
             ? []
             : await _db.AntecedentesEducacionales.AsNoTracking().Where(a => a.PerfilLaboralId == perfil.Id)
@@ -84,6 +86,12 @@ public sealed class DatosTitularService : IDatosTitularService
                 .OrderBy(a => a.FechaInicio).ThenBy(a => a.Id)
                 .Select(a => new ExperienciaLaboralRespuestaDto(
                     a.Id, a.Cargo, a.Empresa, a.Descripcion, a.FechaInicio, a.FechaTermino, a.ActualmenteTrabajando))
+                .ToListAsync(ct);
+        var cursos = perfil is null
+            ? []
+            : await _db.CursosComplementarios.AsNoTracking().Where(c => c.PerfilLaboralId == perfil.Id)
+                .OrderBy(c => c.AnioObtencion).ThenBy(c => c.Id)
+                .Select(c => new CursoComplementarioRespuestaDto(c.Id, c.Nombre, c.AnioObtencion))
                 .ToListAsync(ct);
         var consentimientos = await _db.Consentimientos.AsNoTracking()
             .Where(c => c.UsuarioId == usuarioId)
@@ -103,7 +111,7 @@ public sealed class DatosTitularService : IDatosTitularService
                 e.TipoEmpresa, e.Beneficios, usuario.MembresiaEmpresa.Rol)
             : null;
         return Resultado<ExportacionTitularDto>.Ok(new ExportacionTitularDto(
-            ADatos(usuario), empresa, perfil is null ? null : APerfil(perfil), estudios, experiencias, estados));
+            ADatos(usuario), empresa, perfil is null ? null : APerfil(perfil), estudios, experiencias, cursos, estados));
     }
 
     private void AgregarAuditoria(int actorId, string rol, string accion, string recurso, string recursoId, string finalidad) =>
@@ -123,8 +131,11 @@ public sealed class DatosTitularService : IDatosTitularService
         new DateTimeOffset(DateTime.SpecifyKind(u.FechaRegistro, DateTimeKind.Utc)));
 
     private static PerfilProfesionalRespuestaDto APerfil(PerfilLaboral p) => new(
-        CodigoTalento.Formatear(p.Id), p.CarreraOcupacion, p.NivelEducacional, p.AnosExperiencia,
-        p.PretensionRenta, Separar(p.CompetenciasTecnicas), Separar(p.Idiomas), p.DiscapacidadLey21015,
+        CodigoTalento.Formatear(p.Id), p.CarreraOcupacion, p.ResumenLaboral, p.NivelEducacional, p.AnosExperiencia,
+        p.PretensionRenta, Separar(p.CompetenciasTecnicas),
+        p.IdiomasPerfil.OrderBy(i => i.Id)
+            .Select(i => new IdiomaPerfilDto { Nombre = i.Nombre, Nivel = i.Nivel })
+            .ToList(), p.DiscapacidadLey21015,
         DateTime.SpecifyKind(p.FechaActualizacion, DateTimeKind.Utc));
 
     private static IReadOnlyList<string> Separar(string? valor) =>

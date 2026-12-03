@@ -17,6 +17,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<PerfilLaboral> PerfilesLaborales => Set<PerfilLaboral>();
     public DbSet<AntecedenteEducacional> AntecedentesEducacionales => Set<AntecedenteEducacional>();
     public DbSet<ExperienciaLaboral> ExperienciasLaborales => Set<ExperienciaLaboral>();
+    public DbSet<IdiomaPerfil> IdiomasPerfil => Set<IdiomaPerfil>();
+    public DbSet<CursoComplementario> CursosComplementarios => Set<CursoComplementario>();
     public DbSet<Empresa> Empresas => Set<Empresa>();
     public DbSet<OfertaLaboral> OfertasLaborales => Set<OfertaLaboral>();
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
@@ -82,6 +84,23 @@ public class ApplicationDbContext : DbContext
             e.ToTable("ExperienciasLaborales");
             e.HasOne(a => a.PerfilLaboral).WithMany(p => p.ExperienciasLaborales)
                 .HasForeignKey(a => a.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<IdiomaPerfil>(e =>
+        {
+            e.ToTable("IdiomasPerfil");
+            e.Property(i => i.Nombre).HasMaxLength(50).IsRequired();
+            e.Property(i => i.Nivel).HasMaxLength(40);
+            e.HasOne(i => i.PerfilLaboral).WithMany(p => p.IdiomasPerfil)
+                .HasForeignKey(i => i.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CursoComplementario>(e =>
+        {
+            e.ToTable("CursosComplementarios");
+            e.Property(c => c.Nombre).HasMaxLength(150).IsRequired();
+            e.HasOne(c => c.PerfilLaboral).WithMany(p => p.CursosComplementarios)
+                .HasForeignKey(c => c.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ValidacionCuenta>(e =>

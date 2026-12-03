@@ -8,10 +8,13 @@ public class TalentoVitrina
 {
     public string CodigoTalento { get; set; } = string.Empty;
     public string CarreraOcupacion { get; set; } = string.Empty;
+    public string? ResumenLaboral { get; set; }
     public string NivelEducacional { get; set; } = string.Empty;
     public int AnosExperiencia { get; set; }
     public string? CompetenciasTecnicas { get; set; }
     public string? Idiomas { get; set; }
+    public string IdiomasJson { get; set; } = "[]";
+    public string CursosComplementariosJson { get; set; } = "[]";
     public string AntecedentesEducacionalesJson { get; set; } = "[]";
     public string ExperienciasLaboralesJson { get; set; } = "[]";
     public bool? DiscapacidadLey21015 { get; set; }

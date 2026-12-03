@@ -113,7 +113,13 @@ public class AdminController : ControllerBase
             : Problem(resultado.Mensaje, statusCode: StatusCodes.Status404NotFound);
     }
 
-    /// <summary>Autoriza a la empresa solicitante a ver el contacto del vecino.</summary>
+    /// <summary>Solicitudes de CV ciego pendientes de revisión por la OMIL.</summary>
+    [HttpGet("solicitudes-talento")]
+    [ProducesResponseType(typeof(IReadOnlyList<SolicitudTalentoAdminDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult> ListarSolicitudesTalento(CancellationToken ct) =>
+        Ok(await _solicitudesTalento.ListarPendientesAsync(ct));
+
+    /// <summary>Autoriza a la empresa solicitante a recibir el CV ciego mediante la intermediación OMIL.</summary>
     [HttpPatch("solicitudes-talento/{id:int}/autorizar")]
     [ProducesResponseType(typeof(SolicitudTalentoAutorizadaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

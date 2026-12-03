@@ -43,10 +43,9 @@ public record AntecedenteEducacionalRespuestaDto(
     bool EnCurso);
 
 public record AntecedenteEducacionalAnonimoDto(
-    string Titulo,
     string NivelEducacional,
-    int AnioInicio,
-    int? AnioTermino,
+    int? AnioEgreso,
+    string? Carrera,
     bool EnCurso);
 
 public class ExperienciaLaboralDto : IValidatableObject
@@ -89,7 +88,25 @@ public record ExperienciaLaboralRespuestaDto(
     bool ActualmenteTrabajando);
 
 public record ExperienciaLaboralAnonimaDto(
+    string Empresa,
     string Cargo,
     int AnioInicio,
     int? AnioTermino,
+    string? Descripcion,
     bool ActualmenteTrabajando);
+
+/// <summary>Curso complementario que el vecino incorpora al CV ciego.</summary>
+public sealed class CursoComplementarioDto
+{
+    [Required, StringLength(150, MinimumLength = 2)]
+    public string Nombre { get; set; } = string.Empty;
+
+    [Range(1900, 2100)]
+    public int AnioObtencion { get; set; }
+}
+
+/// <summary>Curso complementario publicado en el CV ciego.</summary>
+public record CursoComplementarioRespuestaDto(int Id, string Nombre, int AnioObtencion);
+
+/// <summary>Curso complementario publicado a las empresas desde el CV ciego.</summary>
+public record CursoComplementarioAnonimoDto(string Nombre, int AnioObtencion);

@@ -21,10 +21,14 @@ Content-Type: application/json
   "codigosTalento": ["TAL-000001"]
 }
 
-### Autorizar liberación de contacto (solo AdminOMIL)
+### Revisar solicitudes pendientes de CV ciego (solo AdminOMIL)
+GET {{baseUrl}}/api/admin/solicitudes-talento
+Authorization: Bearer {{adminToken}}
+
+### Autorizar entrega del CV ciego mediante intermediación OMIL
 PATCH {{baseUrl}}/api/admin/solicitudes-talento/{{solicitudId}}/autorizar
 Authorization: Bearer {{adminToken}}
 
-### Consultar contacto tras autorización (empresa solicitante)
-GET {{baseUrl}}/api/empresas/me/solicitudes-talento/{{solicitudId}}/contacto
+### Consultar CV ciego tras autorización (empresa solicitante)
+GET {{baseUrl}}/api/empresas/me/solicitudes-talento/{{solicitudId}}/cv-ciego
 Authorization: Bearer {{token}}

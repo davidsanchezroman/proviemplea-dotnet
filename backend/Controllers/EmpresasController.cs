@@ -89,13 +89,13 @@ public class EmpresasController : ControllerBase
         this.Responder(await _solicitudes.CrearAsync(User.Id(), dto, ct),
             r => StatusCode(StatusCodes.Status201Created, r));
 
-    /// <summary>Consulta el contacto del talento solo tras autorización OMIL y mientras el proceso esté activo.</summary>
-    [HttpGet("me/solicitudes-talento/{id:int}/contacto")]
+    /// <summary>Consulta el CV ciego tras autorización OMIL y mientras el proceso siga activo.</summary>
+    [HttpGet("me/solicitudes-talento/{id:int}/cv-ciego")]
     [Authorize(Roles = Roles.Empresa)]
-    [ProducesResponseType(typeof(ContactoTalentoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(TalentoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult> ObtenerContactoSolicitudTalento(int id, CancellationToken ct) =>
-        this.Responder(await _solicitudes.ObtenerContactoAsync(User.Id(), id, ct), Ok);
+    public async Task<ActionResult> ObtenerCvCiegoSolicitudTalento(int id, CancellationToken ct) =>
+        this.Responder(await _solicitudes.ObtenerCvCiegoAsync(User.Id(), id, ct), Ok);
 }

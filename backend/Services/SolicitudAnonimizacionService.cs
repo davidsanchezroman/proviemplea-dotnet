@@ -133,14 +133,20 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
                     .Where(a => a.PerfilLaboralId == perfil.Id).ToListAsync(ct);
                 var experiencias = await _db.ExperienciasLaborales
                     .Where(e => e.PerfilLaboralId == perfil.Id).ToListAsync(ct);
+                var idiomas = await _db.IdiomasPerfil
+                    .Where(i => i.PerfilLaboralId == perfil.Id).ToListAsync(ct);
+                var cursos = await _db.CursosComplementarios
+                    .Where(c => c.PerfilLaboralId == perfil.Id).ToListAsync(ct);
                 _db.AntecedentesEducacionales.RemoveRange(estudios);
                 _db.ExperienciasLaborales.RemoveRange(experiencias);
+                _db.IdiomasPerfil.RemoveRange(idiomas);
+                _db.CursosComplementarios.RemoveRange(cursos);
                 perfil.CarreraOcupacion = "Perfil anonimizado";
+                perfil.ResumenLaboral = null;
                 perfil.NivelEducacional = "Básica";
                 perfil.AnosExperiencia = 0;
                 perfil.PretensionRenta = null;
                 perfil.CompetenciasTecnicas = null;
-                perfil.Idiomas = null;
                 perfil.DiscapacidadLey21015 = null;
                 perfil.FechaActualizacion = ahora.UtcDateTime;
             }

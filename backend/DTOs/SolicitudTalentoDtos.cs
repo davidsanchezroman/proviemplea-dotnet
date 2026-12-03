@@ -18,7 +18,7 @@ public sealed record SolicitudTalentoDto(
     bool ProcesoActivo,
     DateTimeOffset FechaSolicitudUtc);
 
-/// <summary>Resultado de autorizar la liberación de contacto a la empresa solicitante.</summary>
+/// <summary>Resultado de aprobar el envío del CV ciego a la empresa solicitante.</summary>
 public sealed record SolicitudTalentoAutorizadaDto(
     int Id,
     string CodigoTalento,
@@ -26,9 +26,10 @@ public sealed record SolicitudTalentoAutorizadaDto(
     bool ProcesoActivo,
     DateTimeOffset FechaAutorizacionUtc);
 
-/// <summary>Datos de contacto visibles para la empresa tras la autorización de la OMIL.</summary>
-public sealed record ContactoTalentoDto(
+/// <summary>Solicitud pendiente presentada a la OMIL, sin datos personales del talento.</summary>
+public sealed record SolicitudTalentoAdminDto(
+    int Id,
     string CodigoTalento,
-    string NombreCompleto,
-    string Email,
-    string? Telefono);
+    string RazonSocialEmpresa,
+    string Estado,
+    DateTimeOffset FechaSolicitudUtc);
