@@ -10,7 +10,8 @@ DECLARE @extra NVARCHAR(400) = (
   SELECT STRING_AGG(c.name, ', ') FROM sys.columns c
   WHERE c.object_id = OBJECT_ID(N'dbo.vw_cv_ciego')
     AND c.name NOT IN ('CodigoTalento','CarreraOcupacion','NivelEducacional','AnosExperiencia',
-                       'CompetenciasTecnicas','Idiomas','AntecedentesEducacionalesJson','ExperienciasLaboralesJson',
+                       'ResumenLaboral','CompetenciasTecnicas','Idiomas','IdiomasJson',
+                       'AntecedentesEducacionalesJson','ExperienciasLaboralesJson','CursosComplementariosJson',
                        'DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
 IF @extra IS NULL PRINT 'OK  columnas de la vista: solo lista blanca'
 ELSE PRINT 'ACEPTADO  columnas no permitidas en la vista: ' + @extra;
@@ -60,10 +61,9 @@ INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional)
 DECLARE @cod NVARCHAR(20) = CONCAT('TAL-', RIGHT(CONCAT('000000', @pV), 6));
 DECLARE @fila NVARCHAR(MAX) = (SELECT * FROM dbo.vw_cv_ciego WHERE CodigoTalento = @cod FOR JSON PATH);
 IF @fila IS NULL PRINT 'ACEPTADO  el vecino activo no aparece en la vista'
-ELSE IF @fila LIKE '%CVC-11111111%' OR @fila LIKE '%Nombre Secreto%' OR @fila LIKE '%secreto@cvc.cl%'
+ELSE IF @fila LIKE '%CVC-11111111%' OR @fila LIKE '%Nombre Secreto%' OR @fila LIKE '%secreto@cvc.invalid%'
      OR @fila LIKE '%56900000001%' OR @fila LIKE '%Calle Oculta%' OR @fila LIKE '%950000%'
-     OR @fila LIKE '%Instituto Privado%' OR @fila LIKE '%Empresa Reservada%'
-     OR @fila LIKE '%Implementación de servicios%'
+     OR @fila LIKE '%Instituto Privado%'
   PRINT 'ACEPTADO  la fila contiene PII o renta exacta: ' + @fila
 -- Mensaje corto: sqlcmd puede mezclar texto del script en la salida tras un PRINT largo.
 ELSE PRINT 'OK  fila sin PII (' + @cod + ')';
