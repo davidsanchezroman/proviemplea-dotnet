@@ -53,6 +53,9 @@ public static class DatosPrueba
             PretensionRenta = renta,
             DiscapacidadLey21015 = ley21015,
         };
+        if (!string.IsNullOrWhiteSpace(idiomas))
+            foreach (var idioma in idiomas.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                perfil.IdiomasPerfil.Add(new IdiomaPerfil { Nombre = idioma });
         db.PerfilesLaborales.Add(perfil);
         db.SaveChanges();
         return CodigoTalento.Formatear(perfil.Id);

@@ -54,7 +54,7 @@ public sealed class AdminApiTests : IDisposable
         (await vecino.PutAsJsonAsync("/api/vecinos/me/perfil", new
         {
             carreraOcupacion = "Analista programador", nivelEducacional = "Universitaria", anosExperiencia = 4,
-            pretensionRenta = 950000, competencias = new[] { "C#" }, idiomas = Array.Empty<string>(), discapacidadLey21015 = false,
+            pretensionRenta = 950000, competencias = new[] { "C#" }, idiomas = Array.Empty<object>(), discapacidadLey21015 = false,
         })).EnsureSuccessStatusCode();
         return id;
     }
