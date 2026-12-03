@@ -33,7 +33,7 @@ const categorias = [
             },
             {
                 q: '¿Qué documentos necesito subir?',
-                a: 'Son obligatorios el certificado de residencia (emitido por la Municipalidad o Carabineros, máximo 6 meses de antigüedad) y tu currículum vitae en formato PDF.',
+                a: 'Para el registro se solicita el comprobante de residencia. En esta etapa no se carga ni analiza el CV original: completa tu perfil y agrega directamente tus estudios, experiencias, cursos, competencias e idiomas.',
             },
         ],
     },
@@ -45,7 +45,7 @@ const categorias = [
         preguntas: [
             {
                 q: '¿Qué es el CV Ciego?',
-                a: 'Es una versión de tu perfil sin datos personales identificables (sin nombre, foto, edad, género ni dirección). Las empresas solo ven tus competencias, experiencia y habilidades, eliminando sesgos en el proceso de selección.',
+                a: 'Es un formato universal sin datos personales identificables. Las empresas pueden ver tu resumen laboral, experiencia, formación sin institución, cursos, conocimientos técnicos e idiomas con nivel. La marca Ley 21.015 solo aparece con tu autorización vigente.',
             },
             {
                 q: '¿Cómo mejoro mi visibilidad en la vitrina?',
@@ -53,7 +53,7 @@ const categorias = [
             },
             {
                 q: '¿Las empresas pueden ver mis datos personales?',
-                a: 'No. Tus datos personales solo se revelan si tú autorizas explícitamente el contacto a través de la OMIL Municipal. Siempre tendrás el control.',
+                a: 'No. La API no entrega tu nombre, correo ni teléfono a las empresas. La OMIL realiza directamente la intermediación y coordinación del contacto.',
             },
         ],
     },
@@ -65,7 +65,7 @@ const categorias = [
         preguntas: [
             {
                 q: '¿Qué pasa cuando una empresa se interesa en mi perfil?',
-                a: 'Recibirás una notificación y un mensaje de la OMIL consultando si autorizas compartir tus datos. Solo si aceptas, la OMIL coordinará el proceso de contacto con la empresa.',
+                a: 'La empresa envía una solicitud a la OMIL. El equipo la revisa y coordina la intermediación; autorizar la solicitud no libera tus datos de contacto a la empresa.',
             },
             {
                 q: '¿Cuánto dura un proceso de selección?',
@@ -73,7 +73,7 @@ const categorias = [
             },
             {
                 q: '¿Puedo rechazar una solicitud de empresa?',
-                a: 'Sí. Cuando la OMIL te notifique sobre una empresa interesada, puedes declinar sin ningún problema. Tu privacidad siempre está protegida.',
+                a: 'La coordinación de cada solicitud la gestiona la OMIL. Si quieres comunicar una preferencia sobre un proceso, contacta directamente al equipo OMIL.',
             },
         ],
     },
@@ -85,7 +85,7 @@ const categorias = [
         preguntas: [
             {
                 q: '¿Quién puede ver mi información?',
-                a: 'Solo los funcionarios OMIL de la Municipalidad de Providencia. Las empresas nunca ven tus datos personales a menos que tú lo autorices explícitamente.',
+                a: 'Las empresas aprobadas pueden consultar tu CV ciego, sin nombre, correo ni teléfono. Los funcionarios OMIL gestionan las solicitudes y la intermediación.',
             },
             {
                 q: '¿Puedo eliminar mi cuenta?',

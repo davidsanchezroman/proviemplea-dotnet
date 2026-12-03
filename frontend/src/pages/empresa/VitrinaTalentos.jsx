@@ -10,7 +10,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { vitrinaService, solicitudService } from '../../services/api';
+import { empresaService, vitrinaService } from '../../services/api';
 import { Search, Filter, Eye, Users, Briefcase, CheckCircle, Loader2 } from 'lucide-react';
 
 const VitrinaTalentos = () => {
@@ -18,10 +18,12 @@ const VitrinaTalentos = () => {
     const [loading, setLoading] = useState(true);
     const [busqueda, setBusqueda] = useState('');
     const [filtros, setFiltros] = useState({
-        nivel_educacional: '',
-        discapacidad_ley21015: '',
+        nivelEducacional: '',
+        discapacidadLey21015: '',
     });
     const [solicitando, setSolicitando] = useState(null);
+    const [error, setError] = useState('');
+    const [mensaje, setMensaje] = useState('');
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -30,11 +32,13 @@ const VitrinaTalentos = () => {
 
     const cargar = async (params = {}) => {
         setLoading(true);
+        setError('');
         try {
             const res = await vitrinaService.getTalentos(params);
             setTalentos(res.data.resultados || []);
-        } catch {
+        } catch (err) {
             setTalentos([]);
+            setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible cargar la vitrina de talentos.');
         } finally {
             setLoading(false);
         }
@@ -42,19 +46,24 @@ const VitrinaTalentos = () => {
 
     const handleBuscar = () => {
         cargar({
-            carrera: busqueda,
-            nivelEducacional: filtros.nivel_educacional || undefined,
-            soloLey21015: filtros.discapacidad_ley21015 === 'true',
+            carrera: busqueda.trim() || undefined,
+            nivelEducacional: filtros.nivelEducacional || undefined,
+            soloLey21015: filtros.discapacidadLey21015 === 'true',
         });
     };
 
-    const handleSolicitar = async (id) => {
-        setSolicitando(id);
+    const handleSolicitar = async (codigoTalento) => {
+        setSolicitando(codigoTalento);
+        setError('');
+        setMensaje('');
         try {
-            await solicitudService.crear({ id_talento: id });
-            alert('Solicitud enviada correctamente. La OMIL revisará tu solicitud.');
+            const respuesta = await empresaService.solicitarTalentos([codigoTalento]);
+            const solicitud = Array.isArray(respuesta.data) ? respuesta.data[0] : respuesta.data;
+            setMensaje(`Solicitud ${solicitud?.id ? `#${solicitud.id} ` : ''}para ${codigoTalento} registrada en estado "${solicitud?.estado || 'Pendiente OMIL'}". La OMIL revisará la solicitud.`);
         } catch (err) {
-            alert(err.response?.data?.message || 'Error al enviar solicitud.');
+            const data = err.response?.data;
+            const errores = data?.errors && Object.values(data.errors).flat();
+            setError(data?.detail || data?.title || errores?.[0] || 'No fue posible registrar la solicitud a la OMIL.');
         } finally {
             setSolicitando(null);
         }
@@ -119,32 +128,43 @@ const VitrinaTalentos = () => {
 
                             <div className="flex flex-wrap gap-3">
                                 <select
-                                    value={filtros.nivel_educacional}
-                                    onChange={e => setFiltros({ ...filtros, nivel_educacional: e.target.value })}
+                                value={filtros.nivelEducacional}
+                                onChange={e => setFiltros({ ...filtros, nivelEducacional: e.target.value })}
                                     className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none
                     text-slate-600 focus:border-[#4198B4]">
                                     <option value="">Nivel educacional</option>
-                                    <option value="Tecnica">Tecnica</option>
+                                <option value="Básica">Básica</option>
+                                <option value="Media">Media</option>
+                                <option value="Técnica">Técnica</option>
                                     <option value="Universitaria">Universitaria</option>
-                                    <option value="Media">Media</option>
                                     <option value="Postgrado">Postgrado</option>
                                 </select>
                                 <select
-                                    value={filtros.discapacidad_ley21015}
-                                    onChange={e => setFiltros({ ...filtros, discapacidad_ley21015: e.target.value })}
+                                value={filtros.discapacidadLey21015}
+                                onChange={e => setFiltros({ ...filtros, discapacidadLey21015: e.target.value })}
                                     className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none
                     text-slate-600 focus:border-[#4198B4]">
-                                    <option value="">Ley 21.015</option>
+                                <option value="">Sin filtro Ley 21.015</option>
                                     <option value="true">Solo Ley 21.015</option>
-                                    <option value="false">Sin filtro</option>
                                 </select>
-                                <button onClick={() => { setBusqueda(''); setFiltros({ nivel_educacional: '', discapacidad_ley21015: '' }); cargar(); }}
+                                <button onClick={() => { setBusqueda(''); setFiltros({ nivelEducacional: '', discapacidadLey21015: '' }); cargar(); }}
                                     className="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700
                     border border-slate-200 rounded-xl transition-colors">
                                     Limpiar filtros
                                 </button>
                             </div>
                         </div>
+
+                        {error && (
+                            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                {error}
+                            </div>
+                        )}
+                        {mensaje && (
+                            <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">
+                                {mensaje}
+                            </div>
+                        )}
 
                         {/* Grid de talentos */}
                         {loading ? (
@@ -192,6 +212,12 @@ const VitrinaTalentos = () => {
                                                 </span>
                                             )}
                                         </div>
+
+                                        {talento.resumenLaboral && (
+                                            <p className="line-clamp-3 text-xs leading-5 text-slate-600">
+                                                {talento.resumenLaboral}
+                                            </p>
+                                        )}
 
                                         {/* Nivel educacional */}
                                         {talento.nivelEducacional && (
@@ -251,7 +277,7 @@ const VitrinaTalentos = () => {
                                                 style={{ backgroundColor: '#0F243E' }}>
                                                 {solicitando === talento.codigoTalento
                                                     ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                    : 'Solicitar'}
+                                                    : 'Solicitar a OMIL'}
                                             </button>
                                         </div>
                                     </div>

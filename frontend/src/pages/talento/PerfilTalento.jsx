@@ -201,6 +201,11 @@ const PerfilTalento = () => {
                                     <p><span className="font-semibold text-slate-500">Ocupación:</span> {perfil?.carreraOcupacion || 'Sin especificar'}</p>
                                     <p><span className="font-semibold text-slate-500">Años de experiencia:</span> {perfil?.anosExperiencia ?? 'Sin especificar'}</p>
                                     <p><span className="font-semibold text-slate-500">Pretensión de renta:</span> {perfil?.pretensionRenta != null ? `$${Number(perfil.pretensionRenta).toLocaleString('es-CL')} CLP` : 'Sin especificar'}</p>
+                                    {perfil?.resumenLaboral && (
+                                        <p className="whitespace-pre-line leading-6">
+                                            <span className="font-semibold text-slate-500">Resumen:</span> {perfil.resumenLaboral}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -221,7 +226,12 @@ const PerfilTalento = () => {
                                 <div className="space-y-3">
                                     {[
                                         { label: 'Nivel educacional', valor: perfil?.nivelEducacional },
-                                        { label: 'Idiomas', valor: perfil?.idiomas?.join(', ') },
+                                        {
+                                            label: 'Idiomas',
+                                            valor: perfil?.idiomas?.map(idioma =>
+                                                `${idioma.nombre} (${idioma.nivel || 'nivel no informado'})`
+                                            ).join(', '),
+                                        },
                                     ].map(({ label, valor }) => (
                                         <div key={label} className="flex items-center justify-between
                       py-2 border-b border-slate-50">

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { vitrinaService } from '../../services/api';
-import { ArrowLeft, Briefcase, CheckCircle, Clock, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
+import { ArrowLeft, Award, Briefcase, CheckCircle, Clock, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
 
 const DetalleTalento = () => {
     const { id } = useParams();
@@ -53,6 +53,17 @@ const DetalleTalento = () => {
                             </div>
                         </div>
 
+                        {talento.resumenLaboral && (
+                            <section className="rounded-2xl border bg-white p-6">
+                                <h3 className="mb-3 text-sm font-black uppercase tracking-wider text-slate-400">
+                                    Resumen laboral
+                                </h3>
+                                <p className="whitespace-pre-line text-sm leading-6 text-slate-700">
+                                    {talento.resumenLaboral}
+                                </p>
+                            </section>
+                        )}
+
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="bg-white rounded-2xl border p-5">
                                 <p className="text-xs font-bold text-slate-400 uppercase mb-2 flex items-center gap-2"><GraduationCap className="w-4 h-4" />Educación</p>
@@ -82,11 +93,13 @@ const DetalleTalento = () => {
                                 {talento.antecedentesEducacionales?.length ? (
                                     <ul className="space-y-3">
                                         {talento.antecedentesEducacionales.map((estudio, index) => (
-                                            <li key={`${estudio.titulo}-${estudio.anioInicio}-${index}`} className="rounded-xl bg-slate-50 p-4">
-                                                <p className="font-bold text-[#0F243E]">{estudio.titulo}</p>
-                                                <p className="mt-1 text-sm text-slate-600">{estudio.nivelEducacional}</p>
+                                            <li key={`${estudio.carrera || estudio.nivelEducacional}-${estudio.anioEgreso}-${index}`} className="rounded-xl bg-slate-50 p-4">
+                                                <p className="font-bold text-[#0F243E]">{estudio.nivelEducacional}</p>
+                                                {['Técnica', 'Universitaria'].includes(estudio.nivelEducacional) && estudio.carrera && (
+                                                    <p className="mt-1 text-sm text-slate-600">{estudio.carrera}</p>
+                                                )}
                                                 <p className="mt-2 text-xs text-slate-500">
-                                                    {estudio.anioInicio} — {estudio.enCurso ? 'En curso' : estudio.anioTermino ?? 'Sin fecha de término'}
+                                                    {estudio.enCurso ? 'En curso' : estudio.anioEgreso ?? 'Año de egreso no informado'}
                                                 </p>
                                             </li>
                                         ))}
@@ -102,16 +115,38 @@ const DetalleTalento = () => {
                                     <ul className="space-y-3">
                                         {talento.experienciasLaborales.map((experiencia, index) => (
                                             <li key={`${experiencia.cargo}-${experiencia.anioInicio}-${index}`} className="rounded-xl bg-slate-50 p-4">
+                                                <p className="text-sm text-slate-600">{experiencia.empresa}</p>
                                                 <p className="font-bold text-[#0F243E]">{experiencia.cargo}</p>
                                                 <p className="mt-2 text-xs text-slate-500">
                                                     {experiencia.anioInicio} — {experiencia.actualmenteTrabajando ? 'Actualidad' : experiencia.anioTermino ?? 'Sin fecha de término'}
                                                 </p>
+                                                {experiencia.descripcion && (
+                                                    <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
+                                                        {experiencia.descripcion}
+                                                    </p>
+                                                )}
                                             </li>
                                         ))}
                                     </ul>
                                 ) : <p className="text-sm text-slate-400">Sin experiencia laboral registrada.</p>}
                             </section>
                         </div>
+
+                        <section className="rounded-2xl border bg-white p-6">
+                            <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wider text-slate-400">
+                                <Award className="h-4 w-4" /> Cursos complementarios
+                            </h3>
+                            {talento.cursosComplementarios?.length ? (
+                                <ul className="space-y-2">
+                                    {talento.cursosComplementarios.map((curso, index) => (
+                                        <li key={`${curso.nombre}-${curso.anioObtencion}-${index}`} className="rounded-xl bg-slate-50 p-4">
+                                            <p className="font-bold text-[#0F243E]">{curso.nombre}</p>
+                                            <p className="mt-1 text-xs text-slate-500">{curso.anioObtencion}</p>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : <p className="text-sm text-slate-400">Sin cursos complementarios informados.</p>}
+                        </section>
 
                         <div className="bg-white rounded-2xl border p-6">
                             <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2"><Zap className="w-4 h-4" />Competencias técnicas</h3>
@@ -130,7 +165,11 @@ const DetalleTalento = () => {
                             <h3 className="text-sm font-black uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-2"><Globe className="w-4 h-4" />Idiomas</h3>
                             {talento.idiomas?.length ? (
                                 <div className="flex flex-wrap gap-2">
-                                    {talento.idiomas.map((idioma, i) => <span key={i} className="px-3 py-1.5 rounded-xl bg-slate-100 text-sm text-slate-700">{idioma}</span>)}
+                                    {talento.idiomas.map((idioma, i) => (
+                                        <span key={`${idioma.nombre}-${i}`} className="px-3 py-1.5 rounded-xl bg-slate-100 text-sm text-slate-700">
+                                            {idioma.nombre} · {idioma.nivel || 'Nivel no informado'}
+                                        </span>
+                                    ))}
                                 </div>
                             ) : <p className="text-sm text-slate-400">Sin idiomas informados.</p>}
                         </div>

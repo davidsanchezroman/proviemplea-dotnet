@@ -83,8 +83,10 @@ export const talentoService = {
     addLaboral: (datos) => api.post('/vecinos/me/perfil/experiencias', datos),
     updateLaboral: (id, datos) => api.put(`/vecinos/me/perfil/experiencias/${id}`, datos),
     deleteLaboral: (id) => api.delete(`/vecinos/me/perfil/experiencias/${id}`),
-    updateCompetencias: (datos) => api.put('/vecinos/me/perfil', datos),
-    updateIdiomas: (datos) => api.put('/vecinos/me/perfil', datos),
+    getCursos: () => api.get('/vecinos/me/perfil/cursos'),
+    addCurso: (datos) => api.post('/vecinos/me/perfil/cursos', datos),
+    updateCurso: (id, datos) => api.put(`/vecinos/me/perfil/cursos/${id}`, datos),
+    deleteCurso: (id) => api.delete(`/vecinos/me/perfil/cursos/${id}`),
     getMisSolicitudes: () => Promise.resolve({ data: [] }),
     getEstadisticas: () => Promise.resolve({ data: [] }),
     getHistorial: () => Promise.resolve({ data: [] }),
@@ -114,10 +116,10 @@ export const archivoService = {
 };
 
 export const perfeccionamientoService = {
-    getMisCursos: () => Promise.resolve({ data: [] }),
-    addCurso: (datos) => Promise.resolve({ data: datos }),
-    updateCurso: (id, datos) => Promise.resolve({ data: datos }),
-    deleteCurso: (id) => Promise.resolve({ data: null }),
+    getMisCursos: () => talentoService.getCursos(),
+    addCurso: (datos) => talentoService.addCurso(datos),
+    updateCurso: (id, datos) => talentoService.updateCurso(id, datos),
+    deleteCurso: (id) => talentoService.deleteCurso(id),
 };
 
 export const empresaService = {
@@ -126,6 +128,8 @@ export const empresaService = {
     getUsuarios: () => api.get('/empresas/me/usuarios'),
     addUsuario: (datos) => api.post('/empresas/me/usuarios', datos),
     deleteUsuario: (id) => api.delete(`/empresas/me/usuarios/${id}`),
+    solicitarTalentos: (codigosTalento) =>
+        api.post('/empresas/me/solicitudes-talento', { codigosTalento }),
     getSolicitudes: () => Promise.resolve({ data: [] }),
 };
 
@@ -153,6 +157,9 @@ export const adminService = {
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
+    getSolicitudesTalentoPendientes: () => api.get('/admin/solicitudes-talento'),
+    autorizarSolicitudTalento: (id) =>
+        api.patch(`/admin/solicitudes-talento/${id}/autorizar`),
     getSolicitudes: () => Promise.resolve({ data: [] }),
     getEstadisticas: async () => {
         const [talentosAprobados, talentosPendientes, empresasAprobadas, empresasPendientes] =

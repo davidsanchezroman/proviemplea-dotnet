@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { talentoService } from '../../services/api';
+import { perfeccionamientoService, talentoService } from '../../services/api';
 import {
-    AlertCircle, Briefcase, CheckCircle, Clock3, GraduationCap, Loader2,
+    AlertCircle, Award, Briefcase, CheckCircle, Clock3, GraduationCap, Loader2,
     Pencil, Plus, Trash2, X,
 } from 'lucide-react';
 
@@ -28,6 +28,11 @@ const nuevaExperiencia = () => ({
     actualmenteTrabajando: false,
 });
 
+const nuevoCurso = () => ({
+    nombre: '',
+    anioObtencion: new Date().getFullYear(),
+});
+
 const obtenerError = (error, alternativa) => {
     const data = error.response?.data;
     if (data?.detail || data?.title) return data.detail || data.title;
@@ -49,8 +54,10 @@ const Antecedentes = () => {
     const [perfilExiste, setPerfilExiste] = useState(false);
     const [estudios, setEstudios] = useState([]);
     const [experiencias, setExperiencias] = useState([]);
+    const [cursos, setCursos] = useState([]);
     const [estudioEditando, setEstudioEditando] = useState(null);
     const [experienciaEditando, setExperienciaEditando] = useState(null);
+    const [cursoEditando, setCursoEditando] = useState(null);
     const [guardando, setGuardando] = useState('');
     const [eliminando, setEliminando] = useState('');
     const [error, setError] = useState('');
@@ -62,13 +69,15 @@ const Antecedentes = () => {
             try {
                 await talentoService.getPerfil();
                 if (activo) setPerfilExiste(true);
-                const [estudiosRes, experienciasRes] = await Promise.all([
+                const [estudiosRes, experienciasRes, cursosRes] = await Promise.all([
                     talentoService.getEstudios(),
                     talentoService.getExperiencias(),
+                    perfeccionamientoService.getMisCursos(),
                 ]);
                 if (activo) {
                     setEstudios(estudiosRes.data || []);
                     setExperiencias(experienciasRes.data || []);
+                    setCursos(cursosRes.data || []);
                 }
             } catch (err) {
                 if (activo) {
@@ -160,6 +169,33 @@ const Antecedentes = () => {
         }
     };
 
+    const guardarCurso = async (event) => {
+        event.preventDefault();
+        const actual = cursoEditando;
+        setGuardando('curso');
+        setError('');
+        setMensaje('');
+        const datos = {
+            nombre: actual.nombre.trim(),
+            anioObtencion: Number(actual.anioObtencion),
+        };
+        try {
+            const respuesta = actual.id
+                ? await perfeccionamientoService.updateCurso(actual.id, datos)
+                : await perfeccionamientoService.addCurso(datos);
+            setCursos(prev => [
+                ...prev.filter(curso => curso.id !== respuesta.data.id),
+                respuesta.data,
+            ].sort((a, b) => b.anioObtencion - a.anioObtencion));
+            setCursoEditando(null);
+            setMensaje(actual.id ? 'Curso complementario actualizado.' : 'Curso complementario agregado.');
+        } catch (err) {
+            setError(obtenerError(err, 'No fue posible guardar el curso complementario.'));
+        } finally {
+            setGuardando('');
+        }
+    };
+
     const eliminarEstudio = async (estudio) => {
         if (!window.confirm(`¿Eliminar el antecedente "${estudio.titulo}"?`)) return;
         setEliminando(`estudio-${estudio.id}`);
@@ -187,6 +223,22 @@ const Antecedentes = () => {
             setMensaje('Experiencia laboral eliminada.');
         } catch (err) {
             setError(obtenerError(err, 'No fue posible eliminar la experiencia laboral.'));
+        } finally {
+            setEliminando('');
+        }
+    };
+
+    const eliminarCurso = async (curso) => {
+        if (!window.confirm(`¿Eliminar el curso "${curso.nombre}"?`)) return;
+        setEliminando(`curso-${curso.id}`);
+        setError('');
+        setMensaje('');
+        try {
+            await perfeccionamientoService.deleteCurso(curso.id);
+            setCursos(prev => prev.filter(item => item.id !== curso.id));
+            setMensaje('Curso complementario eliminado.');
+        } catch (err) {
+            setError(obtenerError(err, 'No fue posible eliminar el curso complementario.'));
         } finally {
             setEliminando('');
         }
@@ -416,6 +468,105 @@ const Antecedentes = () => {
                                                         </button>
                                                         <button type="button" disabled={!!guardando || !!eliminando} onClick={() => eliminarExperiencia(experiencia)} aria-label={`Eliminar ${experiencia.cargo}`} className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
                                                             {eliminando === `experiencia-${experiencia.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                                                            Eliminar
+                                                        </button>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </section>
+
+                                <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+                                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                        <div className="flex items-center gap-3">
+                                            <div className="rounded-xl bg-[#E8F4F7] p-2.5 text-[#287A96]">
+                                                <Award className="h-5 w-5" />
+                                            </div>
+                                            <div>
+                                                <h2 className="font-bold text-[#0F243E]">Cursos complementarios</h2>
+                                                <p className="text-sm text-slate-500">{cursos.length} curso(s)</p>
+                                            </div>
+                                        </div>
+                                        {!cursoEditando && (
+                                            <button
+                                                type="button"
+                                                onClick={() => { setError(''); setCursoEditando(nuevoCurso()); }}
+                                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4198B4] px-4 py-2.5 text-sm font-bold text-white"
+                                            >
+                                                <Plus className="h-4 w-4" /> Agregar curso
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {cursoEditando && (
+                                        <form onSubmit={guardarCurso} className="grid grid-cols-1 gap-4 rounded-xl border border-[#D4E9EF] bg-[#F7FBFC] p-5 md:grid-cols-2">
+                                            <h3 className="font-bold text-[#0F243E] md:col-span-2">
+                                                {cursoEditando.id ? 'Editar curso complementario' : 'Nuevo curso complementario'}
+                                            </h3>
+                                            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
+                                                Nombre del curso
+                                                <input
+                                                    className={inputClass}
+                                                    value={cursoEditando.nombre}
+                                                    onChange={e => setCursoEditando({ ...cursoEditando, nombre: e.target.value })}
+                                                    required
+                                                    minLength={2}
+                                                    maxLength={150}
+                                                />
+                                            </label>
+                                            <label className="text-sm font-semibold text-slate-700">
+                                                Año de obtención
+                                                <input
+                                                    className={inputClass}
+                                                    type="number"
+                                                    min="1900"
+                                                    max="2100"
+                                                    value={cursoEditando.anioObtencion}
+                                                    onChange={e => setCursoEditando({ ...cursoEditando, anioObtencion: e.target.value })}
+                                                    required
+                                                />
+                                            </label>
+                                            <div className="flex flex-wrap items-end justify-end gap-2">
+                                                <button type="button" onClick={() => setCursoEditando(null)} className={botonSecundario}>
+                                                    <X className="h-4 w-4" /> Cancelar
+                                                </button>
+                                                <button type="submit" disabled={guardando === 'curso'} className="inline-flex items-center gap-2 rounded-xl bg-[#0F243E] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                                                    {guardando === 'curso' && <Loader2 className="h-4 w-4 animate-spin" />}
+                                                    {cursoEditando.id ? 'Guardar cambios' : 'Guardar curso'}
+                                                </button>
+                                            </div>
+                                        </form>
+                                    )}
+
+                                    {cursos.length === 0 ? (
+                                        <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">Aún no has agregado cursos complementarios.</p>
+                                    ) : (
+                                        <ul className="space-y-3">
+                                            {cursos.map(curso => (
+                                                <li key={curso.id} className="flex flex-col justify-between gap-4 rounded-xl border border-slate-100 p-4 sm:flex-row sm:items-center">
+                                                    <div className="min-w-0">
+                                                        <h3 className="font-bold text-slate-800">{curso.nombre}</h3>
+                                                        <p className="mt-1 text-sm text-slate-500">{curso.anioObtencion}</p>
+                                                    </div>
+                                                    <div className="flex shrink-0 gap-2">
+                                                        <button
+                                                            type="button"
+                                                            disabled={!!guardando || !!eliminando}
+                                                            onClick={() => { setError(''); setCursoEditando({ ...curso }); }}
+                                                            aria-label={`Editar ${curso.nombre}`}
+                                                            className={botonSecundario}
+                                                        >
+                                                            <Pencil className="h-4 w-4" /> Editar
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={!!guardando || !!eliminando}
+                                                            onClick={() => eliminarCurso(curso)}
+                                                            aria-label={`Eliminar ${curso.nombre}`}
+                                                            className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                                                        >
+                                                            {eliminando === `curso-${curso.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
                                                             Eliminar
                                                         </button>
                                                     </div>
