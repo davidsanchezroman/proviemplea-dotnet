@@ -91,7 +91,7 @@ test.describe('Cursos complementarios', () => {
 });
 
 test.describe('Antecedentes en la vitrina', () => {
-  test('E2E-30 la vitrina publica empresa y descripción de la experiencia, pero no la institución', async () => {
+  test('E2E-30 la vitrina publica cargos y carrera, sin empleador, descripción ni institución', async () => {
     const vecino = { token: tokenDe('vecino') };
     const perfil = (await api(vecino.token, 'GET', '/vecinos/me/perfil')).body;
     const estudio = (await api(vecino.token, 'GET', '/vecinos/me/perfil/estudios')).body[0];
@@ -108,8 +108,10 @@ test.describe('Antecedentes en la vitrina', () => {
     expect(talento.antecedentesEducacionales.map((a) => a.carrera)).toContain(estudio.titulo);
     expect(talento.experienciasLaborales.map((e) => e.cargo)).toContain(experiencia.cargo);
     for (const a of talento.antecedentesEducacionales) expect(Object.keys(a)).not.toContain('institucion');
-    expect(talento.experienciasLaborales).toContainEqual(
-      expect.objectContaining({ empresa: experiencia.empresa, descripcion: experiencia.descripcion }));
-    expect(crudo).not.toContain(estudio.institucion);
+    // Empleador y descripción quedan para el CV completo (/cv-ciego tras la autorización OMIL, E2E-39/48).
+    for (const e of talento.experienciasLaborales) expect(Object.keys(e)).not.toContain('empresa');
+    for (const oculto of [estudio.institucion, experiencia.empresa, experiencia.descripcion].filter(Boolean)) {
+      expect(crudo).not.toContain(oculto);
+    }
   });
 });

@@ -1,17 +1,20 @@
-// CV ciego de punta a punta (PB_09, RF_02): un vecino nuevo carga su perfil, un estudio y una
-// experiencia por la API; la empresa ve en la vitrina el CV ciego acordado con la OMIL (vw_cv_ciego, V17):
-// empresa, cargo y descripción sí; institución, datos personales y renta exacta no.
-// No depende de los datos de demo. El vecino @e2e.invalid se rechaza al terminar.
+// CV ciego de punta a punta (PB_09, RF_02, PB_14): un vecino nuevo carga su perfil, un estudio y una
+// experiencia por la API. La vitrina publica el resumen (cargo y años, sin empleador ni descripción);
+// el CV completo (empresa y descripción) llega solo por /cv-ciego cuando la OMIL autoriza la solicitud.
+// Institución, datos personales y renta exacta nunca. No depende de los datos de demo.
+// El vecino @e2e.invalid se rechaza y la solicitud se cierra al terminar.
 import { test, expect } from '@playwright/test';
 import { api, loginApi, PATRONES_PII, registrarVecinoE2E, tokenDe } from '../soporte.js';
 
 const CON_LOGIN = 150_000;   // loginApi espera 61 s si choca con el límite de 10 logins/min
 const MOTIVO_LIMPIEZA = 'Vecino de prueba E2E, se rechaza al terminar.';
+const MOTIVO_CIERRE = 'Solicitud de prueba E2E, se cierra al terminar.';
 
 test.describe('CV ciego en la vitrina', () => {
-  test('E2E-39 el CV cargado por API llega a la vitrina con empresa y descripción, sin institución ni renta exacta', async () => {
+  test('E2E-39 la vitrina publica el resumen y el CV completo llega solo con la solicitud autorizada', async () => {
     test.setTimeout(CON_LOGIN);
     const vecino = await registrarVecinoE2E('8');
+    let solicitudId;
     try {
       // DetectorPii rechaza dígitos largos y palabras del nombre ("Vecino Prueba E2E"): textos con letras.
       const marca = [...vecino.sufijo].map((d) => 'abcdefghij'[d]).join('');
@@ -61,17 +64,41 @@ test.describe('CV ciego en la vitrina', () => {
         { nivelEducacional: 'Técnica', anioEgreso: 2020, carrera: 'Técnico en analítica', enCurso: false },
       ]);
       expect(talento.experienciasLaborales).toEqual([
-        { empresa: publico.empresa, cargo: 'Analista de reportes', anioInicio: 2021, anioTermino: null,
-          descripcion: publico.descripcion, actualmenteTrabajando: true },
+        { cargo: 'Analista de reportes', anioInicio: 2021, anioTermino: null, actualmenteTrabajando: true },
       ]);
       expect(talento.rangoRenta).toBe('$800.000 - $1.199.999');   // se publica el rango, no el monto
 
-      const crudo = JSON.stringify(vitrina.body);
-      for (const texto of [institucion, vecino.email, 'Vecino Prueba E2E', '950000', '950.000']) {
+      // El detalle por código entrega el mismo resumen.
+      const detalle = await api(tokenDe('empresa'), 'GET', `/talentos/${talento.codigoTalento}`);
+      expect(detalle.status).toBe(200);
+      expect(detalle.body).toEqual(talento);
+
+      const crudo = JSON.stringify([vitrina.body, detalle.body]);
+      for (const texto of [institucion, publico.empresa, publico.descripcion, vecino.email, 'Vecino Prueba E2E', '950000', '950.000']) {
         expect(crudo).not.toContain(texto);
       }
       for (const patron of Object.values(PATRONES_PII)) expect(crudo).not.toMatch(patron);
+
+      // Con la solicitud autorizada por la OMIL, la empresa recibe el CV completo.
+      const creada = await api(tokenDe('empresa'), 'POST', '/empresas/me/solicitudes-talento', { codigosTalento: [talento.codigoTalento] });
+      expect(creada.status).toBe(201);
+      solicitudId = creada.body[0].id;
+      const rutaCv = `/empresas/me/solicitudes-talento/${solicitudId}/cv-ciego`;
+      expect((await api(tokenDe('empresa'), 'GET', rutaCv)).status).toBe(403);
+      expect((await api(tokenDe('admin'), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/autorizar`)).status).toBe(200);
+      const cv = await api(tokenDe('empresa'), 'GET', rutaCv);
+      expect(cv.status).toBe(200);
+      expect(cv.body.experienciasLaborales).toEqual([
+        { empresa: publico.empresa, cargo: 'Analista de reportes', anioInicio: 2021, anioTermino: null,
+          descripcion: publico.descripcion, actualmenteTrabajando: true },
+      ]);
+      const crudoCv = JSON.stringify(cv.body);
+      for (const texto of [institucion, vecino.email, 'Vecino Prueba E2E', '950000']) expect(crudoCv).not.toContain(texto);
+      for (const patron of Object.values(PATRONES_PII)) expect(crudoCv).not.toMatch(patron);
     } finally {
+      if (solicitudId) {
+        await api(tokenDe('admin'), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/etapa`, { estado: 'Cerrada', motivo: MOTIVO_CIERRE });
+      }
       const r = await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Rechazada', motivo: MOTIVO_LIMPIEZA });
       if (r.status !== 200) console.warn(`Limpieza E2E: no se pudo rechazar al vecino ${vecino.id} (HTTP ${r.status})`);
     }

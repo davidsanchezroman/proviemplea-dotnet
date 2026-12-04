@@ -1,0 +1,115 @@
+// Vitrina resumida y solicitudes desde la pantalla de la empresa (PB_11, PB_12, PB_14; acuerdo OMIL 26/11).
+// E2E-46: el detalle por código muestra el perfil resumido, sin empleador ni descripción.
+// E2E-47: los filtros de competencias y años de experiencia llegan a la API.
+// E2E-48: la empresa solicita desde el detalle, la OMIL autoriza y la empresa abre el CV ciego completo
+//         desde "Seguimiento"; nunca ve nombre, correo ni teléfono.
+// Usa un vecino @e2e.invalid (prefijo de RUN 7) que se rechaza al terminar; la solicitud se cierra con motivo.
+// Las pruebas dependen entre sí: ejecutar el archivo completo, no una sola con --grep.
+import { test, expect } from '@playwright/test';
+import { api, loginApi, PATRONES_PII, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
+
+const CON_LOGIN = 150_000;   // loginApi espera 61 s si choca con el límite de 10 logins/min
+const MOTIVO_LIMPIEZA = 'Vecino de prueba E2E, se rechaza al terminar.';
+const MOTIVO_CIERRE = 'Solicitud de prueba E2E, se cierra al terminar.';
+
+test.use({ storageState: sesion('empresa') });
+
+test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
+  let vecino;
+  let codigo;
+  let solicitudId;
+  let publico;
+
+  test.beforeAll(async () => {
+    test.setTimeout(CON_LOGIN);
+    vecino = await registrarVecinoE2E('7');
+    // DetectorPii rechaza dígitos y palabras del nombre ("Vecino Prueba E2E"): textos con letras.
+    const marca = [...vecino.sufijo].map((d) => 'abcdefghij'[d]).join('');
+    publico = { empresa: `Comercial Oculta ${marca}`, descripcion: `Gestion de inventario ${marca}` };
+    const { token } = await loginApi(vecino.email, vecino.password);
+    const perfil = await api(token, 'PUT', '/vecinos/me/perfil', {
+      carreraOcupacion: `Bodeguero ${marca}`, nivelEducacional: 'Media', anosExperiencia: 4,
+      competencias: ['Inventario'], idiomas: [],
+    });
+    expect(perfil.status).toBe(201);
+    codigo = perfil.body.codigoTalento;
+    const experiencia = await api(token, 'POST', '/vecinos/me/perfil/experiencias', {
+      cargo: 'Encargado de bodega', empresa: publico.empresa, descripcion: publico.descripcion,
+      fechaInicio: '2020-02-03', actualmenteTrabajando: true,
+    });
+    expect(experiencia.status).toBe(201);
+    expect((await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Aprobada' })).status).toBe(200);
+  });
+
+  test.afterAll(async () => {
+    if (solicitudId) {
+      const cierre = await api(tokenDe('admin'), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/etapa`, { estado: 'Cerrada', motivo: MOTIVO_CIERRE });
+      if (cierre.status !== 200) console.warn(`Limpieza E2E: no se pudo cerrar la solicitud ${solicitudId} (HTTP ${cierre.status})`);
+    }
+    if (vecino) {
+      const r = await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Rechazada', motivo: MOTIVO_LIMPIEZA });
+      if (r.status !== 200) console.warn(`Limpieza E2E: no se pudo rechazar al vecino ${vecino.id} (HTTP ${r.status})`);
+    }
+  });
+
+  test('E2E-46 el detalle por código muestra el perfil resumido, sin empleador ni descripción', async ({ page }) => {
+    const respuesta = page.waitForResponse((r) => r.url().includes(`/api/talentos/${codigo}`));
+    await page.goto(`/empresa/talento/${codigo}`);
+    expect((await respuesta).status()).toBe(200);
+
+    await expect(page.getByRole('heading', { name: 'Perfil resumido' })).toBeVisible();
+    await expect(page.getByText('Encargado de bodega')).toBeVisible();
+    const texto = await page.locator('main').innerText();
+    for (const oculto of [publico.empresa, publico.descripcion, 'Vecino Prueba E2E', vecino.email]) {
+      expect(texto).not.toContain(oculto);
+    }
+  });
+
+  test('E2E-47 los filtros de competencias y años llegan a la API', async ({ page }) => {
+    await page.goto('/empresa/vitrina');
+    await page.waitForResponse((r) => r.url().includes('/api/talentos'));
+
+    const filtrada = page.waitForResponse((r) => r.url().includes('competencias=Inventario') && r.url().includes('anosExperienciaMinimo=4'));
+    await page.getByLabel('Competencias').fill('Inventario');
+    await page.getByLabel('Años de experiencia mínimos').fill('4');
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    const datos = await (await filtrada).json();
+
+    expect(datos.resultados.map((t) => t.codigoTalento)).toContain(codigo);
+    for (const t of datos.resultados) {
+      expect(t.anosExperiencia).toBeGreaterThanOrEqual(4);
+      expect(t.competencias.map((c) => c.toLowerCase())).toContain('inventario');
+    }
+  });
+
+  test('E2E-48 la empresa solicita, la OMIL autoriza y la empresa abre el CV ciego completo', async ({ page }) => {
+    await page.goto(`/empresa/talento/${codigo}`);
+    const creada = page.waitForResponse((r) => r.url().includes('/api/empresas/me/solicitudes-talento') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Solicitar a OMIL' }).click();
+    const cuerpo = await (await creada).json();
+    solicitudId = cuerpo[0].id;
+    await expect(page.getByRole('status')).toContainText('Pendiente OMIL');
+
+    // Antes de autorizar: aparece en Seguimiento sin botón de CV.
+    await page.goto('/empresa/seguimiento');
+    const fila = page.getByTestId('solicitud-empresa').filter({ hasText: `Solicitud #${solicitudId}` });
+    await expect(fila).toContainText('Pendiente OMIL');
+    await expect(fila.getByRole('button', { name: 'Ver CV ciego' })).toHaveCount(0);
+
+    // La OMIL autoriza (su pantalla está cubierta por E2E-45).
+    expect((await api(tokenDe('admin'), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/autorizar`)).status).toBe(200);
+
+    await page.reload();
+    await expect(fila).toContainText('Autorizada');
+    const cv = page.waitForResponse((r) => r.url().includes(`/solicitudes-talento/${solicitudId}/cv-ciego`));
+    await fila.getByRole('button', { name: 'Ver CV ciego' }).click();
+    expect((await cv).status()).toBe(200);
+
+    await expect(page.getByRole('heading', { name: 'CV Ciego completo' })).toBeVisible();
+    await expect(page.getByText(publico.empresa)).toBeVisible();
+    await expect(page.getByText(publico.descripcion)).toBeVisible();
+    const texto = await page.locator('main').innerText();
+    expect(texto).not.toContain('Vecino Prueba E2E');
+    for (const patron of Object.values(PATRONES_PII)) expect(texto).not.toMatch(patron);
+  });
+});

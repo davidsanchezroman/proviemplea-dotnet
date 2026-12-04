@@ -4,13 +4,14 @@ import { PATRONES_PII, sesion } from '../soporte.js';
 
 test.use({ storageState: sesion('empresa') });
 
-// V17 (alcance OMIL, PB_14): resumen, cursos, idiomas con nivel y experiencias con empresa y descripción;
-// nunca institución ni datos personales.
+// Vitrina resumida (acuerdo OMIL 26/11, PB_14): resumen, idiomas con nivel, formación y cargos con años.
+// Empleador, descripción y cursos solo por /cv-ciego con la solicitud autorizada; nunca institución ni PII.
 const CLAVES_PERMITIDAS = [
   'anosExperiencia', 'antecedentesEducacionales', 'carreraOcupacion', 'codigoTalento', 'competencias',
   'discapacidadLey21015', 'experienciasLaborales', 'idiomas', 'nivelEducacional', 'rangoRenta',
-  'resumenLaboral', 'cursosComplementarios',
+  'resumenLaboral',
 ];
+const CLAVES_EXPERIENCIA = ['actualmenteTrabajando', 'anioInicio', 'anioTermino', 'cargo'];
 
 test.describe('Vitrina de talentos (empresa aprobada)', () => {
   test('E2E-12 lista talentos anónimos con código TAL y sin PII', async ({ page }) => {
@@ -23,6 +24,7 @@ test.describe('Vitrina de talentos (empresa aprobada)', () => {
       // RNF_01: la API solo entrega campos profesionales.
       expect(Object.keys(talento).every((k) => CLAVES_PERMITIDAS.includes(k))).toBe(true);
       expect(talento.codigoTalento).toMatch(/^TAL-\d+/);
+      for (const exp of talento.experienciasLaborales) expect(Object.keys(exp).sort()).toEqual(CLAVES_EXPERIENCIA);
     }
 
     const primero = datos.resultados[0].codigoTalento;
