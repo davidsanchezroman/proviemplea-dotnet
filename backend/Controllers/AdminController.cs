@@ -140,7 +140,7 @@ public class AdminController : ControllerBase
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
-        Ok(await _solicitudesTalento.ListarAsync(estado, pagina, tamanoPagina, ct));
+        Ok(await _solicitudesTalento.ListarAsync(estado, pagina, tamanoPagina, ct: ct));
 
     /// <summary>Detalle de una solicitud de talento con su historial de etapas.</summary>
     [HttpGet("solicitudes-talento/{id:int}")]

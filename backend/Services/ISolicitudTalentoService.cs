@@ -17,7 +17,7 @@ public interface ISolicitudTalentoService
 
     /// <summary>Seguimiento de la OMIL: solicitudes por estado, de la más antigua a la más reciente.</summary>
     Task<PaginaDto<SolicitudTalentoAdminDto>> ListarAsync(
-        string? estado, int pagina, int tamanoPagina, CancellationToken ct = default, int? empresaId = null);
+        string? estado, int pagina, int tamanoPagina, int? empresaId = null, CancellationToken ct = default);
 
     /// <summary>Solicitudes de la empresa del usuario, la más reciente primero (sin datos personales). Solo empresas aprobadas.</summary>
     Task<Resultado<PaginaDto<SolicitudTalentoAdminDto>>> ListarDeEmpresaAsync(

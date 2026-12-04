@@ -293,11 +293,11 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
                 "Tu empresa aún no ha sido aprobada por la OMIL.");
 
         return Resultado<PaginaDto<SolicitudTalentoAdminDto>>.Ok(
-            await ListarAsync(estado, pagina, tamanoPagina, ct, empresaId));
+            await ListarAsync(estado, pagina, tamanoPagina, empresaId, ct));
     }
 
     public async Task<PaginaDto<SolicitudTalentoAdminDto>> ListarAsync(
-        string? estado, int pagina, int tamanoPagina, CancellationToken ct = default, int? empresaId = null)
+        string? estado, int pagina, int tamanoPagina, int? empresaId = null, CancellationToken ct = default)
     {
         var consulta = _db.SolicitudesTalento.AsNoTracking();
         if (empresaId is not null)
