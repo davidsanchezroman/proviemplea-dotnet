@@ -118,6 +118,8 @@ function App() {
               <PrivateRoute roles={[ROLES.EMPRESA]}><VitrinaTalentos /></PrivateRoute>} />
             <Route path="/empresa/talento/:id" element={
               <PrivateRoute roles={[ROLES.EMPRESA]}><DetalleTalento /></PrivateRoute>} />
+            <Route path="/empresa/solicitudes/:solicitudId/cv-ciego" element={
+              <PrivateRoute roles={[ROLES.EMPRESA]}><DetalleTalento /></PrivateRoute>} />
             <Route path="/empresa/seguimiento" element={
               <PrivateRoute roles={[ROLES.EMPRESA]}><SeguimientoCandidatos /></PrivateRoute>} />
             <Route path="/empresa/historial" element={

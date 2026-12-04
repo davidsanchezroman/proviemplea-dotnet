@@ -13,14 +13,27 @@ import Sidebar from '../../components/layout/Sidebar';
 import { empresaService, vitrinaService } from '../../services/api';
 import { Search, Filter, Eye, Users, Briefcase, CheckCircle, Loader2 } from 'lucide-react';
 
+const FILTROS_INICIALES = {
+    nivelEducacional: '',
+    discapacidadLey21015: '',
+    competencias: '',
+    idiomas: '',
+    anosExperienciaMinimo: '',
+    rentaMaxima: '',
+    incluirRentaNoInformada: true,
+};
+
+// "C#, SQL" → ['C#', 'SQL'] (la API acepta hasta 5 términos y exige todos).
+const terminos = (texto) => {
+    const lista = texto.split(',').map(t => t.trim()).filter(Boolean).slice(0, 5);
+    return lista.length ? lista : undefined;
+};
+
 const VitrinaTalentos = () => {
     const [talentos, setTalentos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [busqueda, setBusqueda] = useState('');
-    const [filtros, setFiltros] = useState({
-        nivelEducacional: '',
-        discapacidadLey21015: '',
-    });
+    const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     const [solicitando, setSolicitando] = useState(null);
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
@@ -49,6 +62,11 @@ const VitrinaTalentos = () => {
             carrera: busqueda.trim() || undefined,
             nivelEducacional: filtros.nivelEducacional || undefined,
             soloLey21015: filtros.discapacidadLey21015 === 'true',
+            competencias: terminos(filtros.competencias),
+            idiomas: terminos(filtros.idiomas),
+            anosExperienciaMinimo: filtros.anosExperienciaMinimo || undefined,
+            rentaMaxima: filtros.rentaMaxima || undefined,
+            incluirRentaNoInformada: filtros.rentaMaxima ? filtros.incluirRentaNoInformada : undefined,
         });
     };
 
@@ -147,7 +165,56 @@ const VitrinaTalentos = () => {
                                 <option value="">Sin filtro Ley 21.015</option>
                                     <option value="true">Solo Ley 21.015</option>
                                 </select>
-                                <button onClick={() => { setBusqueda(''); setFiltros({ nivelEducacional: '', discapacidadLey21015: '' }); cargar(); }}
+                                <input
+                                    type="text"
+                                    aria-label="Competencias"
+                                    value={filtros.competencias}
+                                    onChange={e => setFiltros({ ...filtros, competencias: e.target.value })}
+                                    placeholder="Competencias (ej.: Excel, SQL)"
+                                    className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none text-slate-600 focus:border-[#4198B4]"
+                                />
+                                <input
+                                    type="text"
+                                    aria-label="Idiomas"
+                                    value={filtros.idiomas}
+                                    onChange={e => setFiltros({ ...filtros, idiomas: e.target.value })}
+                                    placeholder="Idiomas (ej.: Inglés)"
+                                    className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none text-slate-600 focus:border-[#4198B4]"
+                                />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    max="60"
+                                    aria-label="Años de experiencia mínimos"
+                                    value={filtros.anosExperienciaMinimo}
+                                    onChange={e => setFiltros({ ...filtros, anosExperienciaMinimo: e.target.value })}
+                                    placeholder="Años mín."
+                                    className="w-28 px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none text-slate-600 focus:border-[#4198B4]"
+                                />
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="50000"
+                                    aria-label="Renta máxima"
+                                    value={filtros.rentaMaxima}
+                                    onChange={e => setFiltros({ ...filtros, rentaMaxima: e.target.value })}
+                                    placeholder="Renta máx. ($)"
+                                    className="w-36 px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none text-slate-600 focus:border-[#4198B4]"
+                                />
+                                <label className="flex items-center gap-2 text-xs text-slate-600">
+                                    <input
+                                        type="checkbox"
+                                        checked={filtros.incluirRentaNoInformada}
+                                        onChange={e => setFiltros({ ...filtros, incluirRentaNoInformada: e.target.checked })}
+                                    />
+                                    Incluir renta no informada
+                                </label>
+                                <button onClick={handleBuscar}
+                                    className="px-3 py-2 text-xs font-semibold text-white rounded-xl"
+                                    style={{ backgroundColor: '#4198B4' }}>
+                                    Aplicar filtros
+                                </button>
+                                <button onClick={() => { setBusqueda(''); setFiltros(FILTROS_INICIALES); cargar(); }}
                                     className="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700
                     border border-slate-200 rounded-xl transition-colors">
                                     Limpiar filtros

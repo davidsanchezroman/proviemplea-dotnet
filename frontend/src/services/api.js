@@ -95,18 +95,9 @@ export const talentoService = {
 };
 
 export const vitrinaService = {
-    getTalentos: (filtros) => api.get('/talentos', { params: filtros }),
-    getTalento: async (codigoTalento) => {
-        const res = await api.get('/talentos', {
-            params: { pagina: 1, tamanoPagina: 50 },
-        });
-        const talento = (res.data.resultados || [])
-            .find(item => item.codigoTalento === codigoTalento);
-        if (!talento) {
-            throw new Error('Talento no encontrado en la vitrina.');
-        }
-        return { data: talento };
-    },
+    // indexes: null → competencias=a&competencias=b, el formato que entiende ASP.NET Core.
+    getTalentos: (filtros) => api.get('/talentos', { params: filtros, paramsSerializer: { indexes: null } }),
+    getTalento: (codigoTalento) => api.get(`/talentos/${encodeURIComponent(codigoTalento)}`),
 };
 
 export const archivoService = {
@@ -132,7 +123,8 @@ export const empresaService = {
     deleteUsuario: (id) => api.delete(`/empresas/me/usuarios/${id}`),
     solicitarTalentos: (codigosTalento) =>
         api.post('/empresas/me/solicitudes-talento', { codigosTalento }),
-    getSolicitudes: () => Promise.resolve({ data: [] }),
+    getSolicitudes: (params) => api.get('/empresas/me/solicitudes-talento', { params }),
+    getCvCiego: (solicitudId) => api.get(`/empresas/me/solicitudes-talento/${solicitudId}/cv-ciego`),
 };
 
 export const solicitudService = {
