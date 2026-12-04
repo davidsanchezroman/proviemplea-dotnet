@@ -159,7 +159,9 @@ export const adminService = {
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
-    getSolicitudesTalentoPendientes: () => api.get('/admin/solicitudes-talento'),
+    // Seguimiento OMIL paginado (PB_16): se piden solo las pendientes de autorizar.
+    getSolicitudesTalentoPendientes: (pagina = 1) =>
+        api.get('/admin/solicitudes-talento', { params: { estado: 'Pendiente OMIL', pagina, tamanoPagina: 50 } }),
     autorizarSolicitudTalento: (id) =>
         api.patch(`/admin/solicitudes-talento/${id}/autorizar`),
     getSolicitudes: () => Promise.resolve({ data: [] }),

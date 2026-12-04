@@ -26,7 +26,7 @@ const SolicitudesAdmin = () => {
         setError('');
         try {
             const res = await adminService.getSolicitudesTalentoPendientes();
-            setSolicitudes(res.data || []);
+            setSolicitudes(res.data?.resultados || []);
         } catch (err) {
             setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible cargar las solicitudes pendientes.');
         } finally {
@@ -100,7 +100,7 @@ const SolicitudesAdmin = () => {
                                                 <tr key={sol.id} className="hover:bg-slate-50 transition-colors">
                                                     <td className="px-5 py-4">
                                                         <p className="text-sm font-bold text-slate-700">
-                                                                {sol.razonSocialEmpresa}
+                                                                {sol.razonSocial}
                                                         </p>
                                                     </td>
                                                     <td className="px-5 py-4">
