@@ -6,7 +6,7 @@
 # Uso desde la raíz del repo:  bash demo/cargar-demo.sh
 #
 # Estado final pensado para la demo:
-#   - 6 vecinos aprobados (visibles en la vitrina), con estudios y experiencias de ejemplo
+#   - 6 vecinos aprobados (visibles en la vitrina), con resumen, estudio, experiencia y curso de ejemplo
 #   - Cada usuario demo otorga su consentimiento de datos personales por la API (V13 no presume
 #     consentimientos: sin él, el perfil no aparece en la vitrina y la empresa no puede buscar).
 #     Pedro Soto otorga además el consentimiento opcional de inclusión laboral (Ley 21.015).
@@ -55,7 +55,7 @@ consentir() {
   r=$(json PUT '{"acepta":true}' "/api/consentimientos/me/$2" "$1"); echo "    consentimiento $tipo: HTTP $(codigo "$r")"
 }
 
-# antecedente <token> <estudios|experiencias> <JSON>: lo agrega solo si el vecino aún no tiene ninguno.
+# antecedente <token> <estudios|experiencias|cursos> <JSON>: lo agrega solo si el vecino aún no tiene ninguno.
 antecedente() {
   [ "$(curl -s -H "Authorization: Bearer $1" "$API/api/vecinos/me/perfil/$2")" = "[]" ] || return
   local r; r=$(json POST "$3" "/api/vecinos/me/perfil/$2" "$1"); echo "    $2: HTTP $(codigo "$r")"
@@ -71,10 +71,10 @@ ADMIN=$(json POST "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}
 TOKEN_ADMIN=$(campo "$(cuerpo "$ADMIN")" token)
 PROVIDENCIA=$(curl -s "$API/api/comunas" | sed -n 's/^\[{"id":\([0-9]*\).*/\1/p')
 
-# vecino <cuerpoRun> <nombre> <email> <estadoFinal> <motivo> <perfilJSON> [estudioJSON] [experienciaJSON]
+# vecino <cuerpoRun> <nombre> <email> <estadoFinal> <motivo> <perfilJSON> [estudioJSON] [experienciaJSON] [cursoJSON]
 vecino() {
   local run="${1:0:${#1}-6}.${1: -6:3}.${1: -3}-$(dv "$1")" nombre=$2 email=$3 estado=$4 motivo=$5 perfil=$6 r id token
-  local estudio=${7:-} experiencia=${8:-}
+  local estudio=${7:-} experiencia=${8:-} curso=${9:-}
   printf '%s' "$nombre" > "$TMP/nombre.txt"
   r=$(curl -s -X POST "$API/api/vecinos/registro" -w '\n%{http_code}' \
       -F "Run=$run" -F "NombreCompleto=<$TMP/nombre.txt" -F "Email=$email" -F "Password=$CLAVE" \
@@ -90,6 +90,7 @@ vecino() {
   r=$(json PUT "$perfil" /api/vecinos/me/perfil "$token"); echo "    perfil: HTTP $(codigo "$r")"
   [ -n "$estudio" ] && antecedente "$token" estudios "$estudio"
   [ -n "$experiencia" ] && antecedente "$token" experiencias "$experiencia"
+  [ -n "$curso" ] && antecedente "$token" cursos "$curso"
 
   if [ "$estado" != Pendiente ] && [ "$(campo "$sesion" estadoValidacion)" != "$estado" ]; then
     local decision="{\"estado\":\"$estado\"${motivo:+,\"motivo\":\"$motivo\"}}"
@@ -97,8 +98,11 @@ vecino() {
   fi
 }
 
-perfil() { # carrera nivel años renta ley21015 competencias(JSON) idiomas(JSON)
-  printf '{"carreraOcupacion":"%s","nivelEducacional":"%s","anosExperiencia":%s,"pretensionRenta":%s,"discapacidadLey21015":%s,"competencias":%s,"idiomas":%s}' "$@"; }
+perfil() { # carrera nivel años renta ley21015 competencias(JSON) idiomas(JSON {nombre,nivel}) [resumen]
+  printf '{"carreraOcupacion":"%s","nivelEducacional":"%s","anosExperiencia":%s,"pretensionRenta":%s,"discapacidadLey21015":%s,"competencias":%s,"idiomas":%s,"resumenLaboral":"%s"}'     "$1" "$2" "$3" "$4" "$5" "$6" "$7" "${8:-}"; }
+
+curso() { # nombre año
+  printf '{"nombre":"%s","anioObtencion":%s}' "$@"; }
 
 estudio() { # titulo nivel institucion inicio termino
   printf '{"titulo":"%s","nivelEducacional":"%s","institucion":"%s","fechaInicio":"%s","fechaTermino":"%s","enCurso":false}' "$@"; }
@@ -111,30 +115,37 @@ experiencia() { # cargo empresa descripcion inicio [termino] (sin término = tra
   fi; }
 
 echo "== Vecinos"
-vecino 13245678 "Camila Fuentes"   camila.fuentes@demo.cl   Aprobada "" "$(perfil 'Analista de datos' Universitaria 3 1100000 false '["SQL","Power BI","Python","Excel avanzado"]' '["Inglés intermedio"]')" \
+vecino 13245678 "Camila Fuentes"   camila.fuentes@demo.cl   Aprobada "" "$(perfil 'Analista de datos' Universitaria 3 1100000 false '["SQL","Power BI","Python","Excel avanzado"]' '[{"nombre":"Inglés","nivel":"Intermedio"}]' 'Analista con foco en reportes comerciales y visualización de datos.')" \
   "$(estudio 'Ingeniería en Estadística' Universitaria 'Universidad Demo' 2015-03-01 2020-12-15)" \
-  "$(experiencia 'Analista de datos' 'Retail Demo Ltda.' 'Reportes de ventas en Power BI.' 2021-03-01)"
-vecino 14567890 "Jorge Muñoz"      jorge.munoz@demo.cl      Aprobada "" "$(perfil 'Técnico en electricidad' Técnica 12 900000 false '["Instalaciones eléctricas","Mantención industrial","Lectura de planos"]' '[]')" \
+  "$(experiencia 'Analista de datos' 'Retail Demo Ltda.' 'Reportes de ventas en Power BI.' 2021-03-01)" \
+  "$(curso 'Power BI para análisis de negocio' 2022)"
+vecino 14567890 "Jorge Muñoz"      jorge.munoz@demo.cl      Aprobada "" "$(perfil 'Técnico en electricidad' Técnica 12 900000 false '["Instalaciones eléctricas","Mantención industrial","Lectura de planos"]' '[]' 'Técnico con experiencia en mantención eléctrica industrial.')" \
   "$(estudio 'Técnico en electricidad industrial' Técnica 'Instituto Demo' 2008-03-01 2010-12-15)" \
-  "$(experiencia 'Técnico eléctrico' 'Mantenciones Demo SpA' 'Mantención de tableros industriales.' 2011-01-03 2024-06-30)"
-vecino 17890123 "Valentina Rojas"  valentina.rojas@demo.cl  Aprobada "" "$(perfil 'Diseñadora gráfica' Universitaria 5 1300000 false '["Adobe Illustrator","Figma","Branding"]' '["Inglés avanzado","Portugués básico"]')" \
+  "$(experiencia 'Técnico eléctrico' 'Mantenciones Demo SpA' 'Mantención de tableros industriales.' 2011-01-03 2024-06-30)" \
+  "$(curso 'Seguridad en instalaciones eléctricas' 2019)"
+vecino 17890123 "Valentina Rojas"  valentina.rojas@demo.cl  Aprobada "" "$(perfil 'Diseñadora gráfica' Universitaria 5 1300000 false '["Adobe Illustrator","Figma","Branding"]' '[{"nombre":"Inglés","nivel":"Avanzado"},{"nombre":"Portugués","nivel":"Básico"}]' 'Diseñadora orientada a identidad de marca y piezas digitales.')" \
   "$(estudio 'Diseño gráfico' Universitaria 'Universidad Demo' 2013-03-01 2017-12-15)" \
-  "$(experiencia 'Diseñadora' 'Agencia Demo' 'Identidad visual para clientes.' 2019-04-01)"
-vecino 18234567 "Pedro Soto"       pedro.soto@demo.cl       Aprobada "" "$(perfil 'Asistente administrativo' Media 8 650000 true '["Excel","Atención de público","Facturación"]' '[]')" \
+  "$(experiencia 'Diseñadora' 'Agencia Demo' 'Identidad visual para clientes.' 2019-04-01)" \
+  "$(curso 'Diseño de interfaces en Figma' 2021)"
+vecino 18234567 "Pedro Soto"       pedro.soto@demo.cl       Aprobada "" "$(perfil 'Asistente administrativo' Media 8 650000 true '["Excel","Atención de público","Facturación"]' '[]' 'Asistente con experiencia en facturación y atención de público.')" \
   "$(estudio 'Enseñanza media técnico-profesional' Media 'Liceo Demo' 2008-03-01 2011-12-15)" \
-  "$(experiencia 'Asistente administrativo' 'Servicios Demo Ltda.' 'Facturación y atención de público.' 2016-05-02)"
-vecino 19876543 "Francisca Díaz"   francisca.diaz@demo.cl   Aprobada "" "$(perfil 'Enfermera' Universitaria 6 1600000 false '["Atención clínica","Urgencias","Registro clínico"]' '["Inglés básico"]')" \
+  "$(experiencia 'Asistente administrativo' 'Servicios Demo Ltda.' 'Facturación y atención de público.' 2016-05-02)" \
+  "$(curso 'Excel intermedio' 2020)"
+vecino 19876543 "Francisca Díaz"   francisca.diaz@demo.cl   Aprobada "" "$(perfil 'Enfermera' Universitaria 6 1600000 false '["Atención clínica","Urgencias","Registro clínico"]' '[{"nombre":"Inglés","nivel":"Básico"}]' 'Enfermera con experiencia en servicios de urgencia.')" \
   "$(estudio 'Enfermería' Universitaria 'Universidad Demo' 2012-03-01 2017-12-15)" \
-  "$(experiencia 'Enfermera de urgencias' 'Clínica Demo' 'Atención en servicio de urgencia.' 2018-03-01)"
-vecino 20123456 "Matías González"  matias.gonzalez@demo.cl  Aprobada "" "$(perfil 'Desarrollador web' Técnica 2 950000 false '["JavaScript","React","C#"]' '["Inglés intermedio"]')" \
+  "$(experiencia 'Enfermera de urgencias' 'Clínica Demo' 'Atención en servicio de urgencia.' 2018-03-01)" \
+  "$(curso 'Reanimación cardiopulmonar avanzada' 2023)"
+vecino 20123456 "Matías González"  matias.gonzalez@demo.cl  Aprobada "" "$(perfil 'Desarrollador web' Técnica 2 950000 false '["JavaScript","React","C#"]' '[{"nombre":"Inglés","nivel":"Intermedio"}]' 'Desarrollador web enfocado en aplicaciones React.')" \
   "$(estudio 'Analista programador' Técnica 'Instituto Demo' 2019-03-01 2021-12-15)" \
-  "$(experiencia 'Desarrollador web' 'Software Demo SpA' 'Desarrollo de aplicaciones React.' 2022-03-01)"
-vecino 21345678 "María Contreras"  maria.contreras@demo.cl  Pendiente "" "$(perfil 'Ejecutiva comercial' Media 4 700000 false '["Ventas","Atención al cliente","Caja"]' '["Inglés básico"]')"
+  "$(experiencia 'Desarrollador web' 'Software Demo SpA' 'Desarrollo de aplicaciones React.' 2022-03-01)" \
+  "$(curso 'Desarrollo de APIs con .NET' 2023)"
+vecino 21345678 "María Contreras"  maria.contreras@demo.cl  Pendiente "" "$(perfil 'Ejecutiva comercial' Media 4 700000 false '["Ventas","Atención al cliente","Caja"]' '[{"nombre":"Inglés","nivel":"Básico"}]')"
 vecino 22456789 "Luis Herrera"     luis.herrera@demo.cl     Rechazada "El comprobante corresponde a un domicilio fuera de Providencia." "$(perfil 'Bodeguero' Media 10 600000 false '["Logística","Grúa horquilla"]' '[]')"
 # Reunión con la OMIL: la clave se pasa solo a esta llamada (login() también la usa).
-CLAVE="Reunion2026!" vecino 23567891 "Ana Reunión" ana.reunion@demo.cl Aprobada "" "$(perfil 'Analista de integración' Universitaria 4 1200000 false '["Integración de sistemas","APIs REST","SQL","Postman"]' '["Inglés intermedio"]')" \
+CLAVE="Reunion2026!" vecino 23567891 "Ana Reunión" ana.reunion@demo.cl Aprobada "" "$(perfil 'Analista de integración' Universitaria 4 1200000 false '["Integración de sistemas","APIs REST","SQL","Postman"]' '[{"nombre":"Inglés","nivel":"Intermedio"}]' 'Analista de integración de sistemas y APIs REST.')" \
   "$(estudio 'Ingeniería en Informática' Universitaria 'Universidad Demo' 2014-03-01 2019-12-15)" \
-  "$(experiencia 'Analista de integración' 'Integraciones Demo SpA' 'Integración de APIs REST.' 2020-08-03)"
+  "$(experiencia 'Analista de integración' 'Integraciones Demo SpA' 'Integración de APIs REST.' 2020-08-03)" \
+  "$(curso 'Integración de servicios REST' 2021)"
 
 echo "== Empresas"
 empresa() { # rutCuerpo razon email nombreAdmin runCuerpo tipo estado
