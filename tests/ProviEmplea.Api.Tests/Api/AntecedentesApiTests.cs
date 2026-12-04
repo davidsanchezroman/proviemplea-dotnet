@@ -261,4 +261,43 @@ public sealed class AntecedentesApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, nombrePersonal.StatusCode);
         _app.EnBd(db => Assert.Empty(db.CursosComplementarios));
     }
+
+    /// <summary>
+    /// Entrada: curso de la vecina A. Acción: la vecina B intenta editarlo y eliminarlo.
+    /// Resultado: 404 en ambos casos y el curso queda intacto (el id sale del token, no de la URL).
+    /// </summary>
+    [Fact]
+    public async Task No_puede_editar_ni_eliminar_cursos_de_otro_vecino()
+    {
+        var duena = await VecinoAsync("curso-duena.historial@test.cl");
+        var otra = await VecinoAsync("curso-otra.historial@test.cl");
+        var creado = await duena.PostAsJsonAsync($"{Perfil}/cursos", new { nombre = "Excel avanzado", anioObtencion = 2024 });
+        var id = (await creado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        var edicion = await otra.PutAsJsonAsync($"{Perfil}/cursos/{id}", new { nombre = "Curso ajeno", anioObtencion = 2023 });
+        var borrado = await otra.DeleteAsync($"{Perfil}/cursos/{id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, edicion.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, borrado.StatusCode);
+        _app.EnBd(db => Assert.Equal("Excel avanzado", Assert.Single(db.CursosComplementarios).Nombre));
+    }
+
+    /// <summary>
+    /// Entrada: curso válido. Acción: editarlo con un correo en el nombre.
+    /// Resultado: 400 en el campo Nombre y el nombre anterior se conserva.
+    /// </summary>
+    [Fact]
+    public async Task Editar_curso_con_datos_personales_se_rechaza()
+    {
+        var cliente = await VecinoAsync("curso-edicion.historial@test.cl");
+        var creado = await cliente.PostAsJsonAsync($"{Perfil}/cursos", new { nombre = "Excel avanzado", anioObtencion = 2024 });
+        var id = (await creado.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        var edicion = await cliente.PutAsJsonAsync($"{Perfil}/cursos/{id}",
+            new { nombre = "Curso dictado por contacto@correo.cl", anioObtencion = 2024 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, edicion.StatusCode);
+        Assert.Contains("Nombre", await edicion.Content.ReadAsStringAsync());
+        _app.EnBd(db => Assert.Equal("Excel avanzado", Assert.Single(db.CursosComplementarios).Nombre));
+    }
 }

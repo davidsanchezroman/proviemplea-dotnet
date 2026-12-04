@@ -157,11 +157,11 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync(rutaCv)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await empresa.GetAsync($"{Ruta}/{solicitudId}/contacto")).StatusCode);
-        var pendientes = await admin.GetAsync("/api/admin/solicitudes-talento");
+        var pendientes = await admin.GetAsync("/api/admin/solicitudes-talento?estado=Pendiente%20OMIL");
         Assert.Equal(HttpStatusCode.OK, pendientes.StatusCode);
-        var solicitudPendiente = (await Json(pendientes))[0];
+        var solicitudPendiente = (await Json(pendientes)).GetProperty("resultados")[0];
         Assert.Equal(_codigoTalento, solicitudPendiente.GetProperty("codigoTalento").GetString());
-        Assert.Equal("Empresa S-EMP-1", solicitudPendiente.GetProperty("razonSocialEmpresa").GetString());
+        Assert.Equal("Empresa S-EMP-1", solicitudPendiente.GetProperty("razonSocial").GetString());
         var autorizacion = await admin.PatchAsync(
             $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null);
 

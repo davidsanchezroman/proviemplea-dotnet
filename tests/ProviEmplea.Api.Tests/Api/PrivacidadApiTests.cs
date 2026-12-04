@@ -151,6 +151,14 @@ public sealed class PrivacidadApiTests : IDisposable
     [Fact]
     public async Task OMIL_completa_solicitud_y_anonimiza_los_identificadores()
     {
+        _app.EnBd(db =>
+        {
+                var p = db.PerfilesLaborales.Single(x => x.UsuarioId == _usuarioId);
+                p.ResumenLaboral = "Resumen laboral del titular";
+                p.Idiomas = "Inglés Avanzado";
+                db.IdiomasPerfil.Add(new IdiomaPerfil { PerfilLaboralId = p.Id, Nombre = "Inglés", Nivel = "Avanzado" });
+                db.SaveChanges();
+        });
         using var titular = await _app.ClienteAutenticadoAsync(Email, Clave);
         var solicitudResp = await titular.PostAsync("/api/usuarios/me/anonimizacion", content: null);
         Assert.Equal(HttpStatusCode.Accepted, solicitudResp.StatusCode);
@@ -184,6 +192,11 @@ public sealed class PrivacidadApiTests : IDisposable
                 Assert.Null(perfil.DiscapacidadLey21015);
                 Assert.Empty(db.AntecedentesEducacionales.Where(a => a.PerfilLaboralId == perfil.Id));
                 Assert.Empty(db.ExperienciasLaborales.Where(e => e.PerfilLaboralId == perfil.Id));
+                // V17: resumen, idiomas (tabla y columna legada) y cursos también se borran.
+                Assert.Null(perfil.ResumenLaboral);
+                Assert.Null(perfil.Idiomas);
+                Assert.Empty(db.IdiomasPerfil.Where(i => i.PerfilLaboralId == perfil.Id));
+                Assert.Empty(db.CursosComplementarios.Where(c => c.PerfilLaboralId == perfil.Id));
                 Assert.Contains(db.SolicitudesAnonimizacion, s =>
                     s.Id == solicitudId && s.Estado == EstadosSolicitudAnonimizacion.Completada);
         });

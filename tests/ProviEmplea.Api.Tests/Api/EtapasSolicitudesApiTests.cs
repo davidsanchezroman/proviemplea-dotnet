@@ -305,35 +305,57 @@ public sealed class EtapasSolicitudesApiTests : IDisposable
         _app.EnBd(db => Assert.Equal("Pendiente OMIL", db.SolicitudesTalento.Single().Estado));
     }
 
+    /// <summary>
+    /// Entrada: solicitud autorizada que la OMIL pasa a "Entrevista".
+    /// Acción: la empresa pide el CV ciego. Resultado: 403; desde la entrevista intermedia la OMIL.
+    /// </summary>
     [Fact]
-    public async Task Empresa_ve_el_contacto_durante_la_entrevista()
+    public async Task Empresa_no_ve_el_cv_ciego_durante_la_entrevista()
     {
         using var admin = await AdminAsync();
         using var empresa = await _app.ClienteAutenticadoAsync(Empresa1, Clave);
         var id = await SolicitudAutorizadaAsync(Empresa1, admin);
+        Assert.Equal(HttpStatusCode.OK, (await empresa.GetAsync($"{RutaCrear}/{id}/cv-ciego")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await CambiarEtapaAsync(admin, id, "Entrevista")).StatusCode);
 
-        var contacto = await empresa.GetAsync($"{RutaCrear}/{id}/contacto");
+        var cv = await empresa.GetAsync($"{RutaCrear}/{id}/cv-ciego");
 
-        Assert.Equal(HttpStatusCode.OK, contacto.StatusCode);
-        Assert.Equal(EmailVecino, (await Json(contacto)).GetProperty("email").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, cv.StatusCode);
+        Assert.Contains("etapa actual", await cv.Content.ReadAsStringAsync());
     }
 
+    /// <summary>
+    /// Entrada: solicitud autorizada que termina (contratación, no seleccionado o cierre).
+    /// Acción: la empresa pide el CV ciego. Resultado: 403 indicando que el proceso finalizó.
+    /// </summary>
     [Theory]
     [InlineData("Contratado", null)]
     [InlineData("No seleccionado", Motivo)]
     [InlineData("Cerrada", Motivo)]
-    public async Task Empresa_no_ve_el_contacto_tras_cerrar_el_proceso(string estado, string? motivo)
+    public async Task Empresa_no_ve_el_cv_ciego_tras_cerrar_el_proceso(string estado, string? motivo)
     {
         using var admin = await AdminAsync();
         using var empresa = await _app.ClienteAutenticadoAsync(Empresa1, Clave);
         var id = await SolicitudAutorizadaAsync(Empresa1, admin);
         Assert.Equal(HttpStatusCode.OK, (await CambiarEtapaAsync(admin, id, estado, motivo)).StatusCode);
 
+        var cv = await empresa.GetAsync($"{RutaCrear}/{id}/cv-ciego");
+
+        Assert.Equal(HttpStatusCode.Forbidden, cv.StatusCode);
+        Assert.Contains("finalizó", await cv.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>La ruta de contacto directo ya no existe: la empresa nunca recibe la PII del vecino.</summary>
+    [Fact]
+    public async Task Ruta_de_contacto_directo_no_existe()
+    {
+        using var admin = await AdminAsync();
+        using var empresa = await _app.ClienteAutenticadoAsync(Empresa1, Clave);
+        var id = await SolicitudAutorizadaAsync(Empresa1, admin);
+
         var contacto = await empresa.GetAsync($"{RutaCrear}/{id}/contacto");
 
-        Assert.Equal(HttpStatusCode.Forbidden, contacto.StatusCode);
-        Assert.Contains("finalizó", await contacto.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.NotFound, contacto.StatusCode);
     }
 
     [Fact]
