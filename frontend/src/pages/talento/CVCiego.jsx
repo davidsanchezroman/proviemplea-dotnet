@@ -10,9 +10,9 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { talentoService } from '../../services/api';
+import { perfeccionamientoService, talentoService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { AlertCircle, Eye, Lock, Printer, CheckCircle, Briefcase, GraduationCap, Zap, Globe, Clock, Loader2 } from 'lucide-react';
+import { AlertCircle, Award, Eye, Lock, Printer, CheckCircle, Briefcase, GraduationCap, Zap, Globe, Clock, Loader2 } from 'lucide-react';
 
 const CVCiego = () => {
     const { usuario } = useAuth();
@@ -20,6 +20,7 @@ const CVCiego = () => {
     const [perfil, setPerfil] = useState(null);
     const [estudios, setEstudios] = useState([]);
     const [experiencias, setExperiencias] = useState([]);
+    const [cursos, setCursos] = useState([]);
     const [error, setError] = useState('');
     const [perfilInexistente, setPerfilInexistente] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -28,15 +29,17 @@ const CVCiego = () => {
         let activo = true;
         const cargar = async () => {
             try {
-                const [perfilRes, estudiosRes, experienciasRes] = await Promise.all([
+                const [perfilRes, estudiosRes, experienciasRes, cursosRes] = await Promise.all([
                     talentoService.getPerfil(),
                     talentoService.getEstudios(),
                     talentoService.getExperiencias(),
+                    perfeccionamientoService.getMisCursos(),
                 ]);
                 if (!activo) return;
                 setPerfil(perfilRes.data);
                 setEstudios(estudiosRes.data || []);
                 setExperiencias(experienciasRes.data || []);
+                setCursos(cursosRes.data || []);
             } catch (err) {
                 if (!activo) return;
                 setPerfilInexistente(err.response?.status === 404);
@@ -91,8 +94,8 @@ const CVCiego = () => {
                                 <p className="font-bold text-white text-sm">¿Qué es el CV Ciego?</p>
                                 <p className="text-slate-300 text-xs mt-1 leading-relaxed">
                                     Tu perfil se muestra a las empresas sin nombre, foto, edad, género ni dirección.
-                                    Solo ven tus competencias, experiencia y habilidades. Esto elimina sesgos
-                                    inconscientes en el proceso de selección.
+                                    Incluye tu resumen laboral, experiencia, formación sin institución, cursos,
+                                    conocimientos e idiomas con nivel. No muestra tus datos de contacto.
                                 </p>
                             </div>
                         </div>
@@ -181,6 +184,11 @@ const CVCiego = () => {
                                         <p className="text-slate-700 text-sm leading-relaxed">
                                             {perfil?.carreraOcupacion || 'Sin ocupación especificada.'}
                                         </p>
+                                        {perfil?.resumenLaboral && (
+                                            <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
+                                                {perfil.resumenLaboral}
+                                            </p>
+                                        )}
                                         <p className="mt-1 text-sm text-slate-500">
                                             {perfil?.nivelEducacional || 'Nivel educacional no especificado'}
                                             {perfil?.anosExperiencia != null && ` · ${perfil.anosExperiencia} años de experiencia`}
@@ -193,16 +201,23 @@ const CVCiego = () => {
                                         Información profesional
                                     </h3>
                                     <div className="flex flex-wrap gap-3">
-                                        {[
-                                            { icon: Clock, label: perfil?.anosExperiencia != null ? `${perfil.anosExperiencia} años` : 'No especificados', titulo: 'Experiencia' },
-                                            { icon: Globe, label: perfil?.idiomas?.join(', ') || 'No especificados', titulo: 'Idiomas' },
-                                        ].map(({ icon: Icon, label, titulo }) => (
-                                            <div key={titulo} className="flex items-center gap-2 bg-slate-50
-                        border border-slate-100 rounded-xl px-4 py-2.5">
-                                                <Icon className="w-4 h-4 text-slate-400" />
+                                        <div className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5">
+                                            <Clock className="h-4 w-4 text-slate-400" />
+                                            <div>
+                                                <p className="text-[10px] font-bold uppercase text-slate-400">Experiencia</p>
+                                                <p className="text-sm font-semibold text-slate-700">
+                                                    {perfil?.anosExperiencia ?? 'No especificados'}{perfil?.anosExperiencia != null ? ' años' : ''}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        {perfil?.idiomas?.map((idioma, indice) => (
+                                            <div key={`${idioma.nombre}-${indice}`} className="flex items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-4 py-2.5">
+                                                <Globe className="h-4 w-4 text-slate-400" />
                                                 <div>
-                                                    <p className="text-[10px] text-slate-400 uppercase font-bold">{titulo}</p>
-                                                    <p className="text-sm font-semibold text-slate-700 capitalize">{label}</p>
+                                                    <p className="text-[10px] font-bold uppercase text-slate-400">Idioma</p>
+                                                    <p className="text-sm font-semibold text-slate-700">
+                                                        {idioma.nombre} · {idioma.nivel || 'Nivel no informado'}
+                                                    </p>
                                                 </div>
                                             </div>
                                         ))}
@@ -227,9 +242,11 @@ const CVCiego = () => {
                                                     </div>
                                                     <div>
                                                         <p className="font-bold text-sm text-slate-800">{edu.nivelEducacional}</p>
-                                                        <p className="text-sm text-slate-600">{edu.titulo}</p>
+                                                        {['Técnica', 'Universitaria'].includes(edu.nivelEducacional) && edu.titulo && (
+                                                            <p className="text-sm text-slate-600">{edu.titulo}</p>
+                                                        )}
                                                         <p className="mt-1 text-xs text-slate-400">
-                                                            {edu.fechaInicio?.slice(0, 4)} — {edu.enCurso ? 'En curso' : edu.fechaTermino?.slice(0, 4) || 'Sin fecha de término'}
+                                                            {edu.enCurso ? 'En curso' : edu.fechaTermino?.slice(0, 4) || 'Año de egreso no informado'}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -253,6 +270,7 @@ const CVCiego = () => {
                                                 <div key={lab.id} className="p-4 bg-slate-50 rounded-xl border border-slate-100">
                                                     <div className="flex items-start justify-between">
                                                         <div>
+                                                            <p className="text-sm text-slate-600">{lab.empresa}</p>
                                                             <p className="font-bold text-sm text-slate-800">{lab.cargo}</p>
                                                         </div>
                                                         {lab.fechaInicio && (
@@ -261,6 +279,11 @@ const CVCiego = () => {
                                                             </p>
                                                         )}
                                                     </div>
+                                                    {lab.descripcion && (
+                                                        <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
+                                                            {lab.descripcion}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             ))}
                                         </div>
@@ -292,14 +315,39 @@ const CVCiego = () => {
                                     )}
                                 </div>
 
+                                {/* Cursos complementarios */}
+                                <div>
+                                    <h3 className="mb-3 flex items-center gap-2 text-sm font-black uppercase tracking-wider text-slate-400">
+                                        <Award className="h-4 w-4" />
+                                        Cursos complementarios
+                                    </h3>
+                                    {cursos.length > 0 ? (
+                                        <ul className="space-y-2">
+                                            {cursos.map(curso => (
+                                                <li key={curso.id} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                                                    <p className="text-sm font-bold text-slate-800">{curso.nombre}</p>
+                                                    <p className="mt-1 text-xs text-slate-500">{curso.anioObtencion}</p>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p className="text-sm italic text-slate-400">Sin cursos complementarios registrados.</p>
+                                    )}
+                                </div>
+
+                                {perfil?.discapacidadLey21015 === true && (
+                                    <div className="rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm text-purple-800">
+                                        Indicador de inclusión laboral Ley 21.015
+                                    </div>
+                                )}
+
                                 {/* Nota privacidad */}
                                 <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-4
                   flex items-start gap-3">
                                     <Lock className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
                                     <p className="text-xs text-indigo-700 leading-relaxed">
-                                        <strong>Privacidad garantizada:</strong> Tu nombre, edad, género y dirección
-                                        solo se revelan a la empresa si tú autorizas explícitamente el contacto
-                                        a través de la OMIL Municipal de Providencia.
+                                        <strong>Privacidad:</strong> La OMIL gestiona la intermediación. La API no entrega
+                                        tu nombre, correo ni teléfono a las empresas.
                                     </p>
                                 </div>
                                     </>

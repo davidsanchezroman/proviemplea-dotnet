@@ -7,7 +7,7 @@
 ### Plataforma oficial de empleabilidad de la Municipalidad de Providencia
 
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-v3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![React Router](https://img.shields.io/badge/React_Router-v7-CA4245?style=for-the-badge&logo=reactrouter&logoColor=white)](https://reactrouter.com)
 [![Axios](https://img.shields.io/badge/Axios-1.x-5A29E4?style=for-the-badge&logo=axios&logoColor=white)](https://axios-http.com)
@@ -25,7 +25,7 @@
 
 **ProviEmplea** es una plataforma web institucional que conecta a vecinos de la comuna de Providencia con empresas socias a través de la **Oficina Municipal de Intermediación Laboral (OMIL)**. El sistema implementa el modelo de **CV Ciego** para eliminar sesgos en los procesos de selección.
 
-> Las empresas solo ven competencias y experiencia — nunca datos personales del postulante.
+> Las empresas ven el CV ciego acordado; la API nunca les entrega el nombre, correo ni teléfono del talento.
 
 ---
 
@@ -81,7 +81,7 @@ frontend/
 
 ### Prerrequisitos
 
-- Node.js `v18+`
+- Node.js `22+`
 - npm `v9+`
 - Backend corriendo en `http://localhost:5000`
 
@@ -197,16 +197,26 @@ export const API_BASE_URL = 'http://localhost:5000/api';
 
 ### Perfil y antecedentes laborales
 
-El perfil profesional se obtiene y guarda en `/vecinos/me/perfil`. Los antecedentes
-se administran por separado en `/vecinos/me/perfil/estudios` y
-`/vecinos/me/perfil/experiencias`, con operaciones de listado, creación, edición
-y eliminación. La cuenta debe estar habilitada por OMIL y el perfil profesional
+El perfil profesional se obtiene y guarda en `/vecinos/me/perfil`; incluye resumen
+laboral, competencias e idiomas con nivel. Los antecedentes se administran por
+separado en `/vecinos/me/perfil/estudios`, `/vecinos/me/perfil/experiencias` y
+`/vecinos/me/perfil/cursos`, con operaciones de listado, creación, edición y
+eliminación. La cuenta debe estar habilitada por OMIL y el perfil profesional
 básico debe existir antes de agregar antecedentes.
 
-Las fechas se envían como `YYYY-MM-DD`; los niveles de estudio aceptados son
-`Básica`, `Media`, `Técnica`, `Universitaria` y `Postgrado`. Evita incluir RUN,
-correo, teléfono u otros datos identificatorios en títulos o descripciones que
-se muestran en el CV ciego.
+Las fechas de estudios y experiencias se envían como `YYYY-MM-DD`; los niveles
+aceptados son `Básica`, `Media`, `Técnica`, `Universitaria` y `Postgrado`. El CV
+ciego muestra experiencia con empresa, cargo y descripción; formación con nivel
+y año de egreso, mostrando la carrera solo para estudios técnicos o universitarios
+y nunca la institución; cursos e idiomas con nivel. Evita incluir RUN, correo,
+teléfono u otros datos identificatorios en los textos publicados.
+
+La empresa solicita la intermediación desde la vitrina con
+`POST /empresas/me/solicitudes-talento`. La OMIL revisa las pendientes en
+`GET /admin/solicitudes-talento` y puede autorizar la entrega del CV ciego con
+`PATCH /admin/solicitudes-talento/{id}/autorizar`. La plataforma no ofrece en
+esta etapa un historial de solicitudes para la empresa ni carga/análisis del CV
+original; la coordinación del contacto corresponde a la OMIL.
 
 ### Manejo de errores HTTP
 

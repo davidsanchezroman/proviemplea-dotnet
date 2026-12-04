@@ -1,51 +1,49 @@
 // =============================================
 // PROVIEMPLEA - SOLICITUDES ADMIN
 // archivo: src/pages/admin/SolicitudesAdmin.jsx
-// descripción: Gestión de todas las solicitudes
-// de contacto empresa → talento. La OMIL puede
-// cambiar estados y agregar notas internas.
+// descripción: Revisión OMIL de solicitudes de
+// entrega del CV ciego a empresas.
 // =============================================
 
 import { useState, useEffect } from 'react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { adminService, solicitudService } from '../../services/api';
-import { ESTADOS_SOLICITUD } from '../../constants/api';
-import { formatearFecha, formatearFechaRelativa } from '../../utils/formatters';
-import {
-    Briefcase, Search, Filter, ChevronDown,
-    Clock, CheckCircle, XCircle, Inbox, Edit
-} from 'lucide-react';
+import { adminService } from '../../services/api';
+import { formatearFechaRelativa } from '../../utils/formatters';
+import { CheckCircle, Inbox, Loader2 } from 'lucide-react';
 
 const SolicitudesAdmin = () => {
     const [solicitudes, setSolicitudes] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [filtroEstado, setFiltroEstado] = useState('');
     const [actualizando, setActualizando] = useState(null);
+    const [error, setError] = useState('');
+    const [mensaje, setMensaje] = useState('');
 
     useEffect(() => { cargar(); }, []);
 
     const cargar = async () => {
         setLoading(true);
+        setError('');
         try {
-            const res = await adminService.getSolicitudes({ id_estado: filtroEstado || undefined });
-            setSolicitudes(res.data.data || []);
-        } catch {
-            setSolicitudes([]);
+            const res = await adminService.getSolicitudesTalentoPendientes();
+            setSolicitudes(res.data || []);
+        } catch (err) {
+            setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible cargar las solicitudes pendientes.');
         } finally {
             setLoading(false);
         }
     };
 
-    const handleCambiarEstado = async (id, id_estado) => {
-        setActualizando(id);
+    const handleAutorizar = async (solicitud) => {
+        setError('');
+        setMensaje('');
+        setActualizando(solicitud.id);
         try {
-            await solicitudService.updateEstado(id, { id_estado: parseInt(id_estado) });
-            setSolicitudes(prev => prev.map(s =>
-                s.id === id ? { ...s, id_estado: parseInt(id_estado) } : s
-            ));
+            const respuesta = await adminService.autorizarSolicitudTalento(solicitud.id);
+            setSolicitudes(prev => prev.filter(item => item.id !== solicitud.id));
+            setMensaje(`Se autorizó la entrega del CV ciego de ${respuesta.data?.codigoTalento || solicitud.codigoTalento} a la empresa solicitante.`);
         } catch (err) {
-            alert(err.response?.data?.message || 'Error al actualizar estado.');
+            setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible autorizar la solicitud.');
         } finally {
             setActualizando(null);
         }
@@ -61,31 +59,15 @@ const SolicitudesAdmin = () => {
 
                         <div>
                             <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
-                                Solicitudes
+                                Solicitudes pendientes OMIL
                             </h1>
                             <p className="text-slate-500 text-sm mt-1">
-                                Gestiona los procesos de contacto empresa → talento.
+                                Revisa cada solicitud y autoriza la entrega del CV ciego. La OMIL mantiene la intermediación y no libera datos de contacto.
                             </p>
                         </div>
 
-                        {/* Resumen estados */}
-                        <div className="grid grid-cols-3 lg:grid-cols-6 gap-3">
-                            {Object.entries(ESTADOS_SOLICITUD).map(([id, estado]) => {
-                                const count = solicitudes.filter(s => String(s.id_estado) === id).length;
-                                return (
-                                    <button key={id}
-                                        onClick={() => setFiltroEstado(filtroEstado === id ? '' : id)}
-                                        className="bg-white rounded-xl border shadow-sm p-3 text-center
-                      transition-all hover:shadow-md"
-                                        style={{ borderColor: filtroEstado === id ? '#4198B4' : '#f1f5f9' }}>
-                                        <p className="text-2xl font-black" style={{ color: '#0F243E' }}>{count}</p>
-                                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${estado.color}`}>
-                                            {estado.label}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
+                        {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+                        {mensaje && <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{mensaje}</div>}
 
                         {/* Lista */}
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
@@ -104,7 +86,7 @@ const SolicitudesAdmin = () => {
                                 <table className="w-full">
                                     <thead>
                                         <tr className="border-b border-slate-100">
-                                            {['Empresa', 'Talento', 'Estado', 'Fecha', 'Cambiar estado'].map(col => (
+                                            {['Empresa', 'Talento', 'Estado', 'Solicitada', 'Acción'].map(col => (
                                                 <th key={col} className="text-left px-5 py-3.5 text-xs font-black
                           uppercase tracking-wider text-slate-400">
                                                     {col}
@@ -114,44 +96,40 @@ const SolicitudesAdmin = () => {
                                     </thead>
                                     <tbody className="divide-y divide-slate-50">
                                         {solicitudes.map((sol) => {
-                                            const estado = ESTADOS_SOLICITUD[sol.id_estado];
                                             return (
                                                 <tr key={sol.id} className="hover:bg-slate-50 transition-colors">
                                                     <td className="px-5 py-4">
                                                         <p className="text-sm font-bold text-slate-700">
-                                                            {sol.nombre_empresa || 'Empresa'}
+                                                                {sol.razonSocialEmpresa}
                                                         </p>
                                                     </td>
                                                     <td className="px-5 py-4">
                                                         <p className="text-sm text-slate-600 font-mono">
-                                                            {sol.codigo_talento || `PVD-${sol.id?.slice(-6)}`}
+                                                                {sol.codigoTalento}
                                                         </p>
                                                     </td>
                                                     <td className="px-5 py-4">
-                                                        {estado && (
-                                                            <span className={`text-xs font-bold px-2.5 py-1
-                                rounded-full ${estado.color}`}>
-                                                                {estado.label}
-                                                            </span>
-                                                        )}
+                                                        <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+                                                            {sol.estado}
+                                                        </span>
                                                     </td>
                                                     <td className="px-5 py-4">
                                                         <p className="text-xs text-slate-400">
-                                                            {formatearFechaRelativa(sol.createdAt)}
+                                                            {formatearFechaRelativa(sol.fechaSolicitudUtc)}
                                                         </p>
                                                     </td>
                                                     <td className="px-5 py-4">
-                                                        <select
-                                                            value={sol.id_estado}
-                                                            onChange={e => handleCambiarEstado(sol.id, e.target.value)}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleAutorizar(sol)}
                                                             disabled={actualizando === sol.id}
-                                                            className="text-xs border border-slate-200 rounded-lg px-2 py-1.5
-                                outline-none focus:border-[#4198B4] text-slate-600
-                                disabled:opacity-50">
-                                                            {Object.entries(ESTADOS_SOLICITUD).map(([id, e]) => (
-                                                                <option key={id} value={id}>{e.label}</option>
-                                                            ))}
-                                                        </select>
+                                                            className="inline-flex items-center gap-2 rounded-lg bg-[#0F243E] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                                                        >
+                                                            {actualizando === sol.id
+                                                                ? <Loader2 className="h-4 w-4 animate-spin" />
+                                                                : <CheckCircle className="h-4 w-4" />}
+                                                            Autorizar CV ciego
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             );

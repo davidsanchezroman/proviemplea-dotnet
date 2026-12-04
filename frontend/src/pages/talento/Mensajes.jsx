@@ -70,23 +70,23 @@ const mensajesEjemplo = [
     {
         id: 3,
         remitente: 'OMIL Providencia',
-        asunto: 'Solicitud de contacto empresarial',
-        preview: 'Una empresa solicitó avanzar con tu perfil laboral.',
+        asunto: 'Solicitud de intermediación OMIL',
+        preview: 'Una empresa solicitó a la OMIL revisar tu perfil laboral.',
         fecha: 'Hace 2 días',
         leido: true,
         tipo: 'solicitudes',
         mensajes: [
             {
                 id: 1, emisor: 'OMIL Providencia', fecha: 'Hace 2 días', esOmil: true,
-                texto: 'Una empresa socia de ProviEmplea ha solicitado conocer más sobre tu perfil laboral. Según nuestro protocolo, antes de revelar tus datos personales necesitamos tu autorización explícita. ¿Autorizas que compartamos tu información de contacto con esta empresa?'
+                texto: 'Una empresa solicitó a la OMIL revisar tu perfil laboral. El equipo OMIL gestiona la solicitud y el contacto; la plataforma no entrega tu nombre, correo ni teléfono a la empresa.'
             },
             {
                 id: 2, emisor: 'Tú', fecha: 'Hace 2 días', esOmil: false,
-                texto: 'Sí, autorizo que compartan mi información de contacto.'
+                texto: 'Gracias. La OMIL puede contactarme para coordinar los siguientes pasos.'
             },
             {
                 id: 3, emisor: 'OMIL Providencia', fecha: 'Hace 1 día', esOmil: true,
-                texto: 'Perfecto, hemos comunicado tu autorización a la empresa. Pronto recibirás más información sobre el proceso de selección.'
+                texto: 'La OMIL continuará la intermediación y te informará sobre los próximos pasos.'
             }
         ]
     },

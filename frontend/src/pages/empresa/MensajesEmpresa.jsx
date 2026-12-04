@@ -14,12 +14,12 @@ const mensajesEjemplo = [
     {
         id: 1, leido: false, tipo: 'solicitudes',
         remitente: 'OMIL Providencia',
-        asunto: 'Solicitud de contacto aprobada',
-        preview: 'Tu solicitud para el talento PVD-2026-154 ha sido aprobada.',
+        asunto: 'CV ciego autorizado por OMIL',
+        preview: 'La OMIL autorizó el acceso al CV ciego solicitado.',
         fecha: 'Hoy 10:30',
         mensajes: [{
             id: 1, emisor: 'OMIL Providencia', fecha: 'Hoy 10:30', esOmil: true,
-            texto: 'Estimada empresa, tu solicitud de contacto para el talento PVD-2026-154 ha sido aprobada. El talento ha autorizado compartir su información de contacto. Nos pondremos en contacto contigo en las próximas horas.'
+            texto: 'La OMIL autorizó la entrega del CV ciego solicitado. La intermediación y coordinación del contacto quedan a cargo de la OMIL. La plataforma no comparte el nombre, correo ni teléfono del talento con la empresa.'
         }]
     },
     {
