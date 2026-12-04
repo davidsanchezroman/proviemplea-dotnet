@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using ProviEmplea.Api.Tests.Soporte;
 using ProviEmplea.Data;
+using ProviEmplea.Models;
 
 namespace ProviEmplea.Api.Tests.Api;
 
@@ -181,6 +182,8 @@ public sealed class VitrinaApiTests : IDisposable
         Assert.Equal(3, pagina.GetProperty("totalResultados").GetInt32());
     }
 
+    // Entrada: perfil con institución, empleador, descripción y curso. Acción: búsqueda en la vitrina.
+    // Resultado: resumen sin PII, sin institución, sin empleador, sin descripción ni cursos (solo /cv-ciego).
     [Fact]
     public async Task Resultados_no_contienen_datos_personales_ni_renta_exacta()
     {
@@ -189,16 +192,14 @@ public sealed class VitrinaApiTests : IDisposable
         var texto = await (await empresa.GetAsync(Ruta)).Content.ReadAsStringAsync();
 
         foreach (var pii in new[] { "Ana Rojas", "Tito", "Carla", "@test.cl", "usuarioId", "run", "950000", "600000", "email", "telefono",
-                     "Instituto Reservado" })
+                     "Instituto Reservado", "Empresa Reservada", "Implementación de servicios", "Curso de SQL avanzado" })
             Assert.DoesNotContain(pii, texto, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Empresa Reservada", texto);
-        Assert.Contains("Implementación de servicios", texto);
         Assert.Contains("$800.000 - $1.199.999", texto);   // solo el rango
         var primero = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")
             .EnumerateArray().Single(t => t.GetProperty("codigoTalento").GetString() == _analista);
         Assert.Equal(
             ["codigoTalento", "resumenLaboral", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
-                "antecedentesEducacionales", "experienciasLaborales", "cursosComplementarios", "discapacidadLey21015", "rangoRenta"],
+                "antecedentesEducacionales", "experienciasLaborales", "discapacidadLey21015", "rangoRenta"],
             primero.EnumerateObject().Select(p => p.Name));
         Assert.Equal("Desarrolladora con experiencia en servicios web",
             primero.GetProperty("resumenLaboral").GetString());
@@ -209,15 +210,63 @@ public sealed class VitrinaApiTests : IDisposable
         Assert.Equal(2020,
             primero.GetProperty("antecedentesEducacionales")[0].GetProperty("anioEgreso").GetInt32());
         Assert.False(primero.GetProperty("antecedentesEducacionales")[0].TryGetProperty("institucion", out _));
-        Assert.Equal("Empresa Reservada",
-            primero.GetProperty("experienciasLaborales")[0].GetProperty("empresa").GetString());
-        Assert.Equal("Desarrollador backend",
-            primero.GetProperty("experienciasLaborales")[0].GetProperty("cargo").GetString());
-        Assert.Equal("Implementación de servicios",
-            primero.GetProperty("experienciasLaborales")[0].GetProperty("descripcion").GetString());
-        Assert.Equal("Curso de SQL avanzado",
-            primero.GetProperty("cursosComplementarios")[0].GetProperty("nombre").GetString());
+        var experiencia = primero.GetProperty("experienciasLaborales")[0];
+        Assert.Equal(["cargo", "anioInicio", "anioTermino", "actualmenteTrabajando"],
+            experiencia.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("Desarrollador backend", experiencia.GetProperty("cargo").GetString());
+        Assert.Equal(2021, experiencia.GetProperty("anioInicio").GetInt32());
         Assert.Null(primero.GetProperty("discapacidadLey21015").GetString());
+    }
+
+    // ---------- Detalle por código ----------
+
+    // Entrada: código de un talento publicado. Acción: GET /api/talentos/{codigo}.
+    // Resultado: 200 con el mismo resumen de la vitrina y exactamente una fila de auditoría.
+    [Fact]
+    public async Task Detalle_por_codigo_devuelve_el_resumen_y_audita_una_vez()
+    {
+        var empresa = await EmpresaAsync();
+
+        var r = await empresa.GetAsync($"{Ruta}/{_analista.ToLowerInvariant()}");
+
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var texto = await r.Content.ReadAsStringAsync();
+        Assert.Contains("Desarrollador backend", texto);
+        foreach (var oculto in new[] { "Ana Rojas", "@test.cl", "Instituto Reservado", "Empresa Reservada",
+                     "Implementación de servicios", "Curso de SQL avanzado", "950000" })
+            Assert.DoesNotContain(oculto, texto, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(_analista, (await Json(r)).GetProperty("codigoTalento").GetString());
+        _app.EnBd(db => Assert.Equal(1, db.AuditoriaAccesoDatos.Count(a =>
+            a.Accion == "BusquedaCiega" && a.RecursoId == _analista)));
+    }
+
+    // Entrada: código inexistente, de cuenta inactiva o de un vecino contratado. Acción: detalle.
+    // Resultado: 404 (no se revela si el código existe fuera de la vitrina).
+    [Fact]
+    public async Task Detalle_de_talento_no_publicado_da_404()
+    {
+        _app.EnBd(db =>
+        {
+            db.PerfilesLaborales.Single(p => p.Usuario.Email == "carla@test.cl").FechaContratacionUtc = DateTime.UtcNow;
+            db.SaveChanges();
+        });
+        var inactivo = "";
+        _app.EnBd(db => inactivo = CodigoTalento.Formatear(
+            db.PerfilesLaborales.Single(p => p.Usuario.Email == "inactivo@test.cl").Id));
+        var empresa = await EmpresaAsync();
+
+        foreach (var codigo in new[] { "TAL-999999", inactivo, _contadora })
+            Assert.Equal(HttpStatusCode.NotFound, (await empresa.GetAsync($"{Ruta}/{codigo}")).StatusCode);
+    }
+
+    // Entrada: empresa pendiente de aprobación. Acción: detalle. Resultado: 403 y sin auditoría.
+    [Fact]
+    public async Task Detalle_exige_empresa_aprobada()
+    {
+        var empresa = await EmpresaAsync(aprobada: false);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync($"{Ruta}/{_analista}")).StatusCode);
+        _app.EnBd(db => Assert.False(db.AuditoriaAccesoDatos.Any(a => a.RecursoId == _analista)));
     }
 
     [Fact]

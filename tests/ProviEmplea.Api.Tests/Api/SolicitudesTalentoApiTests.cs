@@ -208,6 +208,63 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         });
     }
 
+    // Entrada: dos empresas con una solicitud cada una; una autorizada. Acción: GET /me/solicitudes-talento.
+    // Resultado: cada empresa ve solo las suyas, con su etapa y sin datos del vecino.
+    [Fact]
+    public async Task Empresa_lista_solo_sus_solicitudes_sin_datos_personales()
+    {
+        var empresa1 = await EmpresaAsync("empresa1@solicitudes.invalid");
+        var empresa2 = await EmpresaAsync("empresa2@solicitudes.invalid");
+        var propia = await CrearSolicitudAsync(empresa1);
+        await CrearSolicitudAsync(empresa2);
+        using var admin = await AdminAsync();
+        Assert.Equal(HttpStatusCode.OK,
+            (await admin.PatchAsync($"/api/admin/solicitudes-talento/{propia}/autorizar", content: null)).StatusCode);
+
+        var respuesta = await empresa1.GetAsync(Ruta);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        foreach (var pii in new[] { "Vecino Contacto", EmailVecino, "+56912345678", "Dirección confidencial", "S-EMP-2" })
+            Assert.DoesNotContain(pii, texto, StringComparison.OrdinalIgnoreCase);
+        var pagina = await Json(respuesta);
+        Assert.Equal(1, pagina.GetProperty("totalResultados").GetInt32());
+        var fila = pagina.GetProperty("resultados")[0];
+        Assert.Equal(propia, fila.GetProperty("id").GetInt32());
+        Assert.Equal(_codigoTalento, fila.GetProperty("codigoTalento").GetString());
+        Assert.Equal("Autorizada", fila.GetProperty("estado").GetString());
+
+        var pendientes = await Json(await empresa1.GetAsync($"{Ruta}?estado=Pendiente%20OMIL"));
+        Assert.Equal(0, pendientes.GetProperty("totalResultados").GetInt32());
+    }
+
+    // Entrada: lote de 3 solicitudes de la misma empresa. Acción: listado de la empresa.
+    // Resultado: la más reciente primero (la OMIL, en cambio, atiende por orden de llegada).
+    [Fact]
+    public async Task Listado_de_la_empresa_muestra_primero_las_mas_recientes()
+    {
+        var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        var lote = await empresa.PostAsJsonAsync(Ruta, new { codigosTalento = CrearTalentosDisponibles(3) });
+        Assert.Equal(HttpStatusCode.Created, lote.StatusCode);
+
+        var ids = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")
+            .EnumerateArray().Select(f => f.GetProperty("id").GetInt32()).ToList();
+
+        Assert.Equal(3, ids.Count);
+        Assert.Equal(ids.OrderByDescending(id => id), ids);
+    }
+
+    // Entrada: empresa pendiente y estado inválido. Acción: listado. Resultado: 403 y 400.
+    [Fact]
+    public async Task Listado_de_la_empresa_exige_aprobacion_y_estado_valido()
+    {
+        var pendiente = await EmpresaAsync("pendiente@solicitudes.invalid");
+        Assert.Equal(HttpStatusCode.Forbidden, (await pendiente.GetAsync(Ruta)).StatusCode);
+
+        var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        Assert.Equal(HttpStatusCode.BadRequest, (await empresa.GetAsync($"{Ruta}?estado=Liberado")).StatusCode);
+    }
+
     [Fact]
     public async Task Empresa_no_puede_autorizar_ni_consultar_cv_sin_autorizacion_omil()
     {
