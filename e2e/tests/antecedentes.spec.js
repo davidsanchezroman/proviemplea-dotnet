@@ -46,7 +46,7 @@ test.describe('Antecedentes del vecino', () => {
     expect(creado?.id, 'el POST debe crear el estudio (201)').toBeTruthy();
   });
 
-  test('E2E-29 el CV ciego muestra títulos y cargos, pero no la institución ni la empresa', async ({ page }) => {
+  test('E2E-29 el CV ciego muestra títulos, cargos y empresa, pero no la institución', async ({ page }) => {
     const token = tokenDe('vecino');
     const estudios = (await api(token, 'GET', '/vecinos/me/perfil/estudios')).body;
     const experiencias = (await api(token, 'GET', '/vecinos/me/perfil/experiencias')).body;
@@ -56,12 +56,42 @@ test.describe('Antecedentes del vecino', () => {
     await expect(page.getByText(experiencias[0].cargo).first()).toBeVisible();
     const texto = await page.locator('main').innerText();
     expect(texto).not.toContain(estudios[0].institucion);
-    expect(texto).not.toContain(experiencias[0].empresa);
+    expect(texto).toContain(experiencias[0].empresa);
+  });
+});
+
+test.describe('Cursos complementarios', () => {
+  test.use({ storageState: sesion('vecino') });
+
+  test('E2E-44 agregar y eliminar un curso complementario desde la interfaz', async ({ page }) => {
+    const nombre = `Curso E2E ${'abcdefghij'.split('').sort(() => Math.random() - 0.5).join('').slice(0, 6)}`;
+    page.on('dialog', (dialogo) => dialogo.accept()); // confirmación de eliminar
+    await page.goto('/talento/antecedentes');
+    await page.getByRole('button', { name: 'Agregar curso' }).click();
+    await page.getByLabel('Nombre del curso').fill(nombre);
+    await page.getByLabel('Año de obtención').fill('2024');
+    const post = page.waitForResponse((r) => r.url().endsWith('/api/vecinos/me/perfil/cursos') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Guardar curso' }).click();
+    const respuesta = await post;
+    const creado = await respuesta.json().catch(() => null);
+    try {
+      expect(respuesta.status()).toBe(201);
+      await expect(page.getByText('Curso complementario agregado.')).toBeVisible();
+      await expect(page.getByText(nombre)).toBeVisible();
+
+      const borrado = page.waitForResponse((r) => r.url().includes('/api/vecinos/me/perfil/cursos/') && r.request().method() === 'DELETE');
+      await page.getByRole('button', { name: `Eliminar ${nombre}` }).click();
+      expect((await borrado).status()).toBe(204);
+      await expect(page.getByText(nombre)).toHaveCount(0);
+    } finally {
+      // Si algo falló antes de borrar, el curso de prueba no queda en el perfil de demo.
+      if (creado?.id) await api(tokenDe('vecino'), 'DELETE', `/vecinos/me/perfil/cursos/${creado.id}`);
+    }
   });
 });
 
 test.describe('Antecedentes en la vitrina', () => {
-  test('E2E-30 la vitrina publica antecedentes anónimos sin institución, empresa ni descripción', async () => {
+  test('E2E-30 la vitrina publica empresa y descripción de la experiencia, pero no la institución', async () => {
     const vecino = { token: tokenDe('vecino') };
     const perfil = (await api(vecino.token, 'GET', '/vecinos/me/perfil')).body;
     const estudio = (await api(vecino.token, 'GET', '/vecinos/me/perfil/estudios')).body[0];
@@ -75,14 +105,11 @@ test.describe('Antecedentes en la vitrina', () => {
     const crudo = await r.text();
     const talento = JSON.parse(crudo).resultados.find((t) => t.codigoTalento === perfil.codigoTalento);
     expect(talento, 'Camila debe estar en la vitrina (consentimiento vigente)').toBeTruthy();
-    expect(talento.antecedentesEducacionales.map((a) => a.titulo)).toContain(estudio.titulo);
+    expect(talento.antecedentesEducacionales.map((a) => a.carrera)).toContain(estudio.titulo);
     expect(talento.experienciasLaborales.map((e) => e.cargo)).toContain(experiencia.cargo);
-    for (const a of [...talento.antecedentesEducacionales, ...talento.experienciasLaborales]) {
-      expect(Object.keys(a)).not.toContain('institucion');
-      expect(Object.keys(a)).not.toContain('empresa');
-      expect(Object.keys(a)).not.toContain('descripcion');
-    }
+    for (const a of talento.antecedentesEducacionales) expect(Object.keys(a)).not.toContain('institucion');
+    expect(talento.experienciasLaborales).toContainEqual(
+      expect.objectContaining({ empresa: experiencia.empresa, descripcion: experiencia.descripcion }));
     expect(crudo).not.toContain(estudio.institucion);
-    expect(crudo).not.toContain(experiencia.empresa);
   });
 });

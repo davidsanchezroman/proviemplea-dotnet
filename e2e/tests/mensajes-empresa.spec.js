@@ -10,7 +10,7 @@ test('E2E-17 responder un mensaje no rompe la página y la respuesta aparece', a
   page.on('pageerror', (e) => errores.push(e.message));
 
   await page.goto('/empresa/mensajes');
-  await page.getByText('Solicitud de contacto aprobada').first().click();
+  await page.getByText('CV ciego autorizado por OMIL').first().click();
   await page.getByPlaceholder('Escribe tu respuesta...').fill('Gracias, quedamos atentos.');
   await page.getByPlaceholder('Escribe tu respuesta...').press('Enter');
   await page.waitForTimeout(1000);

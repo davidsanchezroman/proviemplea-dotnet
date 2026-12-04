@@ -4,10 +4,12 @@ import { PATRONES_PII, sesion } from '../soporte.js';
 
 test.use({ storageState: sesion('empresa') });
 
-// Desde V12 la vitrina agrega antecedentes anonimizados (títulos, cargos y años; sin institución ni empresa).
+// V17 (alcance OMIL, PB_14): resumen, cursos, idiomas con nivel y experiencias con empresa y descripción;
+// nunca institución ni datos personales.
 const CLAVES_PERMITIDAS = [
   'anosExperiencia', 'antecedentesEducacionales', 'carreraOcupacion', 'codigoTalento', 'competencias',
   'discapacidadLey21015', 'experienciasLaborales', 'idiomas', 'nivelEducacional', 'rangoRenta',
+  'resumenLaboral', 'cursosComplementarios',
 ];
 
 test.describe('Vitrina de talentos (empresa aprobada)', () => {
@@ -64,12 +66,13 @@ test.describe('Vitrina de talentos (empresa aprobada)', () => {
     expect(Date.now() - inicio).toBeLessThan(1200);
   });
 
-  test('E2E-21 "Solicitar" está deshabilitado hasta que exista la API (RF_05) y no abre alertas', async ({ page }) => {
+  test('E2E-21 "Solicitar a OMIL" está habilitado (PB_12) y no abre alertas', async ({ page }) => {
     const dialogos = [];
     page.on('dialog', (d) => { dialogos.push(d.message()); d.dismiss(); });
     await page.goto('/empresa/vitrina');
-    const boton = page.getByRole('button', { name: 'Solicitar (próximamente)' }).first();
-    await expect(boton).toBeDisabled();
+    const boton = page.getByRole('button', { name: 'Solicitar a OMIL' }).first();
+    await expect(boton).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Solicitar (próximamente)' })).toHaveCount(0);
     expect(dialogos).toEqual([]);
   });
 

@@ -26,20 +26,23 @@ test.describe('Portal del vecino', () => {
     await page.goto('/talento/completar-perfil');
     await expect(page.locator('select[name="nivelEducacional"] option[value="Técnica"]')).toHaveCount(1);
 
-    const idiomas = page.getByPlaceholder('Idiomas separados por coma');
-    await expect(idiomas).not.toHaveValue('');
-    const original = await idiomas.inputValue();
-    await idiomas.fill('Llamar al +56 9 1234 5678');
+    const idioma = page.getByLabel('Idioma 1', { exact: true });
+    await expect(idioma).not.toHaveValue('');
+    const tokenAntes = await page.evaluate(() => localStorage.getItem('token'));
+    const original = await fetch(`${API}/vecinos/me/perfil`, { headers: { Authorization: `Bearer ${tokenAntes}` } })
+      .then((r) => r.json()).then((p) => p.idiomas);
+    await idioma.fill('Llamar al +56 9 1234 5678');
     const put = page.waitForResponse((r) => r.url().includes('/api/vecinos/me/perfil') && r.request().method() === 'PUT');
     await page.getByRole('button', { name: 'Guardar perfil' }).click();
     expect((await put).status()).toBe(400);
-    await expect(page.getByText(/número de teléfono/)).toBeVisible();
+    // V17: el motivo por idioma es genérico, para no repetir en pantalla el texto con PII.
+    await expect(page.getByText(/Un idioma incluye datos personales/)).toBeVisible();
 
     // El perfil guardado no cambió.
     const token = await page.evaluate(() => localStorage.getItem('token'));
     const perfil = await fetch(`${API}/vecinos/me/perfil`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => r.json());
-    expect(perfil.idiomas.join(', ')).toBe(original);
+    expect(perfil.idiomas).toEqual(original);
   });
 
   test('E2E-25 "Mi Perfil" muestra el perfil real y el estado de la cuenta', async ({ page }) => {

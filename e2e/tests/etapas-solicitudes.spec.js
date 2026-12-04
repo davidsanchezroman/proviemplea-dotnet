@@ -65,17 +65,18 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     contratada = await solicitar();
     expect((await api(admin(), 'PATCH', `/admin/solicitudes-talento/${contratada}/autorizar`)).status).toBe(200);
 
+    const cv = () => api(empresa(), 'GET', `/empresas/me/solicitudes-talento/${contratada}/cv-ciego`);
+    expect((await cv()).status).toBe(200);
+    // Desde la entrevista la intermediación la lleva la OMIL: la empresa ya no consulta el CV.
     expect((await etapa(contratada, 'Entrevista')).status).toBe(200);
-    const contacto = await api(empresa(), 'GET', `/empresas/me/solicitudes-talento/${contratada}/contacto`);
-    expect(contacto.status).toBe(200);
-    expect(contacto.body.email).toBe(vecino.email);
+    expect((await cv()).status).toBe(403);
 
     const contratacion = await etapa(contratada, 'Contratado');
     expect(contratacion.status).toBe(200);
     expect(contratacion.body.procesoActivo).toBe(false);
     expect(await enVitrina()).toBe(0);
-    // Terminado el proceso, la empresa ya no ve el contacto.
-    expect((await api(empresa(), 'GET', `/empresas/me/solicitudes-talento/${contratada}/contacto`)).status).toBe(403);
+    // Terminado el proceso, la empresa tampoco ve el CV ciego.
+    expect((await cv()).status).toBe(403);
     // Un talento contratado no puede volver a solicitarse.
     expect((await api(empresa(), 'POST', '/empresas/me/solicitudes-talento', { codigosTalento: [codigo] })).status).toBe(400);
   });
