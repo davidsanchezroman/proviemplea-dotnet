@@ -38,6 +38,8 @@ public class ContextoPruebas : ApplicationDbContext
                 NivelEducacional = p.NivelEducacional,
                 AnosExperiencia = p.AnosExperiencia,
                 CompetenciasTecnicas = p.CompetenciasTecnicas,
+                // ponytail: V17 arma Idiomas con STRING_AGG desde IdiomasPerfil; PerfilService guarda la columna
+                // legada con el mismo formato ("Nombre Nivel", ", "). InMemory no filtra sobre un agregado.
                 Idiomas = p.Idiomas,
                 IdiomasJson = JsonSerializer.Serialize(
                     Set<IdiomaPerfil>().Where(i => i.PerfilLaboralId == p.Id)
