@@ -166,7 +166,7 @@ const CVCiego = () => {
                                         Datos protegidos — No visibles para empresas
                                     </p>
                                     <div className="flex flex-wrap gap-2">
-                                        {['Nombre completo', 'RUN', 'Correo', 'Teléfono', 'Dirección', 'Renta exacta', 'Institución y empresa'].map(item => (
+                                        {['Nombre completo', 'RUN', 'Correo', 'Teléfono', 'Dirección', 'Renta exacta', 'Institución de estudios'].map(item => (
                                             <span key={item} className="flex items-center gap-1.5 text-xs
                         bg-red-50 text-red-600 border border-red-100 px-2.5 py-1 rounded-lg font-medium">
                                                 <Lock className="w-3 h-3" />
