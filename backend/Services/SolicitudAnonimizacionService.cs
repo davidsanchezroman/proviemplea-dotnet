@@ -161,6 +161,8 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
                 perfil.AnosExperiencia = 0;
                 perfil.PretensionRenta = null;
                 perfil.CompetenciasTecnicas = null;
+                // Columna legada que PerfilService sigue llenando para el filtro de la vitrina.
+                perfil.Idiomas = null;
                 perfil.DiscapacidadLey21015 = null;
                 perfil.FechaActualizacion = ahora.UtcDateTime;
             }
