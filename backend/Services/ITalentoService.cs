@@ -5,5 +5,8 @@ namespace ProviEmplea.Services;
 public interface ITalentoService
 {
     /// <summary>Busca en la vitrina anonimizada. Solo para usuarios de empresas aprobadas por la OMIL.</summary>
-    Task<Resultado<PaginaDto<TalentoDto>>> BuscarAsync(int usuarioId, FiltrosVitrinaDto filtros, CancellationToken ct = default);
+    Task<Resultado<PaginaDto<TalentoResumenDto>>> BuscarAsync(int usuarioId, FiltrosVitrinaDto filtros, CancellationToken ct = default);
+
+    /// <summary>Perfil resumido de un talento por su código. Mismas reglas de acceso que la búsqueda.</summary>
+    Task<Resultado<TalentoResumenDto>> ObtenerAsync(int usuarioId, string codigoTalento, CancellationToken ct = default);
 }

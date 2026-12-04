@@ -280,16 +280,37 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             solicitud.ProcesoActivo, ahora, cerradas));
     }
 
+    public async Task<Resultado<PaginaDto<SolicitudTalentoAdminDto>>> ListarDeEmpresaAsync(
+        int usuarioId, string? estado, int pagina, int tamanoPagina, CancellationToken ct = default)
+    {
+        var empresaId = await _db.UsuariosEmpresa.AsNoTracking()
+            .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo
+                && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada)
+            .Select(m => (int?)m.EmpresaId)
+            .SingleOrDefaultAsync(ct);
+        if (empresaId is null)
+            return Resultado<PaginaDto<SolicitudTalentoAdminDto>>.Prohibido(
+                "Tu empresa aún no ha sido aprobada por la OMIL.");
+
+        return Resultado<PaginaDto<SolicitudTalentoAdminDto>>.Ok(
+            await ListarAsync(estado, pagina, tamanoPagina, ct, empresaId));
+    }
+
     public async Task<PaginaDto<SolicitudTalentoAdminDto>> ListarAsync(
-        string? estado, int pagina, int tamanoPagina, CancellationToken ct = default)
+        string? estado, int pagina, int tamanoPagina, CancellationToken ct = default, int? empresaId = null)
     {
         var consulta = _db.SolicitudesTalento.AsNoTracking();
+        if (empresaId is not null)
+            consulta = consulta.Where(s => s.EmpresaId == empresaId);
         if (!string.IsNullOrEmpty(estado))
             consulta = consulta.Where(s => s.Estado == estado);
 
         var total = await consulta.CountAsync(ct);
+        // La OMIL atiende por orden de llegada; la empresa ve primero sus solicitudes más recientes.
+        consulta = empresaId is null
+            ? consulta.OrderBy(s => s.FechaSolicitudUtc).ThenBy(s => s.Id)
+            : consulta.OrderByDescending(s => s.FechaSolicitudUtc).ThenByDescending(s => s.Id);
         var filas = await consulta
-            .OrderBy(s => s.FechaSolicitudUtc).ThenBy(s => s.Id)   // por orden de llegada, como el panel OMIL
             .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
             .Select(s => new
             {

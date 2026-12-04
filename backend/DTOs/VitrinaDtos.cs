@@ -46,7 +46,28 @@ public class FiltrosVitrinaDto
     public int TamanoPagina { get; set; } = 20;
 }
 
-/// <summary>Perfil anónimo tal como lo ve una empresa. Sin datos personales.</summary>
+/// <summary>
+/// Perfil resumido que ve cualquier empresa aprobada en la vitrina. Sin datos personales y
+/// sin empleadores, descripciones ni cursos: el CV completo (<see cref="TalentoDto"/>) solo
+/// se entrega cuando la OMIL autoriza una solicitud (PB_14, acuerdo con la OMIL del 26/11).
+/// </summary>
+public record TalentoResumenDto(
+    string CodigoTalento,
+    string? ResumenLaboral,
+    string CarreraOcupacion,
+    string NivelEducacional,
+    int AnosExperiencia,
+    IReadOnlyList<string> Competencias,
+    IReadOnlyList<IdiomaPerfilDto> Idiomas,
+    IReadOnlyList<AntecedenteEducacionalAnonimoDto> AntecedentesEducacionales,
+    IReadOnlyList<ExperienciaResumidaDto> ExperienciasLaborales,
+    bool? DiscapacidadLey21015,
+    string RangoRenta);
+
+/// <summary>Experiencia en la vitrina: cargo y años, sin el nombre del empleador ni la descripción.</summary>
+public record ExperienciaResumidaDto(string Cargo, int AnioInicio, int? AnioTermino, bool ActualmenteTrabajando);
+
+/// <summary>CV ciego completo: lo recibe la empresa solo con una solicitud en "Autorizada". Sin datos personales.</summary>
 public record TalentoDto(
     string CodigoTalento,
     string? ResumenLaboral,

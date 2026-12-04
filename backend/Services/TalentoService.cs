@@ -20,21 +20,13 @@ public class TalentoService : ITalentoService
         _logger = logger;
     }
 
-    public async Task<Resultado<PaginaDto<TalentoDto>>> BuscarAsync(int usuarioId, FiltrosVitrinaDto f, CancellationToken ct = default)
+    private const string EmpresaNoAprobada =
+        "Tu empresa aún no ha sido aprobada por la OMIL. Podrás buscar talentos cuando sea validada.";
+
+    public async Task<Resultado<PaginaDto<TalentoResumenDto>>> BuscarAsync(int usuarioId, FiltrosVitrinaDto f, CancellationToken ct = default)
     {
-        // Se revisa en la BD (no en el token) porque la OMIL puede aprobar o rechazar
-        // la empresa mientras el token sigue vigente.
-        var empresaAprobada = await _db.UsuariosEmpresa.AnyAsync(m =>
-            m.UsuarioId == usuarioId
-            && m.Usuario.Activo
-            && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada
-            && _db.Consentimientos
-                .Where(c => c.UsuarioId == m.UsuarioId && c.Tipo == TiposConsentimiento.DatosPersonales)
-                .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
-                .Select(c => c.Aceptado).FirstOrDefault(), ct);
-        if (!empresaAprobada)
-            return Resultado<PaginaDto<TalentoDto>>.Prohibido(
-                "Tu empresa aún no ha sido aprobada por la OMIL. Podrás buscar talentos cuando sea validada.");
+        if (!await EmpresaHabilitadaAsync(usuarioId, ct))
+            return Resultado<PaginaDto<TalentoResumenDto>>.Prohibido(EmpresaNoAprobada);
 
         // Solo la vista anonimizada: las empresas nunca consultan las tablas con PII.
         // En SQL Server las columnas de texto son CI_AI (V9): "ingles" encuentra "Inglés".
@@ -69,7 +61,45 @@ public class TalentoService : ITalentoService
             .ToListAsync(ct);
 
         _logger.LogInformation("Usuario {UsuarioId} buscó en la vitrina: {Total} resultados", usuarioId, total);
-        foreach (var talento in pagina)
+        await AuditarAsync(usuarioId, pagina, ct);
+
+        return Resultado<PaginaDto<TalentoResumenDto>>.Ok(new PaginaDto<TalentoResumenDto>(
+            f.Pagina,
+            f.TamanoPagina,
+            total,
+            (int)Math.Ceiling(total / (double)f.TamanoPagina),
+            pagina.Select(TalentoVitrinaMapper.AResumen).ToList()));
+    }
+
+    public async Task<Resultado<TalentoResumenDto>> ObtenerAsync(int usuarioId, string codigoTalento, CancellationToken ct = default)
+    {
+        if (!await EmpresaHabilitadaAsync(usuarioId, ct))
+            return Resultado<TalentoResumenDto>.Prohibido(EmpresaNoAprobada);
+
+        var codigo = codigoTalento.Trim().ToUpperInvariant();
+        var talento = await _db.Vitrina.AsNoTracking().FirstOrDefaultAsync(t => t.CodigoTalento == codigo, ct);
+        if (talento is null)
+            return Resultado<TalentoResumenDto>.NoEncontrado("El talento no existe o ya no está publicado en la vitrina.");
+
+        await AuditarAsync(usuarioId, [talento], ct);
+        return Resultado<TalentoResumenDto>.Ok(TalentoVitrinaMapper.AResumen(talento));
+    }
+
+    // Se revisa en la BD (no en el token) porque la OMIL puede aprobar o rechazar
+    // la empresa mientras el token sigue vigente.
+    private Task<bool> EmpresaHabilitadaAsync(int usuarioId, CancellationToken ct) =>
+        _db.UsuariosEmpresa.AnyAsync(m =>
+            m.UsuarioId == usuarioId
+            && m.Usuario.Activo
+            && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada
+            && _db.Consentimientos
+                .Where(c => c.UsuarioId == m.UsuarioId && c.Tipo == TiposConsentimiento.DatosPersonales)
+                .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+                .Select(c => c.Aceptado).FirstOrDefault(), ct);
+
+    private async Task AuditarAsync(int usuarioId, IReadOnlyCollection<TalentoVitrina> talentos, CancellationToken ct)
+    {
+        foreach (var talento in talentos)
             await _db.AuditoriaAccesoDatos.AddAsync(new AuditoriaAccesoDatos
             {
                 ActorUsuarioId = usuarioId,
@@ -80,14 +110,7 @@ public class TalentoService : ITalentoService
                 Finalidad = "IntermediacionLaboral",
                 FechaUtc = _reloj.GetUtcNow().UtcDateTime,
             }, ct);
-        if (pagina.Count > 0) await _db.SaveChangesAsync(ct);
-
-        return Resultado<PaginaDto<TalentoDto>>.Ok(new PaginaDto<TalentoDto>(
-            f.Pagina,
-            f.TamanoPagina,
-            total,
-            (int)Math.Ceiling(total / (double)f.TamanoPagina),
-            pagina.Select(TalentoVitrinaMapper.ADto).ToList()));
+        if (talentos.Count > 0) await _db.SaveChangesAsync(ct);
     }
 
     private static string? Texto(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
@@ -114,6 +137,18 @@ internal static class TalentoVitrinaMapper
         Deserializar<CursoComplementarioAnonimoDto>(talento.CursosComplementariosJson),
         talento.DiscapacidadLey21015,
         talento.RangoRenta);
+
+    // La vitrina publica el resumen; empleador, descripción y cursos quedan para /cv-ciego.
+    public static TalentoResumenDto AResumen(TalentoVitrina talento)
+    {
+        var cv = ADto(talento);
+        return new(cv.CodigoTalento, cv.ResumenLaboral, cv.CarreraOcupacion, cv.NivelEducacional,
+            cv.AnosExperiencia, cv.Competencias, cv.Idiomas, cv.AntecedentesEducacionales,
+            cv.ExperienciasLaborales
+                .Select(e => new ExperienciaResumidaDto(e.Cargo, e.AnioInicio, e.AnioTermino, e.ActualmenteTrabajando))
+                .ToList(),
+            cv.DiscapacidadLey21015, cv.RangoRenta);
+    }
 
     private static IReadOnlyList<string> Separar(string? texto) =>
         string.IsNullOrWhiteSpace(texto)
