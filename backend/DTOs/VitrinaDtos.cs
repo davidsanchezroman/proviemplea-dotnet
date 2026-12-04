@@ -49,13 +49,16 @@ public class FiltrosVitrinaDto
 /// <summary>Perfil anónimo tal como lo ve una empresa. Sin datos personales.</summary>
 public record TalentoDto(
     string CodigoTalento,
+    string? ResumenLaboral,
     string CarreraOcupacion,
     string NivelEducacional,
     int AnosExperiencia,
     IReadOnlyList<string> Competencias,
-    IReadOnlyList<string> Idiomas,
+    IReadOnlyList<IdiomaPerfilDto> Idiomas,
     IReadOnlyList<AntecedenteEducacionalAnonimoDto> AntecedentesEducacionales,
     IReadOnlyList<ExperienciaLaboralAnonimaDto> ExperienciasLaborales,
+    IReadOnlyList<CursoComplementarioAnonimoDto> CursosComplementarios,
+    bool? DiscapacidadLey21015,
     string RangoRenta);
 
 public record PaginaDto<T>(int Pagina, int TamanoPagina, int TotalResultados, int TotalPaginas, IReadOnlyList<T> Resultados);

@@ -18,7 +18,7 @@ public sealed record SolicitudTalentoDto(
     bool ProcesoActivo,
     DateTimeOffset FechaSolicitudUtc);
 
-/// <summary>Resultado de autorizar la liberación de contacto a la empresa solicitante.</summary>
+/// <summary>Resultado de aprobar el envío del CV ciego a la empresa solicitante.</summary>
 public sealed record SolicitudTalentoAutorizadaDto(
     int Id,
     string CodigoTalento,
@@ -26,7 +26,7 @@ public sealed record SolicitudTalentoAutorizadaDto(
     bool ProcesoActivo,
     DateTimeOffset FechaAutorizacionUtc);
 
-/// <summary>Etapa que registra la OMIL. "Autorizada" se fija solo al autorizar el contacto.</summary>
+/// <summary>Etapa que registra la OMIL. "Autorizada" se fija solo al autorizar la entrega del CV ciego.</summary>
 public sealed record CambiarEtapaSolicitudDto
 {
     [Required, AllowedValues("Entrevista", "Contratado", "No seleccionado", "Cerrada")]
@@ -70,10 +70,3 @@ public sealed record EtapaSolicitudDto(
 public sealed record SolicitudTalentoDetalleAdminDto(
     SolicitudTalentoAdminDto Solicitud,
     IReadOnlyList<EtapaSolicitudDto> Historial);
-
-/// <summary>Datos de contacto visibles para la empresa tras la autorización de la OMIL.</summary>
-public sealed record ContactoTalentoDto(
-    string CodigoTalento,
-    string NombreCompleto,
-    string Email,
-    string? Telefono);

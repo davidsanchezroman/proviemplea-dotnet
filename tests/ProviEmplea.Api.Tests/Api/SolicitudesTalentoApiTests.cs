@@ -26,6 +26,26 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
             codigo = DatosPrueba.CrearVecinoConPerfil(
                 db, EmailVecino, "Analista", "Universitaria", 4,
                 "C#, SQL", "Inglés", 900_000, nombre: "Vecino Contacto");
+            var perfilId = int.Parse(codigo[^6..]);
+            db.PerfilesLaborales.Single(p => p.Id == perfilId).ResumenLaboral = "Analista con experiencia en sistemas";
+            db.AntecedentesEducacionales.Add(new AntecedenteEducacional
+            {
+                PerfilLaboralId = perfilId,
+                Titulo = "Analista programador",
+                NivelEducacional = "Técnica",
+                Institucion = "Institución privada",
+                FechaInicio = new DateOnly(2018, 1, 1),
+                FechaTermino = new DateOnly(2020, 1, 1),
+            });
+            db.ExperienciasLaborales.Add(new ExperienciaLaboral
+            {
+                PerfilLaboralId = perfilId,
+                Cargo = "Analista de sistemas",
+                Empresa = "Empresa de prueba",
+                Descripcion = "Mantenimiento de plataformas",
+                FechaInicio = new DateOnly(2021, 1, 1),
+                FechaTermino = new DateOnly(2024, 1, 1),
+            });
             var vecino = db.Usuarios.Single(u => u.Email == EmailVecino);
             vecino.Telefono = "+56912345678";
             vecino.Direccion = "Dirección confidencial";
@@ -128,14 +148,20 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Admin_omil_autoriza_y_audita_la_liberacion_de_contacto_a_la_empresa()
+    public async Task Omil_autoriza_y_audita_la_entrega_del_cv_ciego_sin_exponer_contacto()
     {
         using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
         using var admin = await AdminAsync();
         var solicitudId = await CrearSolicitudAsync(empresa);
-        var rutaContacto = $"{Ruta}/{solicitudId}/contacto";
+        var rutaCv = $"{Ruta}/{solicitudId}/cv-ciego";
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync(rutaContacto)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync(rutaCv)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await empresa.GetAsync($"{Ruta}/{solicitudId}/contacto")).StatusCode);
+        var pendientes = await admin.GetAsync("/api/admin/solicitudes-talento");
+        Assert.Equal(HttpStatusCode.OK, pendientes.StatusCode);
+        var solicitudPendiente = (await Json(pendientes))[0];
+        Assert.Equal(_codigoTalento, solicitudPendiente.GetProperty("codigoTalento").GetString());
+        Assert.Equal("Empresa S-EMP-1", solicitudPendiente.GetProperty("razonSocialEmpresa").GetString());
         var autorizacion = await admin.PatchAsync(
             $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null);
 
@@ -145,17 +171,22 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         Assert.True(solicitud.GetProperty("procesoActivo").GetBoolean());
         Assert.True(solicitud.GetProperty("fechaAutorizacionUtc").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
 
-        var contacto = await empresa.GetAsync(rutaContacto);
+        var cv = await empresa.GetAsync(rutaCv);
 
-        Assert.Equal(HttpStatusCode.OK, contacto.StatusCode);
-        var datos = await Json(contacto);
+        Assert.Equal(HttpStatusCode.OK, cv.StatusCode);
+        var textoCv = await cv.Content.ReadAsStringAsync();
+        using var documentoCv = JsonDocument.Parse(textoCv);
+        var datos = documentoCv.RootElement;
         Assert.Equal(_codigoTalento, datos.GetProperty("codigoTalento").GetString());
-        Assert.Equal("Vecino Contacto", datos.GetProperty("nombreCompleto").GetString());
-        Assert.Equal(EmailVecino, datos.GetProperty("email").GetString());
-        Assert.Equal("+56912345678", datos.GetProperty("telefono").GetString());
-        Assert.Equal(
-            ["codigoTalento", "nombreCompleto", "email", "telefono"],
-            datos.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("Analista con experiencia en sistemas", datos.GetProperty("resumenLaboral").GetString());
+        Assert.Equal("Empresa de prueba", datos.GetProperty("experienciasLaborales")[0].GetProperty("empresa").GetString());
+        Assert.Equal("Mantenimiento de plataformas",
+            datos.GetProperty("experienciasLaborales")[0].GetProperty("descripcion").GetString());
+        Assert.DoesNotContain("Vecino Contacto", textoCv);
+        Assert.DoesNotContain(EmailVecino, textoCv);
+        Assert.DoesNotContain("+56912345678", textoCv);
+        Assert.DoesNotContain("nombreCompleto", textoCv);
+        Assert.DoesNotContain("telefono", textoCv);
 
         _app.EnBd(db =>
         {
@@ -164,21 +195,21 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
             Assert.True(registrada.ProcesoActivo);
             Assert.Contains(db.AuditoriaAccesoDatos, a =>
                 a.ActorRol == "AdminOMIL"
-                && a.Accion == "AutorizacionContacto"
+                && a.Accion == "AutorizacionCvCiego"
                 && a.Recurso == "SolicitudTalento"
                 && a.RecursoId == solicitudId.ToString()
-                && a.Finalidad == "LiberacionContactoEmpresa");
+                && a.Finalidad == "EntregaCvCiegoOMIL");
             Assert.Contains(db.AuditoriaAccesoDatos, a =>
                 a.ActorRol == "Empresa"
-                && a.Accion == "ConsultaContactoAutorizado"
+                && a.Accion == "EntregaCvCiego"
                 && a.Recurso == "SolicitudTalento"
                 && a.RecursoId == solicitudId.ToString()
-                && a.Finalidad == "SolicitudContactoEmpresa");
+                && a.Finalidad == "IntermediacionOMIL");
         });
     }
 
     [Fact]
-    public async Task Empresa_no_puede_autorizar_ni_consultar_contacto_sin_autorizacion_omil()
+    public async Task Empresa_no_puede_autorizar_ni_consultar_cv_sin_autorizacion_omil()
     {
         using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
         var solicitudId = await CrearSolicitudAsync(empresa);
@@ -204,11 +235,11 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Conflict, repetida.StatusCode);
         _app.EnBd(db => Assert.Single(db.AuditoriaAccesoDatos.Where(a =>
-            a.Accion == "AutorizacionContacto" && a.RecursoId == solicitudId.ToString())));
+            a.Accion == "AutorizacionCvCiego" && a.RecursoId == solicitudId.ToString())));
     }
 
     [Fact]
-    public async Task Otra_empresa_no_puede_consultar_el_contacto_de_una_solicitud_ajena()
+    public async Task Otra_empresa_no_puede_consultar_el_cv_de_una_solicitud_ajena()
     {
         using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
         using var otraEmpresa = await EmpresaAsync("empresa2@solicitudes.invalid");
@@ -217,11 +248,29 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await admin.PatchAsync(
             $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null)).StatusCode);
 
-        var respuesta = await otraEmpresa.GetAsync($"{Ruta}/{solicitudId}/contacto");
+        var respuesta = await otraEmpresa.GetAsync($"{Ruta}/{solicitudId}/cv-ciego");
 
         Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
         _app.EnBd(db => Assert.DoesNotContain(db.AuditoriaAccesoDatos, a =>
-            a.Accion == "ConsultaContactoAutorizado" && a.ActorRol == "Empresa"));
+            a.Accion == "EntregaCvCiego" && a.ActorRol == "Empresa"));
+    }
+
+    [Fact]
+    public async Task Empresa_sin_consentimiento_vigente_no_puede_recibir_el_cv_ciego()
+    {
+        using var empresa = await EmpresaAsync("empresa1@solicitudes.invalid");
+        using var admin = await AdminAsync();
+        var solicitudId = await CrearSolicitudAsync(empresa);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PatchAsync(
+            $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await empresa.PutAsJsonAsync(
+            "/api/consentimientos/me/datos-personales", new { acepta = false })).StatusCode);
+
+        var respuesta = await empresa.GetAsync($"{Ruta}/{solicitudId}/cv-ciego");
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+        _app.EnBd(db => Assert.DoesNotContain(db.AuditoriaAccesoDatos,
+            a => a.Accion == "EntregaCvCiego" && a.ActorRol == "Empresa"));
     }
 
     [Fact]
@@ -242,7 +291,7 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         _app.EnBd(db =>
         {
             Assert.Equal(EstadosSolicitudTalento.PendienteOmil, Assert.Single(db.SolicitudesTalento).Estado);
-            Assert.Empty(db.AuditoriaAccesoDatos.Where(a => a.Accion == "AutorizacionContacto"));
+            Assert.Empty(db.AuditoriaAccesoDatos.Where(a => a.Accion == "AutorizacionCvCiego"));
         });
     }
 

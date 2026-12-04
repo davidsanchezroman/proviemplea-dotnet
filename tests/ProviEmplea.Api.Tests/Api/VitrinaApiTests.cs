@@ -28,12 +28,17 @@ public sealed class VitrinaApiTests : IDisposable
         _app.EnBd(db =>
         {
             a = DatosPrueba.CrearVecinoConPerfil(db, "ana@test.cl", "Analista programador", "Universitaria", 5,
-                "C#, SQL Server", "Inglés avanzado", 950_000, nombre: "Ana Rojas");
+                "C#, SQL Server", "Inglés", 950_000, nombre: "Ana Rojas");
             t = DatosPrueba.CrearVecinoConPerfil(db, "tito@test.cl", "Técnico en redes", "Técnica", 2,
-                "Redes, Soporte TI", "Inglés básico", 600_000, ley21015: true, nombre: "Tito Soto");
+                "Redes, Soporte TI", "Inglés", 600_000, ley21015: true, nombre: "Tito Soto");
             c = DatosPrueba.CrearVecinoConPerfil(db, "carla@test.cl", "Contadora", "Universitaria", 8,
                 "Excel, SAP", null, null, nombre: "Carla Díaz");
             var perfilId = int.Parse(a[^6..]);
+            var perfil = db.PerfilesLaborales.Single(p => p.Id == perfilId);
+            perfil.ResumenLaboral = "Desarrolladora con experiencia en servicios web";
+            db.IdiomasPerfil.Single(i => i.PerfilLaboralId == perfilId).Nivel = "Avanzado";
+            var perfilTecnico = db.PerfilesLaborales.Single(p => p.Usuario.Email == "tito@test.cl");
+            db.IdiomasPerfil.Single(i => i.PerfilLaboralId == perfilTecnico.Id).Nivel = "Básico";
             db.AntecedentesEducacionales.Add(new()
             {
                 PerfilLaboralId = perfilId,
@@ -42,6 +47,12 @@ public sealed class VitrinaApiTests : IDisposable
                 Institucion = "Instituto Reservado",
                 FechaInicio = new DateOnly(2018, 3, 1),
                 FechaTermino = new DateOnly(2020, 12, 1),
+            });
+            db.CursosComplementarios.Add(new()
+            {
+                PerfilLaboralId = perfilId,
+                Nombre = "Curso de SQL avanzado",
+                AnioObtencion = 2023,
             });
             db.ExperienciasLaborales.Add(new()
             {
@@ -55,7 +66,7 @@ public sealed class VitrinaApiTests : IDisposable
             db.SaveChanges();
             // No debe aparecer: cuenta desactivada.
             DatosPrueba.CrearVecinoConPerfil(db, "inactivo@test.cl", "Analista QA", "Universitaria", 10,
-                "C#", "Inglés avanzado", 900_000, activo: false);
+                "C#", "Inglés", 900_000, activo: false);
         });
         (_analista, _tecnico, _contadora) = (a, t, c);
     }
@@ -178,21 +189,35 @@ public sealed class VitrinaApiTests : IDisposable
         var texto = await (await empresa.GetAsync(Ruta)).Content.ReadAsStringAsync();
 
         foreach (var pii in new[] { "Ana Rojas", "Tito", "Carla", "@test.cl", "usuarioId", "run", "950000", "600000", "email", "telefono",
-                     "Instituto Reservado", "Empresa Reservada", "Implementación de servicios" })
+                     "Instituto Reservado" })
             Assert.DoesNotContain(pii, texto, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Empresa Reservada", texto);
+        Assert.Contains("Implementación de servicios", texto);
         Assert.Contains("$800.000 - $1.199.999", texto);   // solo el rango
         var primero = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")
             .EnumerateArray().Single(t => t.GetProperty("codigoTalento").GetString() == _analista);
         Assert.Equal(
-            ["codigoTalento", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
-                "antecedentesEducacionales", "experienciasLaborales", "rangoRenta"],
+            ["codigoTalento", "resumenLaboral", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
+                "antecedentesEducacionales", "experienciasLaborales", "cursosComplementarios", "discapacidadLey21015", "rangoRenta"],
             primero.EnumerateObject().Select(p => p.Name));
+        Assert.Equal("Desarrolladora con experiencia en servicios web",
+            primero.GetProperty("resumenLaboral").GetString());
+        Assert.Equal("Inglés", primero.GetProperty("idiomas")[0].GetProperty("nombre").GetString());
+        Assert.Equal("Avanzado", primero.GetProperty("idiomas")[0].GetProperty("nivel").GetString());
         Assert.Equal("Analista programador",
-            primero.GetProperty("antecedentesEducacionales")[0].GetProperty("titulo").GetString());
-        Assert.Equal(2018,
-            primero.GetProperty("antecedentesEducacionales")[0].GetProperty("anioInicio").GetInt32());
+            primero.GetProperty("antecedentesEducacionales")[0].GetProperty("carrera").GetString());
+        Assert.Equal(2020,
+            primero.GetProperty("antecedentesEducacionales")[0].GetProperty("anioEgreso").GetInt32());
+        Assert.False(primero.GetProperty("antecedentesEducacionales")[0].TryGetProperty("institucion", out _));
+        Assert.Equal("Empresa Reservada",
+            primero.GetProperty("experienciasLaborales")[0].GetProperty("empresa").GetString());
         Assert.Equal("Desarrollador backend",
             primero.GetProperty("experienciasLaborales")[0].GetProperty("cargo").GetString());
+        Assert.Equal("Implementación de servicios",
+            primero.GetProperty("experienciasLaborales")[0].GetProperty("descripcion").GetString());
+        Assert.Equal("Curso de SQL avanzado",
+            primero.GetProperty("cursosComplementarios")[0].GetProperty("nombre").GetString());
+        Assert.Null(primero.GetProperty("discapacidadLey21015").GetString());
     }
 
     [Fact]

@@ -149,7 +149,7 @@ public class AdminController : ControllerBase
     public async Task<ActionResult> ObtenerSolicitudTalento(int id, CancellationToken ct) =>
         this.Responder(await _solicitudesTalento.ObtenerAsync(id, ct), Ok);
 
-    /// <summary>Autoriza a la empresa solicitante a ver el contacto del vecino.</summary>
+    /// <summary>Autoriza a la empresa solicitante a recibir el CV ciego mediante la intermediación OMIL.</summary>
     [HttpPatch("solicitudes-talento/{id:int}/autorizar")]
     [ProducesResponseType(typeof(SolicitudTalentoAutorizadaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

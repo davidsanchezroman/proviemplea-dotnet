@@ -40,6 +40,7 @@ public sealed record ExportacionTitularDto(
     PerfilProfesionalRespuestaDto? Perfil,
     IReadOnlyList<AntecedenteEducacionalRespuestaDto> Estudios,
     IReadOnlyList<ExperienciaLaboralRespuestaDto> Experiencias,
+    IReadOnlyList<CursoComplementarioRespuestaDto> CursosComplementarios,
     IReadOnlyList<EstadoConsentimientoDto> Consentimientos);
 
 /// <summary>Datos personales propios que el titular puede consultar y corregir.</summary>

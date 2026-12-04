@@ -169,10 +169,10 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
         {
             ActorUsuarioId = adminId,
             ActorRol = Roles.AdminOmil,
-            Accion = "AutorizacionContacto",
+            Accion = "AutorizacionCvCiego",
             Recurso = "SolicitudTalento",
             RecursoId = solicitud.Id.ToString(),
-            Finalidad = "LiberacionContactoEmpresa",
+            Finalidad = "EntregaCvCiegoOMIL",
             FechaUtc = ahora.UtcDateTime,
         });
 
@@ -189,7 +189,7 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
 
         var codigo = CodigoTalento.Formatear(solicitud.PerfilLaboralId);
         _logger.LogInformation(
-            "Admin {AdminId} autorizó la liberación de contacto para la solicitud {SolicitudId}",
+            "Admin {AdminId} autorizó la entrega del CV ciego para la solicitud {SolicitudId}",
             adminId, solicitud.Id);
         return Resultado<SolicitudTalentoAutorizadaDto>.Ok(new SolicitudTalentoAutorizadaDto(
             solicitud.Id, codigo, solicitud.Estado, solicitud.ProcesoActivo, ahora));
@@ -348,20 +348,30 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
         return Resultado<SolicitudTalentoDetalleAdminDto>.Ok(new SolicitudTalentoDetalleAdminDto(solicitud, historial));
     }
 
-    public async Task<Resultado<ContactoTalentoDto>> ObtenerContactoAsync(
+    public async Task<Resultado<TalentoDto>> ObtenerCvCiegoAsync(
         int usuarioId, int solicitudId, CancellationToken ct = default)
     {
-        var empresaId = await _db.UsuariosEmpresa.AsNoTracking()
+        var membresia = await _db.UsuariosEmpresa.AsNoTracking()
             .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo
                 && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada)
-            .Select(m => (int?)m.EmpresaId)
+            .Select(m => new
+            {
+                m.EmpresaId,
+                ConsentimientoVigente = _db.Consentimientos
+                    .Where(c => c.UsuarioId == usuarioId && c.Tipo == TiposConsentimiento.DatosPersonales)
+                    .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+                    .Select(c => c.Aceptado).FirstOrDefault(),
+            })
             .SingleOrDefaultAsync(ct);
-        if (empresaId is null)
-            return Resultado<ContactoTalentoDto>.Prohibido(
+        if (membresia is null)
+            return Resultado<TalentoDto>.Prohibido(
                 "Tu empresa aún no ha sido aprobada por la OMIL.");
+        if (!membresia.ConsentimientoVigente)
+            return Resultado<TalentoDto>.Prohibido(
+                "Tu cuenta no tiene consentimiento vigente para acceder al CV ciego.");
 
         var solicitud = await _db.SolicitudesTalento.AsNoTracking()
-            .Where(s => s.Id == solicitudId && s.EmpresaId == empresaId.Value)
+            .Where(s => s.Id == solicitudId && s.EmpresaId == membresia.EmpresaId)
             .Select(s => new
             {
                 s.Estado,
@@ -374,18 +384,18 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             })
             .SingleOrDefaultAsync(ct);
         if (solicitud is null)
-            return Resultado<ContactoTalentoDto>.NoEncontrado(
+            return Resultado<TalentoDto>.NoEncontrado(
                 "No existe una solicitud de talento de esta empresa con ese id.");
-        // El contacto sigue visible durante la entrevista; al cerrar el proceso deja de estarlo.
+        // Solo en "Autorizada": desde la entrevista la intermediación la lleva la OMIL.
         if (!solicitud.ProcesoActivo)
-            return Resultado<ContactoTalentoDto>.Prohibido(
-                "El proceso de esta solicitud ya finalizó; el contacto ya no está disponible.");
-        if (solicitud.Estado is not (EstadosSolicitudTalento.Autorizada or EstadosSolicitudTalento.Entrevista))
-            return Resultado<ContactoTalentoDto>.Prohibido(
-                "La OMIL aún no ha autorizado la liberación de contacto para esta solicitud.");
+            return Resultado<TalentoDto>.Prohibido(
+                "El proceso de esta solicitud ya finalizó; el CV ciego ya no está disponible.");
+        if (solicitud.Estado != EstadosSolicitudTalento.Autorizada)
+            return Resultado<TalentoDto>.Prohibido(
+                "La OMIL no tiene autorizada la entrega del CV ciego para esta solicitud en su etapa actual.");
         if (!solicitud.Activo || solicitud.TipoUsuario != Roles.Vecino
             || solicitud.EstadoValidacion != EstadosValidacion.Aprobada)
-            return Resultado<ContactoTalentoDto>.Prohibido(
+            return Resultado<TalentoDto>.Prohibido(
                 "El perfil ya no está habilitado para compartir información.");
 
         var consentimientoVigente = await _db.Consentimientos.AsNoTracking()
@@ -394,36 +404,27 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             .Select(c => (bool?)c.Aceptado)
             .FirstOrDefaultAsync(ct);
         if (consentimientoVigente != true)
-            return Resultado<ContactoTalentoDto>.Prohibido(
-                "El vecino ya no tiene consentimiento vigente para compartir sus datos.");
+            return Resultado<TalentoDto>.Prohibido(
+                "El vecino ya no tiene consentimiento vigente para mostrar el CV ciego.");
 
-        var vecino = await _db.Usuarios.AsNoTracking()
-            .Where(u => u.Id == solicitud.UsuarioId
-                && u.TipoUsuario == Roles.Vecino
-                && u.Activo
-                && u.EstadoValidacion == EstadosValidacion.Aprobada)
-            .Select(u => new { u.NombreCompleto, u.Email, u.Telefono })
-            .SingleOrDefaultAsync(ct);
-        if (vecino is null)
-            return Resultado<ContactoTalentoDto>.Prohibido(
-                "El perfil ya no está habilitado para compartir información.");
+        var cvCiego = await _db.Vitrina.AsNoTracking()
+            .SingleOrDefaultAsync(t => t.CodigoTalento == CodigoTalento.Formatear(solicitud.PerfilLaboralId), ct);
+        if (cvCiego is null)
+            return Resultado<TalentoDto>.Prohibido(
+                "El perfil ya no está habilitado para mostrar información.");
 
         _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
         {
             ActorUsuarioId = usuarioId,
             ActorRol = Roles.Empresa,
-            Accion = "ConsultaContactoAutorizado",
+            Accion = "EntregaCvCiego",
             Recurso = "SolicitudTalento",
             RecursoId = solicitudId.ToString(),
-            Finalidad = "SolicitudContactoEmpresa",
+            Finalidad = "IntermediacionOMIL",
             FechaUtc = _reloj.GetUtcNow().UtcDateTime,
         });
         await _db.SaveChangesAsync(ct);
 
-        return Resultado<ContactoTalentoDto>.Ok(new ContactoTalentoDto(
-            CodigoTalento.Formatear(solicitud.PerfilLaboralId),
-            vecino.NombreCompleto,
-            vecino.Email,
-            vecino.Telefono));
+        return Resultado<TalentoDto>.Ok(TalentoVitrinaMapper.ADto(cvCiego));
     }
 }

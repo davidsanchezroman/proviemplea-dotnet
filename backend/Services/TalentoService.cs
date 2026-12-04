@@ -1,5 +1,5 @@
-using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using ProviEmplea.Auth;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
@@ -9,7 +9,6 @@ namespace ProviEmplea.Services;
 
 public class TalentoService : ITalentoService
 {
-    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
     private readonly ApplicationDbContext _db;
     private readonly TimeProvider _reloj;
     private readonly ILogger<TalentoService> _logger;
@@ -88,18 +87,33 @@ public class TalentoService : ITalentoService
             f.TamanoPagina,
             total,
             (int)Math.Ceiling(total / (double)f.TamanoPagina),
-            pagina.Select(t => new TalentoDto(
-                t.CodigoTalento, t.CarreraOcupacion, t.NivelEducacional, t.AnosExperiencia,
-                Separar(t.CompetenciasTecnicas), Separar(t.Idiomas),
-                Deserializar<AntecedenteEducacionalAnonimoDto>(t.AntecedentesEducacionalesJson),
-                Deserializar<ExperienciaLaboralAnonimaDto>(t.ExperienciasLaboralesJson),
-                t.RangoRenta)).ToList()));
+            pagina.Select(TalentoVitrinaMapper.ADto).ToList()));
     }
 
     private static string? Texto(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
 
     private static IEnumerable<string> Terminos(IEnumerable<string>? valores) =>
         (valores ?? []).Select(Texto).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase);
+
+}
+
+internal static class TalentoVitrinaMapper
+{
+    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web);
+
+    public static TalentoDto ADto(TalentoVitrina talento) => new(
+        talento.CodigoTalento,
+        talento.ResumenLaboral,
+        talento.CarreraOcupacion,
+        talento.NivelEducacional,
+        talento.AnosExperiencia,
+        Separar(talento.CompetenciasTecnicas),
+        Deserializar<IdiomaPerfilDto>(talento.IdiomasJson),
+        Deserializar<AntecedenteEducacionalAnonimoDto>(talento.AntecedentesEducacionalesJson),
+        Deserializar<ExperienciaLaboralAnonimaDto>(talento.ExperienciasLaboralesJson),
+        Deserializar<CursoComplementarioAnonimoDto>(talento.CursosComplementariosJson),
+        talento.DiscapacidadLey21015,
+        talento.RangoRenta);
 
     private static IReadOnlyList<string> Separar(string? texto) =>
         string.IsNullOrWhiteSpace(texto)

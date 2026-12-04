@@ -17,6 +17,10 @@ public class PerfilProfesionalDto
     [StringLength(100, MinimumLength = 2, ErrorMessage = "La carrera u ocupación debe tener entre 2 y 100 caracteres.")]
     public string CarreraOcupacion { get; set; } = string.Empty;
 
+    /// <summary>Resumen laboral breve que se publica en el CV ciego.</summary>
+    [StringLength(1200)]
+    public string? ResumenLaboral { get; set; }
+
     /// <example>Universitaria</example>
     [Required(ErrorMessage = "El nivel educacional es obligatorio.")]
     [AllowedValues("Básica", "Media", "Técnica", "Universitaria", "Postgrado",
@@ -34,22 +38,33 @@ public class PerfilProfesionalDto
     [MaxLength(MaxCompetencias, ErrorMessage = "Máximo 30 competencias.")]
     public List<string> Competencias { get; set; } = [];
 
-    /// <example>["Inglés intermedio"]</example>
+    /// <example>[{"nombre":"Inglés","nivel":"Intermedio"}]</example>
     [MaxLength(MaxIdiomas, ErrorMessage = "Máximo 10 idiomas.")]
-    public List<string> Idiomas { get; set; } = [];
+    public List<IdiomaPerfilDto> Idiomas { get; set; } = [];
 
     /// <summary>Marca de inclusión laboral (Ley 21.015); la vitrina permite filtrar por ella.</summary>
     public bool DiscapacidadLey21015 { get; set; }
 }
 
+/// <summary>Idioma y nivel declarado por el vecino para el CV ciego.</summary>
+public sealed class IdiomaPerfilDto
+{
+    [Required, StringLength(50, MinimumLength = 2)]
+    public string Nombre { get; init; } = string.Empty;
+
+    [Required, StringLength(40, MinimumLength = 2)]
+    public string? Nivel { get; init; }
+}
+
 public record PerfilProfesionalRespuestaDto(
     string CodigoTalento,
     string CarreraOcupacion,
+    string? ResumenLaboral,
     string NivelEducacional,
     int AnosExperiencia,
     decimal? PretensionRenta,
     IReadOnlyList<string> Competencias,
-    IReadOnlyList<string> Idiomas,
+    IReadOnlyList<IdiomaPerfilDto> Idiomas,
     bool? DiscapacidadLey21015,
     DateTime FechaActualizacionUtc,
     bool Disponible,

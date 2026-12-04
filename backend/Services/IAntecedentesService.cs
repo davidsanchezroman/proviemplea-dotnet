@@ -12,4 +12,8 @@ public interface IAntecedentesService
     Task<Resultado<ExperienciaLaboralRespuestaDto>> CrearExperienciaAsync(int usuarioId, ExperienciaLaboralDto dto, CancellationToken ct = default);
     Task<Resultado<ExperienciaLaboralRespuestaDto>> ActualizarExperienciaAsync(int usuarioId, int id, ExperienciaLaboralDto dto, CancellationToken ct = default);
     Task<Resultado<bool>> EliminarExperienciaAsync(int usuarioId, int id, CancellationToken ct = default);
+    Task<Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>> ListarCursosAsync(int usuarioId, CancellationToken ct = default);
+    Task<Resultado<CursoComplementarioRespuestaDto>> CrearCursoAsync(int usuarioId, CursoComplementarioDto dto, CancellationToken ct = default);
+    Task<Resultado<CursoComplementarioRespuestaDto>> ActualizarCursoAsync(int usuarioId, int id, CursoComplementarioDto dto, CancellationToken ct = default);
+    Task<Resultado<bool>> EliminarCursoAsync(int usuarioId, int id, CancellationToken ct = default);
 }

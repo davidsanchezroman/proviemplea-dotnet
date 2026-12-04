@@ -9,7 +9,6 @@ namespace ProviEmplea.Services;
 
 public class PerfilService : IPerfilService
 {
-    // Las listas se guardan como texto separado por comas (columnas existentes de la vista).
     private const string Separador = ", ";
 
     private readonly ApplicationDbContext _db;
@@ -25,7 +24,9 @@ public class PerfilService : IPerfilService
 
     public async Task<PerfilProfesionalRespuestaDto?> ObtenerAsync(int usuarioId, CancellationToken ct = default)
     {
-        var perfil = await _db.PerfilesLaborales.AsNoTracking().SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
+        var perfil = await _db.PerfilesLaborales.AsNoTracking()
+            .Include(p => p.IdiomasPerfil)
+            .SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
         if (perfil is not null)
             await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "Perfil", perfil.Id.ToString(), "GestionCV", ct);
         return perfil is null ? null : ARespuesta(perfil);
@@ -42,13 +43,18 @@ public class PerfilService : IPerfilService
 
         var errores = new Dictionary<string, string[]>();
         var competencias = LimpiarLista(dto.Competencias, nameof(dto.Competencias), usuario.NombreCompleto, errores);
-        var idiomas = LimpiarLista(dto.Idiomas, nameof(dto.Idiomas), usuario.NombreCompleto, errores);
+        var idiomas = LimpiarIdiomas(dto.Idiomas, usuario.NombreCompleto, errores);
         var motivoCarrera = DetectorPii.Detectar(dto.CarreraOcupacion, usuario.NombreCompleto);
         if (motivoCarrera is not null)
             errores[nameof(dto.CarreraOcupacion)] = [$"La carrera u ocupación {motivoCarrera}. El CV ciego no puede incluir datos personales."];
+        if (dto.ResumenLaboral is not null
+            && DetectorPii.Detectar(dto.ResumenLaboral, usuario.NombreCompleto) is { } motivoResumen)
+            errores[nameof(dto.ResumenLaboral)] = [$"El resumen laboral {motivoResumen}. El CV ciego no puede incluir datos personales."];
         if (errores.Count > 0) return ResultadoPerfil.Invalido(errores);
 
-        var perfil = await _db.PerfilesLaborales.SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
+        var perfil = await _db.PerfilesLaborales
+            .Include(p => p.IdiomasPerfil)
+            .SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
         var creado = perfil is null;
         if (perfil is null)
         {
@@ -57,11 +63,22 @@ public class PerfilService : IPerfilService
         }
 
         perfil.CarreraOcupacion = dto.CarreraOcupacion.Trim();
+        perfil.ResumenLaboral = TextoOpcional(dto.ResumenLaboral);
         perfil.NivelEducacional = dto.NivelEducacional;
         perfil.AnosExperiencia = dto.AnosExperiencia;
         perfil.PretensionRenta = dto.PretensionRenta;
         perfil.CompetenciasTecnicas = competencias.Count > 0 ? string.Join(Separador, competencias) : null;
-        perfil.Idiomas = idiomas.Count > 0 ? string.Join(Separador, idiomas) : null;
+        perfil.Idiomas = idiomas.Count > 0
+            ? string.Join(Separador, idiomas.Select(i => i.Nivel is null ? i.Nombre : $"{i.Nombre} {i.Nivel}"))
+            : null;
+        _db.IdiomasPerfil.RemoveRange(perfil.IdiomasPerfil);
+        perfil.IdiomasPerfil.Clear();
+        foreach (var idioma in idiomas)
+            perfil.IdiomasPerfil.Add(new IdiomaPerfil
+            {
+                Nombre = idioma.Nombre,
+                Nivel = idioma.Nivel,
+            });
         var consentimientoInclusion = await ConsentimientoVigenteAsync(usuarioId, TiposConsentimiento.InclusionLaboral, ct);
         if (dto.DiscapacidadLey21015 && !consentimientoInclusion)
             return ResultadoPerfil.Invalido(new Dictionary<string, string[]>
@@ -75,6 +92,37 @@ public class PerfilService : IPerfilService
         await _db.SaveChangesAsync(ct);
         await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "Modificacion", "Perfil", perfil.Id.ToString(), "GestionCV", ct);
         return ResultadoPerfil.Ok(ARespuesta(perfil), creado);
+    }
+
+    private static List<IdiomaPerfilDto> LimpiarIdiomas(
+        List<IdiomaPerfilDto>? items, string nombreCompleto, Dictionary<string, string[]> errores)
+    {
+        var limpios = new List<IdiomaPerfilDto>();
+        var mensajes = new List<string>();
+        foreach (var item in items ?? [])
+        {
+            if (item is null)
+            {
+                mensajes.Add("Cada idioma debe incluir un nombre y un nivel válidos.");
+                continue;
+            }
+            var nombre = item.Nombre?.Trim() ?? string.Empty;
+            var nivel = item.Nivel?.Trim() ?? string.Empty;
+            if (nombre.Length is < 2 or > 50 || nivel.Length is < 2 or > 40)
+                mensajes.Add("Cada idioma debe incluir un nombre y un nivel válidos.");
+            else if (DetectorPii.Detectar(nombre, nombreCompleto) is not null
+                || DetectorPii.Detectar(nivel, nombreCompleto) is not null)
+                mensajes.Add("Un idioma incluye datos personales. El CV ciego no puede incluirlos.");
+            else if (nombre.Contains(',') || nivel.Contains(','))
+                mensajes.Add("Separa los idiomas en elementos distintos, sin comas.");
+            else if (!limpios.Any(i =>
+                string.Equals(i.Nombre, nombre, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(i.Nivel, nivel, StringComparison.OrdinalIgnoreCase)))
+                limpios.Add(new IdiomaPerfilDto { Nombre = nombre, Nivel = nivel });
+        }
+
+        if (mensajes.Count > 0) errores[nameof(PerfilProfesionalDto.Idiomas)] = [.. mensajes];
+        return limpios;
     }
 
     /// <summary>Recorta, quita duplicados (sin distinguir mayúsculas) y valida cada ítem.</summary>
@@ -133,14 +181,20 @@ public class PerfilService : IPerfilService
             new DisponibilidadPerfilDto(perfil.FechaContratacionUtc is null, perfil.FechaContratacionUtc));
     }
 
+    private static string? TextoOpcional(string? texto) =>
+        string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
     private static PerfilProfesionalRespuestaDto ARespuesta(PerfilLaboral p) => new(
         CodigoTalento.Formatear(p.Id),
         p.CarreraOcupacion,
+        p.ResumenLaboral,
         p.NivelEducacional,
         p.AnosExperiencia,
         p.PretensionRenta,
         Separar(p.CompetenciasTecnicas),
-        Separar(p.Idiomas),
+        p.IdiomasPerfil.OrderBy(i => i.Id)
+            .Select(i => new IdiomaPerfilDto { Nombre = i.Nombre, Nivel = i.Nivel })
+            .ToList(),
         p.DiscapacidadLey21015,
         DateTime.SpecifyKind(p.FechaActualizacion, DateTimeKind.Utc),
         p.FechaContratacionUtc is null,

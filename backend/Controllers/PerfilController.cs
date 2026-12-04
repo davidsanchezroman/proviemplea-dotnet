@@ -103,7 +103,7 @@ public class PerfilController : ControllerBase
     public async Task<ActionResult> EliminarEstudio(int id, CancellationToken ct) =>
         this.Responder(await _antecedentesService.EliminarEstudioAsync(User.Id(), id, ct), _ => NoContent());
 
-    /// <summary>Lista las experiencias laborales del vecino autenticado, incluidos los nombres privados de empresas.</summary>
+    /// <summary>Lista las experiencias laborales del vecino autenticado que integran su CV ciego.</summary>
     [HttpGet("experiencias")]
     public async Task<ActionResult<IReadOnlyList<ExperienciaLaboralRespuestaDto>>> ListarExperiencias(CancellationToken ct) =>
         this.Responder(await _antecedentesService.ListarExperienciasAsync(User.Id(), ct), Ok);
@@ -124,4 +124,27 @@ public class PerfilController : ControllerBase
     [HttpDelete("experiencias/{id:int}")]
     public async Task<ActionResult> EliminarExperiencia(int id, CancellationToken ct) =>
         this.Responder(await _antecedentesService.EliminarExperienciaAsync(User.Id(), id, ct), _ => NoContent());
+
+    /// <summary>Lista los cursos complementarios del vecino autenticado.</summary>
+    [HttpGet("cursos")]
+    public async Task<ActionResult<IReadOnlyList<CursoComplementarioRespuestaDto>>> ListarCursos(CancellationToken ct) =>
+        this.Responder(await _antecedentesService.ListarCursosAsync(User.Id(), ct), Ok);
+
+    /// <summary>Agrega un curso complementario al CV ciego.</summary>
+    [HttpPost("cursos")]
+    public async Task<ActionResult<CursoComplementarioRespuestaDto>> CrearCurso(
+        [FromBody] CursoComplementarioDto dto, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.CrearCursoAsync(User.Id(), dto, ct),
+            curso => CreatedAtAction(nameof(ListarCursos), curso));
+
+    /// <summary>Actualiza un curso que pertenece al vecino autenticado.</summary>
+    [HttpPut("cursos/{id:int}")]
+    public async Task<ActionResult<CursoComplementarioRespuestaDto>> ActualizarCurso(
+        int id, [FromBody] CursoComplementarioDto dto, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.ActualizarCursoAsync(User.Id(), id, dto, ct), Ok);
+
+    /// <summary>Elimina un curso que pertenece al vecino autenticado.</summary>
+    [HttpDelete("cursos/{id:int}")]
+    public async Task<ActionResult> EliminarCurso(int id, CancellationToken ct) =>
+        this.Responder(await _antecedentesService.EliminarCursoAsync(User.Id(), id, ct), _ => NoContent());
 }

@@ -24,6 +24,14 @@ public sealed class PrivacidadApiTests : IDisposable
             DatosPrueba.CrearVecinoConPerfil(db, Email, "Analista", "Universitaria", 4,
                 "SQL", null, null, ley21015: true, nombre: "Titular Prueba", consentimientoInclusion: true);
             usuarioId = db.Usuarios.Single(u => u.Email == Email).Id;
+            var perfilId = db.PerfilesLaborales.Single(p => p.UsuarioId == usuarioId).Id;
+            db.CursosComplementarios.Add(new CursoComplementario
+            {
+                PerfilLaboralId = perfilId,
+                Nombre = "Curso privado para exportación",
+                AnioObtencion = 2024,
+            });
+            db.SaveChanges();
         });
         _usuarioId = usuarioId;
     }
@@ -88,6 +96,8 @@ public sealed class PrivacidadApiTests : IDisposable
         Assert.Equal("Titular Prueba", exportacion.GetProperty("datosPersonales")
             .GetProperty("nombreCompleto").GetString());
         Assert.NotEmpty(exportacion.GetProperty("consentimientos").EnumerateArray());
+        Assert.Equal("Curso privado para exportación",
+            exportacion.GetProperty("cursosComplementarios")[0].GetProperty("nombre").GetString());
         _app.EnBd(db => Assert.Contains(db.AuditoriaAccesoDatos, a =>
             a.ActorUsuarioId == _usuarioId && a.Accion == "Exportacion"));
     }

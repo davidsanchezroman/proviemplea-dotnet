@@ -1,4 +1,4 @@
--- V12: multiples estudios y experiencias; nombres de instituciones/empresas privados.
+-- V12/V16: multiples estudios y experiencias con el detalle acordado por la OMIL.
 SET NOCOUNT ON; SET XACT_ABORT OFF; USE ProviEmpleaDB;
 BEGIN TRAN;
 
@@ -32,9 +32,9 @@ SELECT @educacion=AntecedentesEducacionalesJson,@experiencia=ExperienciasLaboral
 FROM dbo.vw_cv_ciego WHERE CodigoTalento=@codigo;
 IF @educacion LIKE '%Ingeniería informática%' AND @experiencia LIKE '%Desarrollador backend%'
    AND @educacion NOT LIKE '%Universidad Privada%' AND @educacion NOT LIKE '%Instituto Privado%'
-   AND @experiencia NOT LIKE '%Empresa Privada%' AND @experiencia NOT LIKE '%Implementación de servicios%'
-    PRINT 'OK  vista muestra estudios/cargos sin institución ni empresa';
-ELSE PRINT 'ACEPTADO  antecedentes ausentes o contienen nombres privados';
+   AND @experiencia LIKE '%Empresa Privada A%' AND @experiencia LIKE '%Implementación de servicios%'
+    PRINT 'OK  vista muestra estudios y detalle laboral, ocultando instituciones';
+ELSE PRINT 'ACEPTADO  faltan antecedentes o se expone la institución';
 
 BEGIN TRY
     INSERT AntecedentesEducacionales(PerfilLaboralId,Titulo,NivelEducacional,Institucion,FechaInicio,FechaTermino)

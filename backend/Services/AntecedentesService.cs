@@ -124,7 +124,7 @@ public sealed class AntecedentesService : IAntecedentesService
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
         if (!estado.Habilitado) return Resultado<ExperienciaLaboralRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
         if (estado.PerfilId is not { } perfilId) return Resultado<ExperienciaLaboralRespuestaDto>.NoEncontrado(MensajeSinPerfil);
-        var errorPii = ValidarTextoVisible(dto.Cargo, dto.Descripcion, estado.NombreCompleto);
+        var errorPii = ValidarTextoVisible(dto.Cargo, dto.Empresa, dto.Descripcion, estado.NombreCompleto);
         if (errorPii is not null) return Resultado<ExperienciaLaboralRespuestaDto>.Invalido(errorPii.Value.Campo, errorPii.Value.Mensaje);
 
         var experiencia = new ExperienciaLaboral
@@ -149,7 +149,7 @@ public sealed class AntecedentesService : IAntecedentesService
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
         if (!estado.Habilitado) return Resultado<ExperienciaLaboralRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
         if (estado.PerfilId is not { } perfilId) return Resultado<ExperienciaLaboralRespuestaDto>.NoEncontrado(MensajeSinPerfil);
-        var errorPii = ValidarTextoVisible(dto.Cargo, dto.Descripcion, estado.NombreCompleto);
+        var errorPii = ValidarTextoVisible(dto.Cargo, dto.Empresa, dto.Descripcion, estado.NombreCompleto);
         if (errorPii is not null) return Resultado<ExperienciaLaboralRespuestaDto>.Invalido(errorPii.Value.Campo, errorPii.Value.Mensaje);
 
         var experiencia = await _db.ExperienciasLaborales
@@ -183,6 +183,81 @@ public sealed class AntecedentesService : IAntecedentesService
         return Resultado<bool>.Ok(true);
     }
 
+    public async Task<Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>> ListarCursosAsync(
+        int usuarioId, CancellationToken ct = default)
+    {
+        var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
+        if (!estado.Habilitado) return Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>.Prohibido("Tu cuenta no está habilitada.");
+        if (estado.PerfilId is not { } perfilId) return Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>.NoEncontrado(MensajeSinPerfil);
+
+        var cursos = await _db.CursosComplementarios.AsNoTracking()
+            .Where(c => c.PerfilLaboralId == perfilId)
+            .OrderByDescending(c => c.AnioObtencion).ThenBy(c => c.Id)
+            .Select(c => ARespuesta(c))
+            .ToListAsync(ct);
+        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "CursosPerfil", perfilId.ToString(), "GestionCV", ct);
+        return Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>.Ok(cursos);
+    }
+
+    public async Task<Resultado<CursoComplementarioRespuestaDto>> CrearCursoAsync(
+        int usuarioId, CursoComplementarioDto dto, CancellationToken ct = default)
+    {
+        var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
+        if (!estado.Habilitado) return Resultado<CursoComplementarioRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (estado.PerfilId is not { } perfilId) return Resultado<CursoComplementarioRespuestaDto>.NoEncontrado(MensajeSinPerfil);
+        if (DetectorPii.Detectar(dto.Nombre, estado.NombreCompleto) is { } motivo)
+            return Resultado<CursoComplementarioRespuestaDto>.Invalido(nameof(dto.Nombre),
+                $"El nombre del curso {motivo}. El CV ciego no puede incluir datos personales.");
+
+        var curso = new CursoComplementario
+        {
+            PerfilLaboralId = perfilId,
+            Nombre = dto.Nombre.Trim(),
+            AnioObtencion = dto.AnioObtencion,
+        };
+        _db.CursosComplementarios.Add(curso);
+        await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Creacion", "CursoComplementario", curso.Id, ct);
+        return Resultado<CursoComplementarioRespuestaDto>.Ok(ARespuesta(curso));
+    }
+
+    public async Task<Resultado<CursoComplementarioRespuestaDto>> ActualizarCursoAsync(
+        int usuarioId, int id, CursoComplementarioDto dto, CancellationToken ct = default)
+    {
+        var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
+        if (!estado.Habilitado) return Resultado<CursoComplementarioRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (estado.PerfilId is not { } perfilId) return Resultado<CursoComplementarioRespuestaDto>.NoEncontrado(MensajeSinPerfil);
+        if (DetectorPii.Detectar(dto.Nombre, estado.NombreCompleto) is { } motivo)
+            return Resultado<CursoComplementarioRespuestaDto>.Invalido(nameof(dto.Nombre),
+                $"El nombre del curso {motivo}. El CV ciego no puede incluir datos personales.");
+
+        var curso = await _db.CursosComplementarios
+            .SingleOrDefaultAsync(c => c.Id == id && c.PerfilLaboralId == perfilId, ct);
+        if (curso is null) return Resultado<CursoComplementarioRespuestaDto>.NoEncontrado("No se encontró el curso complementario.");
+
+        curso.Nombre = dto.Nombre.Trim();
+        curso.AnioObtencion = dto.AnioObtencion;
+        await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Rectificacion", "CursoComplementario", curso.Id, ct);
+        return Resultado<CursoComplementarioRespuestaDto>.Ok(ARespuesta(curso));
+    }
+
+    public async Task<Resultado<bool>> EliminarCursoAsync(int usuarioId, int id, CancellationToken ct = default)
+    {
+        var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
+        if (!estado.Habilitado) return Resultado<bool>.Prohibido("Tu cuenta no está habilitada.");
+        if (estado.PerfilId is not { } perfilId) return Resultado<bool>.NoEncontrado(MensajeSinPerfil);
+
+        var curso = await _db.CursosComplementarios
+            .SingleOrDefaultAsync(c => c.Id == id && c.PerfilLaboralId == perfilId, ct);
+        if (curso is null) return Resultado<bool>.NoEncontrado("No se encontró el curso complementario.");
+
+        _db.CursosComplementarios.Remove(curso);
+        await _db.SaveChangesAsync(ct);
+        await AuditarAsync(usuarioId, "Eliminacion", "CursoComplementario", curso.Id, ct);
+        return Resultado<bool>.Ok(true);
+    }
+
     private Task AuditarAsync(int usuarioId, string accion, string recurso, int recursoId, CancellationToken ct) =>
         _auditoria.RegistrarAsync(
             usuarioId, Roles.Vecino, accion, recurso, recursoId.ToString(), "GestionCV", ct);
@@ -198,10 +273,13 @@ public sealed class AntecedentesService : IAntecedentesService
             : new EstadoPerfil(true, usuario.PerfilId, usuario.NombreCompleto);
     }
 
-    private static (string Campo, string Mensaje)? ValidarTextoVisible(string cargo, string? descripcion, string nombreCompleto)
+    private static (string Campo, string Mensaje)? ValidarTextoVisible(
+        string cargo, string empresa, string? descripcion, string nombreCompleto)
     {
         if (DetectorPii.Detectar(cargo, nombreCompleto) is { } motivoCargo)
             return (nameof(ExperienciaLaboralDto.Cargo), $"El cargo {motivoCargo}. El CV ciego no puede incluir datos personales.");
+        if (DetectorPii.Detectar(empresa, nombreCompleto) is { } motivoEmpresa)
+            return (nameof(ExperienciaLaboralDto.Empresa), $"El nombre de empresa {motivoEmpresa}. El CV ciego no puede incluir datos personales.");
         if (descripcion is not null && DetectorPii.Detectar(descripcion, nombreCompleto) is { } motivoDescripcion)
             return (nameof(ExperienciaLaboralDto.Descripcion), $"La descripción {motivoDescripcion}. El CV ciego no puede incluir datos personales.");
         return null;
@@ -215,6 +293,9 @@ public sealed class AntecedentesService : IAntecedentesService
 
     private static ExperienciaLaboralRespuestaDto ARespuesta(ExperienciaLaboral a) =>
         new(a.Id, a.Cargo, a.Empresa, a.Descripcion, a.FechaInicio, a.FechaTermino, a.ActualmenteTrabajando);
+
+    private static CursoComplementarioRespuestaDto ARespuesta(CursoComplementario c) =>
+        new(c.Id, c.Nombre, c.AnioObtencion);
 
     private sealed record EstadoPerfil(bool Habilitado, int? PerfilId, string NombreCompleto);
 }

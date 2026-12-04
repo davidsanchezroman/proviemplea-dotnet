@@ -57,12 +57,25 @@ MSYS_NO_PATHCONV=1 docker compose run --rm --no-deps --entrypoint /bin/bash db-i
 
 ## Antecedentes del perfil
 
-Con un token de vecino y un perfil profesional creado, los estudios y las experiencias se administran
-como registros independientes mediante `GET`/`POST /api/vecinos/me/perfil/estudios` y
-`GET`/`POST /api/vecinos/me/perfil/experiencias`. Para editar o eliminar un registro, usar
-`PUT`/`DELETE` en la misma ruta agregando `/{id}`. Los períodos usan fechas `YYYY-MM-DD` y permiten
-marcar estudios o trabajos vigentes. La vitrina anónima expone cargos, títulos y años, pero no
-descripciones libres ni nombres de empresas o instituciones.
+Con un token de vecino y un perfil profesional creado, se administran estudios, experiencias y cursos
+mediante las rutas `/api/vecinos/me/perfil/estudios`, `/experiencias` y `/cursos`. Cada recurso admite
+`GET`/`POST` en la colección y `PUT`/`DELETE` agregando `/{id}`. El perfil principal acepta el resumen
+laboral e idiomas como nombre y nivel. Los períodos de estudios y trabajos usan fechas `YYYY-MM-DD`.
+
+La vista ciega muestra el código de talento, resumen laboral, experiencia con empresa, cargo, años y
+descripción, formación con nivel y año de egreso (carrera solo para estudios técnicos/universitarios,
+sin institución), cursos, conocimientos e idiomas con nivel. La marca Ley 21.015 solo se muestra con
+consentimiento explícito vigente. No se carga ni analiza el CV original y el portafolio queda pospuesto.
+Las solicitudes de ejemplo están en [backend/perfil-ciego.http](backend/perfil-ciego.http) y
+[backend/solicitudes-talento.http](backend/solicitudes-talento.http).
+
+## Solicitudes e intermediación OMIL
+
+La empresa registra talentos seleccionados en `POST /api/empresas/me/solicitudes-talento`. La OMIL
+revisa `GET /api/admin/solicitudes-talento` y aprueba la entrega del CV ciego con
+`PATCH /api/admin/solicitudes-talento/{id}/autorizar`. La empresa autorizada consulta el CV en
+`GET /api/empresas/me/solicitudes-talento/{id}/cv-ciego`. La API no entrega nombre, correo ni teléfono
+del talento a empresas; las decisiones OMIL y las entregas del CV quedan auditadas.
 
 ## Privacidad y derechos del titular
 

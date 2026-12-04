@@ -22,6 +22,7 @@ public interface ISolicitudTalentoService
     /// <summary>Detalle de una solicitud con su historial de etapas.</summary>
     Task<Resultado<SolicitudTalentoDetalleAdminDto>> ObtenerAsync(int solicitudId, CancellationToken ct = default);
 
-    Task<Resultado<ContactoTalentoDto>> ObtenerContactoAsync(
+    /// <summary>CV ciego para la empresa solicitante, solo con la solicitud en estado Autorizada.</summary>
+    Task<Resultado<TalentoDto>> ObtenerCvCiegoAsync(
         int usuarioId, int solicitudId, CancellationToken ct = default);
 }

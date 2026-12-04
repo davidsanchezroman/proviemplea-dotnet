@@ -24,7 +24,7 @@ public sealed class AntecedentesApiTests : IDisposable
             anosExperiencia = 4,
             pretensionRenta = 950000,
             competencias = Array.Empty<string>(),
-            idiomas = Array.Empty<string>(),
+            idiomas = Array.Empty<object>(),
             discapacidadLey21015 = false,
         });
         perfil.EnsureSuccessStatusCode();
@@ -175,6 +175,26 @@ public sealed class AntecedentesApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Empresa_de_experiencia_con_datos_personales_se_rechaza()
+    {
+        var cliente = await VecinoAsync("empresa-pii.historial@test.cl");
+
+        var respuesta = await cliente.PostAsJsonAsync($"{Perfil}/experiencias", new
+        {
+            cargo = "Analista programador",
+            empresa = "María José Pérez",
+            descripcion = "Análisis de sistemas",
+            fechaInicio = "2021-01-01",
+            fechaTermino = (DateOnly?)null,
+            actualmenteTrabajando = true,
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        var error = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(error.GetProperty("errors").TryGetProperty("Empresa", out _));
+    }
+
+    [Fact]
     public async Task Rechaza_periodos_con_fecha_de_termino_anterior_al_inicio()
     {
         var cliente = await VecinoAsync("fechas.historial@test.cl");
@@ -190,5 +210,55 @@ public sealed class AntecedentesApiTests : IDisposable
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+
+    [Fact]
+    public async Task Vecino_puede_administrar_cursos_complementarios_del_cv()
+    {
+        var cliente = await VecinoAsync("cursos.historial@test.cl");
+        var creado = await cliente.PostAsJsonAsync($"{Perfil}/cursos", new
+        {
+            nombre = "Excel avanzado",
+            anioObtencion = 2024,
+        });
+
+        Assert.Equal(HttpStatusCode.Created, creado.StatusCode);
+        var curso = await creado.Content.ReadFromJsonAsync<JsonElement>();
+        var id = curso.GetProperty("id").GetInt32();
+        Assert.Equal("Excel avanzado", curso.GetProperty("nombre").GetString());
+        Assert.Equal(2024, curso.GetProperty("anioObtencion").GetInt32());
+
+        var cursos = await cliente.GetFromJsonAsync<JsonElement>($"{Perfil}/cursos");
+        Assert.Single(cursos.EnumerateArray());
+        var actualizacion = await cliente.PutAsJsonAsync($"{Perfil}/cursos/{id}", new
+        {
+            nombre = "Excel para análisis de datos",
+            anioObtencion = 2025,
+        });
+        Assert.Equal(HttpStatusCode.OK, actualizacion.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await cliente.DeleteAsync($"{Perfil}/cursos/{id}")).StatusCode);
+        _app.EnBd(db => Assert.Contains(db.AuditoriaAccesoDatos,
+            a => a.Recurso == "CursoComplementario" && a.Accion == "Creacion"));
+    }
+
+    [Fact]
+    public async Task Curso_con_anio_fuera_de_rango_o_datos_personales_se_rechaza()
+    {
+        var cliente = await VecinoAsync("curso-pii.historial@test.cl");
+
+        var anioInvalido = await cliente.PostAsJsonAsync($"{Perfil}/cursos", new
+        {
+            nombre = "Excel avanzado",
+            anioObtencion = 1800,
+        });
+        var nombrePersonal = await cliente.PostAsJsonAsync($"{Perfil}/cursos", new
+        {
+            nombre = "Curso de María José",
+            anioObtencion = 2024,
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, anioInvalido.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, nombrePersonal.StatusCode);
+        _app.EnBd(db => Assert.Empty(db.CursosComplementarios));
     }
 }

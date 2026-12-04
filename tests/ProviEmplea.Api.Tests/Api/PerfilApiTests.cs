@@ -17,14 +17,16 @@ public sealed class PerfilApiTests : IDisposable
 
     private static object Perfil(
         string carrera = "Analista programador", string nivel = "Universitaria",
-        string[]? competencias = null, string[]? idiomas = null, decimal? renta = 950000) => new
+        string[]? competencias = null, object[]? idiomas = null, decimal? renta = 950000,
+        string? resumen = "Experiencia en desarrollo de sistemas") => new
     {
         carreraOcupacion = carrera,
+        resumenLaboral = resumen,
         nivelEducacional = nivel,
         anosExperiencia = 4,
         pretensionRenta = renta,
         competencias = competencias ?? ["C#", "SQL Server", "c#", "  Scrum  "],
-        idiomas = idiomas ?? ["Inglés intermedio"],
+        idiomas = idiomas ?? [new { nombre = "Inglés", nivel = "Intermedio" }],
         discapacidadLey21015 = false,
     };
 
@@ -77,10 +79,13 @@ public sealed class PerfilApiTests : IDisposable
         var perfil = await (await cliente.GetAsync(Ruta)).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Matches("^TAL-\\d{6}$", perfil.GetProperty("codigoTalento").GetString());
         Assert.Equal("Analista programador", perfil.GetProperty("carreraOcupacion").GetString());
+        Assert.Equal("Experiencia en desarrollo de sistemas", perfil.GetProperty("resumenLaboral").GetString());
         // Recorta espacios y quita duplicados sin distinguir mayúsculas ("C#" y "c#").
         Assert.Equal(["C#", "SQL Server", "Scrum"],
             perfil.GetProperty("competencias").EnumerateArray().Select(c => c.GetString()));
-        Assert.Equal(["Inglés intermedio"], perfil.GetProperty("idiomas").EnumerateArray().Select(c => c.GetString()));
+        Assert.Equal(("Inglés", "Intermedio"), (
+            perfil.GetProperty("idiomas")[0].GetProperty("nombre").GetString(),
+            perfil.GetProperty("idiomas")[0].GetProperty("nivel").GetString()));
     }
 
     [Fact]
@@ -137,10 +142,25 @@ public sealed class PerfilApiTests : IDisposable
     {
         var cliente = await VecinoAsync();
 
-        var respuesta = await cliente.PutAsJsonAsync(Ruta, Perfil(idiomas: ["Inglés, llamar al 912345678"]));
+        var respuesta = await cliente.PutAsJsonAsync(Ruta, Perfil(idiomas:
+            [new { nombre = "Inglés", nivel = "Llamar al 912345678" }]));
 
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
-        Assert.NotEmpty(await Errores(respuesta, "Idiomas"));
+        Assert.Contains("Idiomas", (await respuesta.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("errors").EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
+    public async Task Resumen_laboral_con_datos_personales_se_rechaza()
+    {
+        var cliente = await VecinoAsync();
+
+        var respuesta = await cliente.PutAsJsonAsync(
+            Ruta, Perfil(resumen: "Contactar a maria@correo.invalid"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.NotEmpty(await Errores(respuesta, "ResumenLaboral"));
+        _app.EnBd(db => Assert.Empty(db.PerfilesLaborales));
     }
 
     [Fact]
