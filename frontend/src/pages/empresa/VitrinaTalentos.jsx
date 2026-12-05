@@ -242,18 +242,6 @@ const VitrinaTalentos = () => {
                                             </p>
                                         )}
 
-                                        {talento.portafolioUrl && /^https?:\/\//i.test(talento.portafolioUrl) && (
-                                            <a
-                                                href={talento.portafolioUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                onClick={event => event.stopPropagation()}
-                                                className="inline-flex items-center gap-1 text-xs font-bold text-[#287A96] hover:underline"
-                                            >
-                                                Ver portafolio
-                                            </a>
-                                        )}
-
                                         {/* Nivel educacional */}
                                         {talento.nivelEducacional && (
                                             <div className="flex items-center gap-2 text-xs text-slate-600">

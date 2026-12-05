@@ -47,6 +47,16 @@ const TimelineBitacora = ({ entradas = [] }) => (
                         <p className="mt-2 whitespace-pre-line text-sm leading-5 text-slate-700">
                             {entrada.observacion}
                         </p>
+                        {entrada.observacionTalento && (
+                            <div className="mt-3 rounded-lg border border-sky-200 bg-sky-50 p-3">
+                                <p className="text-[10px] font-black uppercase tracking-wide text-sky-800">
+                                    Visible para el talento
+                                </p>
+                                <p className="mt-1 whitespace-pre-line text-sm text-sky-900">
+                                    {entrada.observacionTalento}
+                                </p>
+                            </div>
+                        )}
                         <p className="mt-2 flex items-center gap-1 text-[11px] text-slate-400">
                             <UserRound className="h-3 w-3" aria-hidden="true" />
                             {entrada.actorRol}

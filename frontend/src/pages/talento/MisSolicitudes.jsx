@@ -1,173 +1,267 @@
-// =============================================
-// PROVIEMPLEA - MIS SOLICITUDES
-// archivo: src/pages/talento/MisSolicitudes.jsx
-// descripción: Muestra las empresas interesadas
-// en el perfil del vecino. Estados del proceso
-// de selección con timeline visual.
-// =============================================
-
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { talentoService } from '../../services/api';
-import { ESTADOS_SOLICITUD } from '../../constants/api';
+import { ESTADOS_INTERMEDIACION } from '../../constants/api';
 import {
-    Briefcase, Building2, Calendar, ChevronRight,
-    Inbox, Clock, CheckCircle, XCircle, Users
+    AlertCircle, ArrowRight, Bell, Building2, CalendarClock, CheckCircle2,
+    Clock3, Inbox, Loader2,
 } from 'lucide-react';
 import { formatearFecha, formatearFechaRelativa } from '../../utils/formatters';
 
-const iconoEstado = {
-    1: <Clock className="w-4 h-4" />,
-    2: <Users className="w-4 h-4" />,
-    3: <Briefcase className="w-4 h-4" />,
-    4: <CheckCircle className="w-4 h-4" />,
-    5: <XCircle className="w-4 h-4" />,
-    6: <XCircle className="w-4 h-4" />,
+const estadosFinales = ['Colocado', 'CerradoSinColocacion'];
+
+const fechaCompleta = (fecha) => {
+    if (!fecha) return '—';
+    const valor = new Date(fecha);
+    return Number.isNaN(valor.getTime())
+        ? fecha
+        : valor.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 const MisSolicitudes = () => {
+    const [searchParams] = useSearchParams();
     const [solicitudes, setSolicitudes] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [filtro, setFiltro] = useState('todas');
+    const [error, setError] = useState('');
+    const [filtro, setFiltro] = useState('activas');
+    const [seleccionadoId, setSeleccionadoId] = useState(null);
+    const [detalleCarga, setDetalleCarga] = useState({ id: null, detalle: null, error: '' });
 
     useEffect(() => {
-        const cargar = async () => {
-            try {
-                const res = await talentoService.getMisSolicitudes();
-                setSolicitudes(res.data.data || []);
-            } catch {
-                setSolicitudes([]);
-            } finally {
-                setLoading(false);
-            }
-        };
-        cargar();
-    }, []);
+        let activo = true;
+        talentoService.getTodasMisSolicitudes()
+            .then(respuesta => {
+                if (!activo) return;
+                const items = respuesta.data.resultados || [];
+                setSolicitudes(items);
+                const solicitado = Number(searchParams.get('solicitud'));
+                if (solicitado && items.some(item => item.id === solicitado)) {
+                    setSeleccionadoId(solicitado);
+                } else if (items.length) {
+                    setSeleccionadoId(items[0].id);
+                }
+            })
+            .catch(err => {
+                if (activo) setError(err.response?.data?.detail || 'No se pudieron cargar tus procesos.');
+            })
+            .finally(() => {
+                if (activo) setLoading(false);
+            });
+        return () => { activo = false; };
+    }, [searchParams]);
 
-    const filtros = [
-        { value: 'todas', label: 'Todas' },
-        { value: '1', label: 'Solicitado' },
-        { value: '2', label: 'Contactado' },
-        { value: '3', label: 'Entrevista' },
-        { value: '4', label: 'Seleccionado' },
-        { value: '5', label: 'No seleccionado' },
-    ];
+    useEffect(() => {
+        if (!seleccionadoId) return undefined;
+        let activo = true;
+        talentoService.getDetalleIntermediacion(seleccionadoId)
+            .then(respuesta => {
+                if (activo) setDetalleCarga({ id: seleccionadoId, detalle: respuesta.data, error: '' });
+            })
+            .catch(err => {
+                if (activo) {
+                    setDetalleCarga({
+                        id: seleccionadoId,
+                        detalle: null,
+                        error: err.response?.data?.detail || 'No se pudo cargar el detalle del proceso.',
+                    });
+                }
+            });
+        return () => { activo = false; };
+    }, [seleccionadoId]);
 
-    const solicitudesFiltradas = solicitudes.filter(s =>
-        filtro === 'todas' || String(s.id_estado) === filtro
-    );
+    const detalleActual = detalleCarga.id === seleccionadoId ? detalleCarga.detalle : null;
+    const errorDetalle = detalleCarga.id === seleccionadoId ? detalleCarga.error : '';
+    const cargandoDetalle = Boolean(seleccionadoId) && detalleCarga.id !== seleccionadoId;
+
+    const activas = solicitudes.filter(item => item.procesoActivo);
+    const finalizadas = solicitudes.filter(item => !item.procesoActivo || estadosFinales.includes(item.estado));
+    const filtradas = useMemo(() => solicitudes.filter(item => {
+        if (filtro === 'activas') return item.procesoActivo && !estadosFinales.includes(item.estado);
+        if (filtro === 'finalizadas') return !item.procesoActivo || estadosFinales.includes(item.estado);
+        return true;
+    }), [filtro, solicitudes]);
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
             <Navbar />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="flex-1 space-y-6">
-
-                        {/* Header */}
-                        <div>
-                            <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
-                                Mis Solicitudes
-                            </h1>
-                            <p className="text-slate-500 text-sm mt-1">
-                                Empresas que han solicitado contacto con tu perfil.
-                            </p>
-                        </div>
-
-                        {/* Filtros */}
-                        <div className="flex flex-wrap gap-2">
-                            {filtros.map(f => (
-                                <button key={f.value}
-                                    onClick={() => setFiltro(f.value)}
-                                    className="text-xs font-semibold px-3 py-2 rounded-xl transition-all"
-                                    style={{
-                                        backgroundColor: filtro === f.value ? '#4198B4' : 'white',
-                                        color: filtro === f.value ? 'white' : '#64748b',
-                                        border: `1px solid ${filtro === f.value ? '#4198B4' : '#e2e8f0'}`,
-                                    }}>
-                                    {f.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Lista solicitudes */}
-                        {loading ? (
-                            <div className="space-y-3">
-                                {[1, 2, 3].map(i => (
-                                    <div key={i} className="bg-white rounded-2xl border border-slate-100 p-5 animate-pulse">
-                                        <div className="h-4 bg-slate-100 rounded w-1/3 mb-2" />
-                                        <div className="h-3 bg-slate-100 rounded w-1/2" />
-                                    </div>
-                                ))}
-                            </div>
-                        ) : solicitudesFiltradas.length === 0 ? (
-                            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm
-                p-16 text-center">
-                                <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center
-                  justify-center mx-auto mb-4">
-                                    <Inbox className="w-8 h-8 text-slate-400" />
-                                </div>
-                                <h3 className="font-bold text-slate-700 mb-2">Sin solicitudes</h3>
-                                <p className="text-sm text-slate-500 max-w-sm mx-auto">
-                                    Aún no hay empresas interesadas en tu perfil. Completa tu perfil
-                                    para aumentar tu visibilidad en la vitrina.
+                    <main className="min-w-0 flex-1 space-y-6">
+                        <header className="flex flex-wrap items-end justify-between gap-4">
+                            <div>
+                                <h1 className="text-2xl font-black text-[#0F243E]">Mis procesos</h1>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    Sigue las solicitudes de intermediación y las actualizaciones que la OMIL comparte contigo.
                                 </p>
                             </div>
-                        ) : (
-                            <div className="space-y-3">
-                                {solicitudesFiltradas.map(sol => {
-                                    const estado = ESTADOS_SOLICITUD[sol.id_estado];
-                                    return (
-                                        <div key={sol.id}
-                                            className="bg-white rounded-2xl border border-slate-100 shadow-sm
-                        p-5 hover:shadow-md transition-all flex items-center gap-4">
+                            <Link to="/talento/mensajes" className="inline-flex items-center gap-2 rounded-xl border border-[#4198B4] px-4 py-2.5 text-sm font-bold text-[#287A96] hover:bg-[#E8F4F7]">
+                                <Bell className="h-4 w-4" /> Avisos
+                            </Link>
+                        </header>
 
-                                            {/* Ícono empresa */}
-                                            <div className="w-12 h-12 rounded-xl flex items-center justify-center
-                        text-white font-black text-lg shrink-0"
-                                                style={{ backgroundColor: '#0F243E' }}>
-                                                {sol.nombre_empresa?.charAt(0) || 'E'}
-                                            </div>
-
-                                            {/* Info */}
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div>
-                                                        <p className="font-bold text-slate-800 text-sm">
-                                                            {sol.nombre_empresa || 'Empresa confidencial'}
-                                                        </p>
-                                                        <div className="flex items-center gap-2 mt-1">
-                                                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                                            <p className="text-xs text-slate-500">
-                                                                {formatearFechaRelativa(sol.fecha_solicitud)}
-                                                            </p>
-                                                        </div>
-                                                        {sol.notas && (
-                                                            <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                                                                {sol.notas}
-                                                            </p>
-                                                        )}
-                                                    </div>
-
-                                                    {/* Badge estado */}
-                                                    {estado && (
-                                                        <span className={`inline-flex items-center gap-1.5 text-xs
-                              font-bold px-2.5 py-1 rounded-full shrink-0 ${estado.color}`}>
-                                                            {iconoEstado[sol.id_estado]}
-                                                            {estado.label}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />
-                                        </div>
-                                    );
-                                })}
+                        {error && (
+                            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                <AlertCircle className="h-5 w-5 shrink-0" />{error}
                             </div>
                         )}
+
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            {[
+                                { key: 'activas', label: 'Procesos activos', value: activas.length, icon: Clock3 },
+                                { key: 'finalizadas', label: 'Finalizados', value: finalizadas.length, icon: CheckCircle2 },
+                                { key: 'todas', label: 'Todos', value: solicitudes.length, icon: Inbox },
+                            ].map(item => {
+                                const Icon = item.icon;
+                                return (
+                                    <button
+                                        key={item.key}
+                                        type="button"
+                                        onClick={() => setFiltro(item.key)}
+                                        aria-pressed={filtro === item.key}
+                                        className={`rounded-2xl border p-4 text-left transition-colors ${filtro === item.key ? 'border-[#4198B4] bg-[#E8F4F7]' : 'border-slate-100 bg-white hover:border-slate-300'}`}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-bold uppercase tracking-wide text-slate-500">{item.label}</span>
+                                            <Icon className="h-4 w-4 text-[#287A96]" />
+                                        </div>
+                                        <p className="mt-2 text-2xl font-black text-[#0F243E]">{item.value}</p>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.1fr)]">
+                            <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+                                <div className="border-b border-slate-100 px-5 py-4">
+                                    <h2 className="font-bold text-[#0F243E]">Solicitudes de intermediación</h2>
+                                    <p className="mt-1 text-xs text-slate-500">
+                                        Solo tú puedes consultar estos procesos.
+                                    </p>
+                                </div>
+                                {loading ? (
+                                    <div className="flex items-center justify-center gap-2 p-10 text-sm text-slate-500">
+                                        <Loader2 className="h-4 w-4 animate-spin" /> Cargando procesos…
+                                    </div>
+                                ) : filtradas.length === 0 ? (
+                                    <div className="p-10 text-center">
+                                        <Inbox className="mx-auto mb-3 h-9 w-9 text-slate-300" />
+                                        <p className="font-semibold text-slate-700">No hay procesos en esta categoría</p>
+                                        <p className="mt-1 text-sm text-slate-500">
+                                            Aquí verás las solicitudes que las empresas envíen a la OMIL para gestionar tu perfil.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <ul className="divide-y divide-slate-100">
+                                        {filtradas.map(item => {
+                                            const estado = ESTADOS_INTERMEDIACION[item.estado];
+                                            return (
+                                                <li key={item.id}>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSeleccionadoId(item.id)}
+                                                        className={`w-full p-4 text-left transition-colors hover:bg-slate-50 ${seleccionadoId === item.id ? 'bg-[#E8F4F7]/60' : ''}`}
+                                                    >
+                                                        <div className="flex items-start justify-between gap-3">
+                                                            <div className="min-w-0">
+                                                                <p className="truncate text-sm font-bold text-[#0F243E]">
+                                                                    {item.razonSocialEmpresa}
+                                                                </p>
+                                                                <p className="mt-1 truncate text-sm text-slate-600">
+                                                                    {item.cargoReferencia || 'Cargo no especificado'}
+                                                                </p>
+                                                            </div>
+                                                            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${estado?.color || 'bg-slate-100 text-slate-700'}`}>
+                                                                {estado?.label || item.estado}
+                                                            </span>
+                                                        </div>
+                                                        <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-500">
+                                                            <span className="inline-flex items-center gap-1">
+                                                                <CalendarClock className="h-3.5 w-3.5" />
+                                                                {formatearFecha(item.fechaCreacion)}
+                                                            </span>
+                                                            <span>Actualizado {formatearFechaRelativa(item.fechaUltimaActualizacion)}</span>
+                                                        </div>
+                                                    </button>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </section>
+
+                            <section className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+                                {cargandoDetalle ? (
+                                    <div className="flex min-h-48 items-center justify-center gap-2 text-sm text-slate-500">
+                                        <Loader2 className="h-5 w-5 animate-spin" /> Cargando seguimiento…
+                                    </div>
+                                ) : errorDetalle ? (
+                                    <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                        <AlertCircle className="h-5 w-5 shrink-0" />{errorDetalle}
+                                    </div>
+                                ) : detalleActual ? (
+                                    <>
+                                        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                                            <div>
+                                                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                                                    Seguimiento · {detalleActual.codigoTalento}
+                                                </p>
+                                                <h2 className="mt-1 text-lg font-black text-[#0F243E]">{detalleActual.razonSocialEmpresa}</h2>
+                                                <p className="mt-1 text-sm text-slate-600">{detalleActual.cargoReferencia || 'Cargo no especificado'}</p>
+                                            </div>
+                                            <span className={`rounded-full px-3 py-1 text-xs font-bold ${ESTADOS_INTERMEDIACION[detalleActual.estado]?.color || 'bg-slate-100 text-slate-700'}`}>
+                                                {ESTADOS_INTERMEDIACION[detalleActual.estado]?.label || detalleActual.estado}
+                                            </span>
+                                        </div>
+                                        <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
+                                            Solicitud recibida {fechaCompleta(detalleActual.fechaCreacion)} · Última actualización {fechaCompleta(detalleActual.fechaUltimaActualizacion)}
+                                        </div>
+                                        <div className="mt-6">
+                                            <h3 className="mb-4 text-sm font-black text-[#0F243E]">Actividad compartida por la OMIL</h3>
+                                            {detalleActual.timeline?.length ? (
+                                                <ol className="space-y-0">
+                                                    {detalleActual.timeline.map((evento, indice) => (
+                                                        <li key={evento.id} className="relative flex gap-3 pb-5 last:pb-0">
+                                                            {indice < detalleActual.timeline.length - 1 && (
+                                                                <span className="absolute left-3.5 top-8 h-[calc(100%-1rem)] w-px bg-slate-200" />
+                                                            )}
+                                                            <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#E8F4F7] text-[#287A96]">
+                                                                <Clock3 className="h-3.5 w-3.5" />
+                                                            </span>
+                                                            <article className="min-w-0 flex-1 rounded-xl border border-slate-100 bg-white p-3">
+                                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                    <p className="text-sm font-bold text-[#0F243E]">{evento.titulo}</p>
+                                                                    <time className="text-[11px] text-slate-500" dateTime={evento.fechaUtc}>
+                                                                        {fechaCompleta(evento.fechaUtc)}
+                                                                    </time>
+                                                                </div>
+                                                                <p className="mt-1 whitespace-pre-line text-sm leading-5 text-slate-600">{evento.mensaje}</p>
+                                                            </article>
+                                                        </li>
+                                                    ))}
+                                                </ol>
+                                            ) : (
+                                                <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
+                                                    Aún no hay actualizaciones compartidas para este proceso.
+                                                </p>
+                                            )}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="flex min-h-48 flex-col items-center justify-center text-center">
+                                        <Building2 className="mb-3 h-9 w-9 text-slate-300" />
+                                        <p className="font-semibold text-slate-700">Selecciona un proceso</p>
+                                        <p className="mt-1 text-sm text-slate-500">Verás su estado y las actualizaciones que la OMIL comparta contigo.</p>
+                                    </div>
+                                )}
+                            </section>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-slate-500">
+                            <ArrowRight className="h-3.5 w-3.5" />
+                            Las notas internas de gestión de la OMIL no se muestran aquí.
+                        </div>
                     </main>
                 </div>
             </div>

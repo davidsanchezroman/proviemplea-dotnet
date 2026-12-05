@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-    AlertCircle, BriefcaseBusiness, CheckCircle, ExternalLink, Loader2,
+    AlertCircle, BriefcaseBusiness, CheckCircle, Loader2,
     Mail, Phone, UserRound, X,
 } from 'lucide-react';
 import { ESTADOS_INTERMEDIACION } from '../../constants/api';
@@ -14,8 +14,6 @@ const fechaCompleta = (fecha) => {
         ? fecha
         : valor.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
 };
-
-const enlaceSeguro = (url) => /^https?:\/\//i.test(url || '');
 
 const Ficha = ({ titulo, children }) => (
     <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
@@ -35,6 +33,8 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
     const [motivoCierre, setMotivoCierre] = useState('');
     const [tipoAccion, setTipoAccion] = useState('Llamada');
     const [observacionBitacora, setObservacionBitacora] = useState('');
+    const [avisarTalento, setAvisarTalento] = useState(false);
+    const [mensajeTalento, setMensajeTalento] = useState('');
 
     const cargarDetalle = async () => {
         setCargando(true);
@@ -83,6 +83,8 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
             setObservacionEstado('');
             setMotivoCierre('');
             setObservacionBitacora('');
+            setAvisarTalento(false);
+            setMensajeTalento('');
         } catch (err) {
             setError(mapearErrorApi(err, 'No fue posible guardar los cambios.'));
         } finally {
@@ -201,11 +203,6 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                         )}
                                     </div>
                                     {cv?.resumenLaboral && <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{cv.resumenLaboral}</p>}
-                                    {enlaceSeguro(cv?.portafolioUrl) && (
-                                        <a href={cv.portafolioUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-bold text-[#287A96] hover:underline">
-                                            <ExternalLink className="h-4 w-4" />Ver portafolio
-                                        </a>
-                                    )}
                                     <div>
                                         <h4 className="mb-2 flex items-center gap-2 text-xs font-black uppercase text-slate-400"><BriefcaseBusiness className="h-4 w-4" />Experiencia laboral</h4>
                                         <div className="space-y-2">
@@ -308,6 +305,7 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                             actualizar(() => intermediacionOmilService.agregarBitacora(id, {
                                                 tipoAccion,
                                                 observacion: observacionBitacora.trim(),
+                                                mensajeTalento: avisarTalento ? mensajeTalento.trim() : null,
                                             }));
                                         }}
                                     >
@@ -323,7 +321,28 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                                 <textarea value={observacionBitacora} onChange={event => setObservacionBitacora(event.target.value)} required minLength={3} maxLength={1500} rows={2} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
                                             </label>
                                         </div>
-                                        <button type="submit" disabled={guardando || observacionBitacora.trim().length < 3} className="inline-flex items-center gap-2 rounded-xl border border-[#4198B4] px-4 py-2.5 text-sm font-bold text-[#287A96] disabled:opacity-50">
+                                        <label className="flex items-start gap-2 text-sm text-slate-700">
+                                            <input type="checkbox" checked={avisarTalento} onChange={event => setAvisarTalento(event.target.checked)} className="mt-1" />
+                                            Enviar también una actualización al talento
+                                        </label>
+                                        {avisarTalento && (
+                                            <label className="block text-xs font-bold text-slate-600">
+                                                Mensaje visible al talento
+                                                <textarea
+                                                    value={mensajeTalento}
+                                                    onChange={event => setMensajeTalento(event.target.value)}
+                                                    required
+                                                    minLength={3}
+                                                    maxLength={1000}
+                                                    rows={2}
+                                                    className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
+                                                />
+                                                <span className="mt-1 block font-normal text-slate-500">
+                                                    Se enviará como aviso; la observación anterior seguirá siendo interna.
+                                                </span>
+                                            </label>
+                                        )}
+                                        <button type="submit" disabled={guardando || observacionBitacora.trim().length < 3 || (avisarTalento && mensajeTalento.trim().length < 3)} className="inline-flex items-center gap-2 rounded-xl border border-[#4198B4] px-4 py-2.5 text-sm font-bold text-[#287A96] disabled:opacity-50">
                                             {guardando && <Loader2 className="h-4 w-4 animate-spin" />}Registrar gestión
                                         </button>
                                     </form>

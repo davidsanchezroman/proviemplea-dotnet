@@ -87,9 +87,61 @@ export const talentoService = {
     addCurso: (datos) => api.post('/vecinos/me/perfil/cursos', datos),
     updateCurso: (id, datos) => api.put(`/vecinos/me/perfil/cursos/${id}`, datos),
     deleteCurso: (id) => api.delete(`/vecinos/me/perfil/cursos/${id}`),
-    getMisSolicitudes: () => Promise.resolve({ data: [] }),
+    getMisSolicitudes: ({ pagina = 1, tamanoPagina = 50 } = {}) =>
+        api.get('/vecinos/me/intermediaciones', { params: { pagina, tamanoPagina } }),
+    getTodasMisSolicitudes: async () => {
+        const primera = await api.get('/vecinos/me/intermediaciones', {
+            params: { pagina: 1, tamanoPagina: 50 },
+        });
+        const paginasRestantes = Array.from(
+            { length: Math.max(0, (primera.data.totalPaginas || 1) - 1) },
+            (_, indice) => api.get('/vecinos/me/intermediaciones', {
+                params: { pagina: indice + 2, tamanoPagina: 50 },
+            })
+        );
+        const restantes = await Promise.all(paginasRestantes);
+        return {
+            data: {
+                ...primera.data,
+                resultados: [
+                    ...(primera.data.resultados || []),
+                    ...restantes.flatMap(respuesta => respuesta.data.resultados || []),
+                ],
+            },
+        };
+    },
+    getDetalleIntermediacion: (id) => api.get(`/vecinos/me/intermediaciones/${id}`),
     getEstadisticas: () => Promise.resolve({ data: [] }),
-    getHistorial: () => Promise.resolve({ data: [] }),
+};
+
+export const notificacionesTalentoService = {
+    listar: ({ pagina = 1, tamanoPagina = 20 } = {}) =>
+        api.get('/vecinos/me/notificaciones', { params: { pagina, tamanoPagina } }),
+    listarTodas: async () => {
+        const primera = await api.get('/vecinos/me/notificaciones', {
+            params: { pagina: 1, tamanoPagina: 50 },
+        });
+        const paginasRestantes = Array.from(
+            { length: Math.max(0, (primera.data.notificaciones?.totalPaginas || 1) - 1) },
+            (_, indice) => api.get('/vecinos/me/notificaciones', {
+                params: { pagina: indice + 2, tamanoPagina: 50 },
+            })
+        );
+        const restantes = await Promise.all(paginasRestantes);
+        return {
+            data: {
+                ...primera.data,
+                notificaciones: {
+                    ...primera.data.notificaciones,
+                    resultados: [
+                        ...(primera.data.notificaciones?.resultados || []),
+                        ...restantes.flatMap(respuesta => respuesta.data.notificaciones?.resultados || []),
+                    ],
+                },
+            },
+        };
+    },
+    marcarLeida: (id) => api.patch(`/vecinos/me/notificaciones/${id}/leida`),
 };
 
 export const vitrinaService = {

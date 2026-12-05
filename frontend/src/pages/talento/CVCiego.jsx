@@ -171,16 +171,6 @@ const CVCiego = () => {
                                             {perfil?.nivelEducacional || 'Nivel educacional no especificado'}
                                             {perfil?.anosExperiencia != null && ` · ${perfil.anosExperiencia} años de experiencia`}
                                         </p>
-                                        {perfil?.portafolioUrl && /^https?:\/\//i.test(perfil.portafolioUrl) && (
-                                            <a
-                                                href={perfil.portafolioUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-[#287A96] hover:underline"
-                                            >
-                                                Ver portafolio multimedia
-                                            </a>
-                                        )}
                                 </div>
 
                                 {/* Información profesional */}

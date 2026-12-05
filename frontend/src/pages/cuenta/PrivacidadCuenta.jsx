@@ -3,21 +3,16 @@ import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import PoliticaAviso from '../../components/privacy/PoliticaAviso';
-import { catalogoService, privacidadService } from '../../services/api';
+import DatosPersonalesForm from '../../components/privacy/DatosPersonalesForm';
+import { privacidadService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import {
     AlertCircle, CheckCircle, Download, FileText, Loader2, LockKeyhole,
-    RotateCcw, Shield, UserRound,
+    RotateCcw, Shield,
 } from 'lucide-react';
 
 const errorApi = (error, alternativa) =>
     error.response?.data?.detail || error.response?.data?.title || alternativa;
-
-const formatearFecha = (fecha) => {
-    if (!fecha) return '—';
-    const valor = new Date(fecha);
-    return Number.isNaN(valor.getTime()) ? fecha : valor.toLocaleString('es-CL');
-};
 
 const PrivacidadCuenta = () => {
     const { esTalento, logout } = useAuth();
@@ -25,20 +20,8 @@ const PrivacidadCuenta = () => {
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
     const [politica, setPolitica] = useState(null);
-    const [datos, setDatos] = useState(null);
-    const [comunas, setComunas] = useState([]);
     const [consentimientos, setConsentimientos] = useState([]);
     const [historial, setHistorial] = useState([]);
-    const [form, setForm] = useState({
-        run: '',
-        nombreCompleto: '',
-        email: '',
-        telefono: '',
-        direccion: '',
-        comunaId: '',
-        passwordActual: '',
-    });
-    const [guardandoPerfil, setGuardandoPerfil] = useState(false);
     const [accionConsentimiento, setAccionConsentimiento] = useState('');
     const [descargando, setDescargando] = useState(false);
     const [solicitandoAnonimizacion, setSolicitandoAnonimizacion] = useState(false);
@@ -51,26 +34,12 @@ const PrivacidadCuenta = () => {
             privacidadService.getDeclaraciones(),
             privacidadService.getConsentimientos(),
             privacidadService.getHistorialConsentimientos(),
-            privacidadService.getDatosTitular(),
-            catalogoService.getComunas(),
         ])
-            .then(([politicaRes, consentimientosRes, historialRes, datosRes, comunasRes]) => {
+            .then(([politicaRes, consentimientosRes, historialRes]) => {
                 if (!activo) return;
-                const titular = datosRes.data;
                 setPolitica(politicaRes.data);
                 setConsentimientos(consentimientosRes.data || []);
                 setHistorial(historialRes.data || []);
-                setDatos(titular);
-                setComunas(comunasRes.data || []);
-                setForm({
-                    run: titular.run || '',
-                    nombreCompleto: titular.nombreCompleto || '',
-                    email: titular.email || '',
-                    telefono: titular.telefono || '',
-                    direccion: titular.direccion || '',
-                    comunaId: titular.comunaId?.toString() || '',
-                    passwordActual: '',
-                });
             })
             .catch((err) => {
                 if (activo) setError(errorApi(err, 'No fue posible cargar tus datos y preferencias de privacidad.'));
@@ -132,31 +101,6 @@ const PrivacidadCuenta = () => {
         }
     };
 
-    const guardarDatos = async (event) => {
-        event.preventDefault();
-        setGuardandoPerfil(true);
-        setError('');
-        setMensaje('');
-        try {
-            const respuesta = await privacidadService.actualizarDatosTitular({
-                run: form.run,
-                nombreCompleto: form.nombreCompleto,
-                email: form.email,
-                telefono: form.telefono || null,
-                direccion: form.direccion || null,
-                comunaId: Number(form.comunaId),
-                passwordActual: form.passwordActual,
-            });
-            setDatos(respuesta.data);
-            setForm(prev => ({ ...prev, passwordActual: '' }));
-            setMensaje('Tus datos personales fueron actualizados.');
-        } catch (err) {
-            setError(errorApi(err, 'No fue posible corregir tus datos.'));
-        } finally {
-            setGuardandoPerfil(false);
-        }
-    };
-
     const descargarDatos = async () => {
         setDescargando(true);
         setError('');
@@ -200,7 +144,6 @@ const PrivacidadCuenta = () => {
         }
     };
 
-    const inputClass = 'w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20';
     const consentimientoDatos = consentimientoAceptado('DatosPersonales');
     const consentimientoInclusion = consentimientoAceptado('InclusionLaboral');
 
@@ -257,6 +200,8 @@ const PrivacidadCuenta = () => {
                                         </div>
                                     </section>
                                 )}
+
+                                <DatosPersonalesForm disabled={anonimizacionSolicitada} />
 
                                 <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
                                     <div className="mb-5 flex items-center gap-2">
@@ -323,63 +268,6 @@ const PrivacidadCuenta = () => {
                                         </div>
                                     )}
                                 </section>
-
-                                {datos && (
-                                    <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-                                        <div className="mb-2 flex items-center gap-2">
-                                            <UserRound className="h-5 w-5 text-[#287A96]" />
-                                            <h2 className="font-bold text-[#0F243E]">Consultar y corregir mis datos</h2>
-                                        </div>
-                                        <p className="mb-5 text-sm text-slate-500">
-                                            Verifica y actualiza la información asociada a tu cuenta.
-                                        </p>
-                                        <form onSubmit={guardarDatos} className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                            <label className="text-sm font-semibold text-slate-700">
-                                                RUN
-                                                <input className={inputClass} value={form.run} onChange={e => setForm({ ...form, run: e.target.value })} required />
-                                            </label>
-                                            <label className="text-sm font-semibold text-slate-700">
-                                                Nombre completo
-                                                <input className={inputClass} value={form.nombreCompleto} onChange={e => setForm({ ...form, nombreCompleto: e.target.value })} required minLength={3} maxLength={150} />
-                                            </label>
-                                            <label className="text-sm font-semibold text-slate-700">
-                                                Correo electrónico
-                                                <input className={inputClass} type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required maxLength={100} />
-                                            </label>
-                                            <label className="text-sm font-semibold text-slate-700">
-                                                Teléfono
-                                                <input className={inputClass} value={form.telefono} onChange={e => setForm({ ...form, telefono: e.target.value })} maxLength={20} />
-                                            </label>
-                                            <label className="text-sm font-semibold text-slate-700">
-                                                Dirección
-                                                <input className={inputClass} value={form.direccion} onChange={e => setForm({ ...form, direccion: e.target.value })} maxLength={250} />
-                                            </label>
-                                            <label className="text-sm font-semibold text-slate-700">
-                                                Comuna
-                                                <select className={inputClass} value={form.comunaId} onChange={e => setForm({ ...form, comunaId: e.target.value })} required>
-                                                    <option value="">Selecciona una comuna</option>
-                                                    {comunas.map(comuna => (
-                                                        <option key={comuna.id} value={comuna.id}>{comuna.nombre}</option>
-                                                    ))}
-                                                </select>
-                                            </label>
-                                            <label className="text-sm font-semibold text-slate-700 md:col-span-2">
-                                                Contraseña actual para confirmar cambios
-                                                <input className={inputClass} type="password" value={form.passwordActual} onChange={e => setForm({ ...form, passwordActual: e.target.value })} required minLength={8} maxLength={128} autoComplete="current-password" />
-                                            </label>
-                                            <button
-                                                type="submit"
-                                                disabled={guardandoPerfil || anonimizacionSolicitada}
-                                                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#4198B4] px-5 py-3 text-sm font-bold text-white disabled:opacity-50 md:col-span-2"
-                                            >
-                                                {guardandoPerfil ? <><Loader2 className="h-4 w-4 animate-spin" /> Guardando…</> : 'Guardar correcciones'}
-                                            </button>
-                                        </form>
-                                        <p className="mt-3 text-xs text-slate-500">
-                                            Registrado el {formatearFecha(datos.fechaRegistroUtc)}. Las correcciones requieren tu contraseña actual.
-                                        </p>
-                                    </section>
-                                )}
 
                                 <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
                                     <div className="mb-4 flex items-center gap-2">

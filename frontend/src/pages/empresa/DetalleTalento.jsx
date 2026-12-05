@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { vitrinaService } from '../../services/api';
-import { ArrowLeft, Award, Briefcase, CheckCircle, Clock, ExternalLink, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
+import { ArrowLeft, Award, Briefcase, CheckCircle, Clock, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
 
 const DetalleTalento = () => {
     const { id } = useParams();
@@ -87,18 +87,6 @@ const DetalleTalento = () => {
                             <div className="rounded-2xl border border-purple-200 bg-purple-50 p-4 text-sm text-purple-800">
                                 Marca de inclusión laboral Ley 21.015
                             </div>
-                        )}
-
-                        {talento.portafolioUrl && /^https?:\/\//i.test(talento.portafolioUrl) && (
-                            <a
-                                href={talento.portafolioUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 rounded-xl border border-[#4198B4] bg-white px-4 py-2.5 text-sm font-bold text-[#287A96] hover:bg-[#E8F4F7]"
-                            >
-                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                                Ver portafolio multimedia
-                            </a>
                         )}
 
                         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

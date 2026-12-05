@@ -16,7 +16,6 @@ const CompletarPerfil = () => {
     const [form, setForm] = useState({
         carreraOcupacion: '',
         resumenLaboral: '',
-        portafolioUrl: '',
         nivelEducacional: 'Universitaria',
         anosExperiencia: 0,
         pretensionRenta: '',
@@ -49,7 +48,6 @@ const CompletarPerfil = () => {
             setForm({
                 carreraOcupacion: p.carreraOcupacion || '',
                 resumenLaboral: p.resumenLaboral || '',
-                portafolioUrl: p.portafolioUrl || '',
                 nivelEducacional: p.nivelEducacional || 'Universitaria',
                 anosExperiencia: p.anosExperiencia || 0,
                 pretensionRenta: p.pretensionRenta || '',
@@ -105,7 +103,6 @@ const CompletarPerfil = () => {
             await talentoService.updatePerfil({
                 carreraOcupacion: form.carreraOcupacion,
                 resumenLaboral: form.resumenLaboral.trim() || null,
-                portafolioUrl: form.portafolioUrl.trim() || null,
                 nivelEducacional: form.nivelEducacional,
                 anosExperiencia: Number(form.anosExperiencia),
                 pretensionRenta: form.pretensionRenta ? Number(form.pretensionRenta) : null,
@@ -163,21 +160,6 @@ const CompletarPerfil = () => {
                                 />
                                 <span className="mt-1 block text-right text-xs font-normal text-slate-500">
                                     {form.resumenLaboral.length}/1200 caracteres
-                                </span>
-                            </label>
-                            <label className="md:col-span-2 text-sm font-semibold text-slate-700">
-                                Portafolio multimedia <span className="font-normal text-slate-400">(opcional)</span>
-                                <input
-                                    name="portafolioUrl"
-                                    type="url"
-                                    value={form.portafolioUrl}
-                                    onChange={cambiar}
-                                    maxLength={500}
-                                    placeholder="https://..."
-                                    className="mt-1 w-full rounded-xl border px-4 py-3 text-sm"
-                                />
-                                <span className="mt-1 block text-xs font-normal text-slate-500">
-                                    El enlace será visible en tu CV ciego para las empresas.
                                 </span>
                             </label>
                             <section className="md:col-span-2 space-y-3">

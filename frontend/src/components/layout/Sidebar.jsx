@@ -9,8 +9,9 @@
 
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useNotificaciones } from '../../context/NotificacionesContext';
 import {
-    Home, User, Inbox, Clock,
+    Home, User, Inbox, Clock, Bell,
     Download, MessageSquare, Settings, HelpCircle,
     Eye, Users, Building2, Send, ShieldCheck,
     BarChart3, LayoutDashboard, Shield, GraduationCap,
@@ -20,10 +21,9 @@ const linksTalento = [
     { to: '/talento/dashboard', label: 'Dashboard', icon: Home },
     { to: '/talento/perfil', label: 'Mi Perfil', icon: User },
     { to: '/talento/cv-ciego', label: 'CV Ciego', icon: Eye },
-    { to: '/talento/solicitudes', label: 'Mis Solicitudes', icon: Inbox },
-    { to: '/talento/historial', label: 'Historial', icon: Clock },
+    { to: '/talento/solicitudes', label: 'Mis procesos', icon: Inbox },
     { to: '/talento/archivos', label: 'Mis Archivos', icon: Download },
-    { to: '/talento/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 2 },
+    { to: '/talento/mensajes', label: 'Avisos', icon: Bell },
     { to: '/talento/completar-perfil', label: 'Completar Perfil', icon: Settings },
     { to: '/talento/antecedentes', label: 'Educación y experiencia', icon: GraduationCap },
     { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
@@ -55,6 +55,7 @@ const linksAdmin = [
 
 const Sidebar = () => {
     const { esTalento, esEmpresa, esAdmin } = useAuth();
+    const { noLeidas } = useNotificaciones();
     const location = useLocation();
 
     const links = esTalento() ? linksTalento
@@ -82,7 +83,10 @@ const Sidebar = () => {
 
                 {/* Links */}
                 <nav className="space-y-0.5">
-                    {links.map(({ to, label, icon: Icon, badge }) => (
+                    {links.map(({ to, label, icon: Icon, badge }) => {
+                        const cantidadBadge = esTalento() && to === '/talento/mensajes'
+                            ? noLeidas : badge;
+                        return (
                         <Link
                             key={to}
                             to={to}
@@ -105,15 +109,15 @@ const Sidebar = () => {
                                 <span className="truncate">{label}</span>
                             </div>
 
-                            {badge && !esActivo(to) && (
+                            {cantidadBadge > 0 && !esActivo(to) && (
                                 <span className="text-[10px] font-black text-white px-1.5 py-0.5
                   rounded-full min-w-[18px] text-center"
                                     style={{ backgroundColor: '#4198B4' }}>
-                                    {badge}
+                                    {cantidadBadge}
                                 </span>
                             )}
                         </Link>
-                    ))}
+                    );})}
                 </nav>
             </div>
         </aside>

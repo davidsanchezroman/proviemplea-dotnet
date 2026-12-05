@@ -11,6 +11,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import DatosPersonalesForm from '../../components/privacy/DatosPersonalesForm';
 import { talentoService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -174,6 +175,7 @@ const PerfilTalento = () => {
                                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" /> {error}
                             </div>
                         )}
+                        <DatosPersonalesForm />
                         {!loading && !error && !perfil && (
                             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                                 Aún no has creado tu perfil profesional.{' '}
