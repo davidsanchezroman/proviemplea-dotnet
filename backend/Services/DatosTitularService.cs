@@ -131,7 +131,8 @@ public sealed class DatosTitularService : IDatosTitularService
         new DateTimeOffset(DateTime.SpecifyKind(u.FechaRegistro, DateTimeKind.Utc)));
 
     private static PerfilProfesionalRespuestaDto APerfil(PerfilLaboral p) => new(
-        CodigoTalento.Formatear(p.Id), p.CarreraOcupacion, p.ResumenLaboral, p.NivelEducacional, p.AnosExperiencia,
+        CodigoTalento.Formatear(p.Id), p.CarreraOcupacion, p.ResumenLaboral, p.PortafolioUrl,
+        p.NivelEducacional, p.AnosExperiencia,
         p.PretensionRenta, Separar(p.CompetenciasTecnicas),
         p.IdiomasPerfil.OrderBy(i => i.Id)
             .Select(i => new IdiomaPerfilDto { Nombre = i.Nombre, Nivel = i.Nivel })

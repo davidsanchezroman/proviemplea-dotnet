@@ -73,7 +73,7 @@ public class EmpresasController : ControllerBase
     public async Task<ActionResult> DesactivarUsuario(int usuarioId, CancellationToken ct) =>
         this.Responder(await _empresas.DesactivarMiembroAsync(User.Id(), usuarioId, ct), Ok);
 
-    /// <summary>Solicita a la OMIL información de talentos seleccionados en la vitrina.</summary>
+    /// <summary>Solicita a la OMIL intermediar talentos seleccionados en la vitrina.</summary>
     /// <response code="201">Solicitudes registradas en estado Pendiente OMIL.</response>
     /// <response code="400">La lista está vacía, contiene duplicados o códigos no disponibles.</response>
     /// <response code="403">La empresa aún no ha sido aprobada por la OMIL.</response>

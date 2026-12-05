@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -42,6 +43,7 @@ builder.Services.AddScoped<ISolicitudAnonimizacionService, SolicitudAnonimizacio
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<ITalentoService, TalentoService>();
 builder.Services.AddScoped<ISolicitudTalentoService, SolicitudTalentoService>();
+builder.Services.AddScoped<IIntermediacionService, IntermediacionService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
@@ -95,6 +97,11 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
+    var xmlPath = Path.Combine(
+        AppContext.BaseDirectory,
+        $"{Assembly.GetExecutingAssembly().GetName().Name}.xml");
+    c.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
+
     // Botón "Authorize" en Swagger para probar endpoints protegidos con el token del login.
     var esquema = new OpenApiSecurityScheme
     {

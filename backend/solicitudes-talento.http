@@ -2,6 +2,7 @@
 @token = reemplazar-por-el-token-del-login
 @adminToken = reemplazar-por-el-token-admin-omil
 @solicitudId = reemplazar-por-el-id-recibido-al-crear
+@omilToken = reemplazar-por-el-token-admin-omil
 
 ### Registrar solicitudes de información para la OMIL
 POST {{baseUrl}}/api/empresas/me/solicitudes-talento
@@ -32,3 +33,70 @@ Authorization: Bearer {{adminToken}}
 ### Consultar CV ciego tras autorización (empresa solicitante)
 GET {{baseUrl}}/api/empresas/me/solicitudes-talento/{{solicitudId}}/cv-ciego
 Authorization: Bearer {{token}}
+
+### Crear intermediaciones con datos asociados por talento
+POST {{baseUrl}}/api/empresa/intermediaciones
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "solicitudes": [
+    {
+      "codigoTalento": "TAL-000001",
+      "cargoReferencia": "Analista de sistemas",
+      "mensajeEmpresa": "Solicitamos apoyo OMIL para coordinar una entrevista."
+    },
+    {
+      "codigoTalento": "TAL-000002",
+      "cargoReferencia": "Desarrollador backend",
+      "mensajeEmpresa": "Buscamos experiencia con servicios web."
+    }
+  ]
+}
+
+### Listar intermediaciones propias sin datos personales
+GET {{baseUrl}}/api/empresa/intermediaciones?pagina=1&tamanoPagina=20
+Authorization: Bearer {{token}}
+
+### Bandeja OMIL con KPIs y filtros
+GET {{baseUrl}}/api/omil/intermediaciones?estado=NuevaSolicitud&soloInclusionLey21015=false&pagina=1&tamanoPagina=20
+Authorization: Bearer {{omilToken}}
+
+### Buscar por código, nombre, RUN, empresa o cargo (solo OMIL)
+GET {{baseUrl}}/api/omil/intermediaciones?busqueda=TAL-000001
+Authorization: Bearer {{omilToken}}
+
+### Consultar detalle 360°; registra el acceso a PII
+GET {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}
+Authorization: Bearer {{omilToken}}
+
+### Iniciar gestión OMIL
+PATCH {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}/estado
+Authorization: Bearer {{omilToken}}
+Content-Type: application/json
+
+{
+  "estado": "EnGestion",
+  "observacion": "Se asigna el caso y se inicia contacto con el talento."
+}
+
+### Agregar una nota de seguimiento
+POST {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}/bitacora
+Authorization: Bearer {{omilToken}}
+Content-Type: application/json
+
+{
+  "tipoAccion": "Llamada",
+  "observacion": "Se contactó al talento y confirmó interés en conocer la oferta."
+}
+
+### Cerrar sin colocación; el motivo es obligatorio
+PATCH {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}/estado
+Authorization: Bearer {{omilToken}}
+Content-Type: application/json
+
+{
+  "estado": "CerradoSinColocacion",
+  "observacion": "El proceso se cierra sin contratación.",
+  "motivoCierre": "La persona no está disponible para el cargo."
+}

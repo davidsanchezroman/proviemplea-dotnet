@@ -6,8 +6,12 @@ namespace ProviEmplea.DTOs;
 public sealed record CrearSolicitudesTalentoDto
 {
     /// <summary>Códigos TAL visibles en la vitrina. Se aceptan entre 1 y 50.</summary>
-    [Required, MinLength(1), MaxLength(50)]
-    public required List<string> CodigosTalento { get; init; }
+    [MinLength(1), MaxLength(50)]
+    public List<string>? CodigosTalento { get; init; }
+
+    /// <summary>Solicitudes individuales con cargo de referencia y mensaje opcionales.</summary>
+    [MinLength(1), MaxLength(50)]
+    public List<SolicitudIntermediacionEmpresaItemDto>? Solicitudes { get; init; }
 }
 
 /// <summary>Confirmación de una solicitud de información registrada para la OMIL.</summary>
@@ -16,9 +20,11 @@ public sealed record SolicitudTalentoDto(
     string CodigoTalento,
     string Estado,
     bool ProcesoActivo,
-    DateTimeOffset FechaSolicitudUtc);
+    DateTimeOffset FechaSolicitudUtc,
+    string? CargoReferencia,
+    DateTimeOffset FechaUltimaActualizacionUtc);
 
-/// <summary>Resultado de aprobar el envío del CV ciego a la empresa solicitante.</summary>
+/// <summary>Resultado de iniciar la gestión OMIL de una solicitud de talento.</summary>
 public sealed record SolicitudTalentoAutorizadaDto(
     int Id,
     string CodigoTalento,

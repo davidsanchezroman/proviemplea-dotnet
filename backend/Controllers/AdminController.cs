@@ -33,7 +33,7 @@ public class AdminController : ControllerBase
     [HttpGet("vecinos")]
     [ProducesResponseType(typeof(PaginaDto<VecinoAdminDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaDto<VecinoAdminDto>>> ListarVecinos(
-        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada")] string estado = "Pendiente",
+        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos")] string estado = "Pendiente",
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
@@ -58,7 +58,7 @@ public class AdminController : ControllerBase
     [HttpGet("empresas")]
     [ProducesResponseType(typeof(PaginaDto<EmpresaAdminDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaDto<EmpresaAdminDto>>> ListarEmpresas(
-        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada")] string estado = "Pendiente",
+        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos")] string estado = "Pendiente",
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
@@ -113,13 +113,13 @@ public class AdminController : ControllerBase
             : Problem(resultado.Mensaje, statusCode: StatusCodes.Status404NotFound);
     }
 
-    /// <summary>Solicitudes de CV ciego pendientes de revisión por la OMIL.</summary>
+    /// <summary>Solicitudes nuevas pendientes de gestión OMIL.</summary>
     [HttpGet("solicitudes-talento")]
     [ProducesResponseType(typeof(IReadOnlyList<SolicitudTalentoAdminDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult> ListarSolicitudesTalento(CancellationToken ct) =>
         Ok(await _solicitudesTalento.ListarPendientesAsync(ct));
 
-    /// <summary>Autoriza a la empresa solicitante a recibir el CV ciego mediante la intermediación OMIL.</summary>
+    /// <summary>Inicia la gestión OMIL y habilita el acceso al CV ciego anónimo, sin liberar PII.</summary>
     [HttpPatch("solicitudes-talento/{id:int}/autorizar")]
     [ProducesResponseType(typeof(SolicitudTalentoAutorizadaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

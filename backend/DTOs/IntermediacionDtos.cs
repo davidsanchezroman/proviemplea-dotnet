@@ -1,0 +1,140 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace ProviEmplea.DTOs;
+
+/// <summary>Datos asociados a un talento seleccionado por una empresa.</summary>
+public sealed record SolicitudIntermediacionEmpresaItemDto
+{
+    [Required, StringLength(20, MinimumLength = 6)]
+    public required string CodigoTalento { get; init; }
+
+    [StringLength(150)]
+    public string? CargoReferencia { get; init; }
+
+    [StringLength(1000)]
+    public string? MensajeEmpresa { get; init; }
+}
+
+/// <summary>Solicita a la OMIL intermediar uno o más talentos seleccionados.</summary>
+public sealed record CrearIntermediacionesEmpresaDto
+{
+    [Required, MinLength(1), MaxLength(50)]
+    public required List<SolicitudIntermediacionEmpresaItemDto> Solicitudes { get; init; }
+}
+
+/// <summary>Confirmación de una solicitud de intermediación creada por la empresa.</summary>
+public sealed record IntermediacionEmpresaDto(
+    int Id,
+    string CodigoTalento,
+    string? CargoReferencia,
+    string Estado,
+    DateTimeOffset FechaCreacion,
+    DateTimeOffset FechaUltimaActualizacion);
+
+/// <summary>Resumen de una solicitud en la bandeja OMIL, sin PII del talento.</summary>
+public sealed record IntermediacionOmilResumenDto(
+    int Id,
+    string CodigoTalento,
+    string RazonSocialEmpresa,
+    string? CargoReferencia,
+    string Estado,
+    bool? InclusionLey21015,
+    DateTimeOffset FechaCreacion,
+    DateTimeOffset FechaUltimaActualizacion);
+
+/// <summary>Indicadores generales de solicitudes de intermediación OMIL.</summary>
+public sealed record IntermediacionKpisDto(
+    int TotalNuevas,
+    int NuevasConAlertaSla48h,
+    int EnGestion,
+    int Derivadas,
+    int ColocadasMes);
+
+/// <summary>Página de solicitudes y KPIs de la bandeja de intermediación OMIL.</summary>
+public sealed record IntermediacionOmilPaginaDto(
+    PaginaDto<IntermediacionOmilResumenDto> Solicitudes,
+    IntermediacionKpisDto Kpis);
+
+/// <summary>Confirmación de un cambio de estado en la bandeja OMIL.</summary>
+public sealed record IntermediacionEstadoActualizadoDto(
+    int Id,
+    string Estado,
+    int? IdEjecutivoOmilAsignado,
+    bool ProcesoActivo,
+    DateTimeOffset FechaUltimaActualizacion);
+
+/// <summary>Datos personales del talento visibles exclusivamente para el ejecutivo OMIL.</summary>
+public sealed record TalentoIntermediacionPiiDto(
+    int Id,
+    string Run,
+    string NombreCompleto,
+    string Email,
+    string? Telefono);
+
+/// <summary>Contacto corporativo de la empresa para la gestión OMIL.</summary>
+public sealed record EmpresaContactoIntermediacionDto(
+    string RutEmpresa,
+    string RazonSocial,
+    string NombreContacto,
+    string Email,
+    string? Telefono);
+
+/// <summary>Evento cronológico de la bitácora de intermediación.</summary>
+public sealed record BitacoraIntermediacionDto(
+    long Id,
+    int ActorUsuarioId,
+    string ActorNombre,
+    string ActorRol,
+    string TipoAccion,
+    string? EstadoAnterior,
+    string? EstadoNuevo,
+    string Observacion,
+    DateTimeOffset FechaRegistro);
+
+/// <summary>Detalle completo de una solicitud para la gestión interna OMIL.</summary>
+public sealed record IntermediacionDetalleOmilDto(
+    int Id,
+    string Estado,
+    string? CargoReferencia,
+    string? MensajeEmpresa,
+    string? MotivoCierre,
+    int? IdEjecutivoOmilAsignado,
+    DateTimeOffset FechaCreacion,
+    DateTimeOffset FechaUltimaActualizacion,
+    TalentoIntermediacionPiiDto Talento,
+    TalentoDto CvCiego,
+    EmpresaContactoIntermediacionDto Empresa,
+    IReadOnlyList<BitacoraIntermediacionDto> Bitacora);
+
+/// <summary>Cambio solicitado al estado de una intermediación OMIL.</summary>
+public sealed record CambiarEstadoIntermediacionDto : IValidatableObject
+{
+    [Required]
+    [AllowedValues("NuevaSolicitud", "EnGestion", "DerivadoEmpresa", "Colocado", "CerradoSinColocacion")]
+    public required string Estado { get; init; }
+
+    [Required, StringLength(1500, MinimumLength = 3)]
+    public required string Observacion { get; init; }
+
+    [StringLength(500)]
+    public string? MotivoCierre { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Estado == "CerradoSinColocacion" && (MotivoCierre?.Trim().Length ?? 0) < 10)
+            yield return new ValidationResult(
+                "Al cerrar sin colocación debe indicar un motivo de al menos 10 caracteres.",
+                [nameof(MotivoCierre)]);
+    }
+}
+
+/// <summary>Nota de gestión OMIL asociada a una llamada, correo, WhatsApp u otra acción.</summary>
+public sealed record AgregarBitacoraIntermediacionDto
+{
+    [Required]
+    [AllowedValues("Llamada", "Correo", "WhatsApp", "Otro")]
+    public required string TipoAccion { get; init; }
+
+    [Required, StringLength(1500, MinimumLength = 3)]
+    public required string Observacion { get; init; }
+}

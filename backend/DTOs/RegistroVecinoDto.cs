@@ -36,6 +36,7 @@ public class RegistroVecinoDto
     public int ComunaId { get; set; }
 
     /// <summary>Aceptación explícita de la finalidad de tratamiento mostrada por la API.</summary>
+    [Range(typeof(bool), "true", "true", ErrorMessage = "Debes aceptar la política de privacidad para registrarte.")]
     public bool AceptaTratamientoDatos { get; set; }
 
     /// <summary>Comprobante de residencia: PDF, PNG o JPG de hasta 5 MB.</summary>

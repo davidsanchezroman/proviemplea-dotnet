@@ -143,6 +143,7 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
                 _db.CursosComplementarios.RemoveRange(cursos);
                 perfil.CarreraOcupacion = "Perfil anonimizado";
                 perfil.ResumenLaboral = null;
+                perfil.PortafolioUrl = null;
                 perfil.NivelEducacional = "Básica";
                 perfil.AnosExperiencia = 0;
                 perfil.PretensionRenta = null;
