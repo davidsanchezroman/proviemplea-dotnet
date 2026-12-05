@@ -12,7 +12,7 @@ DECLARE @extra NVARCHAR(400) = (
     AND c.name NOT IN ('CodigoTalento','CarreraOcupacion','NivelEducacional','AnosExperiencia',
                        'ResumenLaboral','CompetenciasTecnicas','Idiomas','IdiomasJson',
                        'AntecedentesEducacionalesJson','ExperienciasLaboralesJson','CursosComplementariosJson',
-                       'DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
+                       'PortafolioUrl','DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
 IF @extra IS NULL PRINT 'OK  columnas de la vista: solo lista blanca'
 ELSE PRINT 'ACEPTADO  columnas no permitidas en la vista: ' + @extra;
 
@@ -48,8 +48,8 @@ INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario,EstadoValidacion)
 INSERT Consentimientos(UsuarioId,Tipo,Aceptado,VersionDocumento,UrlDocumento,TextoConsentimiento,Origen)
   VALUES(@uV,'DatosPersonales',1,'PRIV-0.1-MUESTRA','https://example.invalid/privacidad',
          'Consentimiento de prueba de intermediacion laboral','Prueba');
-INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional,PretensionRenta,CompetenciasTecnicas)
-  VALUES(@uV,'Analista','Universitaria',950000,'SQL, C#'); SET @pV=SCOPE_IDENTITY();
+INSERT PerfilesLaborales(UsuarioId,CarreraOcupacion,NivelEducacional,PretensionRenta,CompetenciasTecnicas,PortafolioUrl)
+  VALUES(@uV,'Analista','Universitaria',950000,'SQL, C#','https://portfolio.invalid/cvc-111111'); SET @pV=SCOPE_IDENTITY();
 UPDATE PerfilesLaborales SET DiscapacidadLey21015=1 WHERE Id=@pV;
 INSERT AntecedentesEducacionales(PerfilLaboralId,Titulo,NivelEducacional,Institucion,FechaInicio,FechaTermino)
   VALUES(@pV,'Analista programador','Técnica','Instituto Privado', '2018-03-01','2020-12-01');
@@ -67,6 +67,11 @@ ELSE IF @fila LIKE '%CVC-11111111%' OR @fila LIKE '%Nombre Secreto%' OR @fila LI
   PRINT 'ACEPTADO  la fila contiene PII o renta exacta: ' + @fila
 -- Mensaje corto: sqlcmd puede mezclar texto del script en la salida tras un PRINT largo.
 ELSE PRINT 'OK  fila sin PII (' + @cod + ')';
+
+IF EXISTS (SELECT 1 FROM dbo.vw_cv_ciego
+    WHERE CodigoTalento = @cod AND PortafolioUrl = N'https://portfolio.invalid/cvc-111111')
+  PRINT 'OK  la vitrina publica el portafolio opcional';
+ELSE PRINT 'ACEPTADO  el portafolio del perfil no aparece en la vista';
 
 IF EXISTS (SELECT 1 FROM dbo.vw_cv_ciego
     WHERE CodigoTalento = @cod
