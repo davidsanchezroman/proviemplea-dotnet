@@ -114,7 +114,11 @@ const PrivacidadCuenta = () => {
             ]);
             setMensaje(nuevoValor
                 ? 'La autorización quedó registrada con su fecha y versión.'
-                : 'La revocación quedó registrada. La política de este entorno define los efectos de la solicitud.');
+                : esInclusion
+                    ? 'La revocación quedó registrada y el indicador de inclusión dejará de mostrarse en tu perfil.'
+                    : esTalento()
+                        ? 'La revocación quedó registrada. Tu perfil dejará de aparecer en la vitrina y no podrá participar en nuevas búsquedas.'
+                        : 'La revocación quedó registrada; las operaciones que requieran esta autorización pueden quedar bloqueadas.');
             try {
                 const respuesta = await privacidadService.getHistorialConsentimientos();
                 setHistorial(respuesta.data || []);

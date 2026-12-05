@@ -30,6 +30,14 @@ export const ESTADOS_SOLICITUD = {
     6: { label: 'Cerrado', color: 'bg-slate-100 text-slate-600' },
 };
 
+export const ESTADOS_INTERMEDIACION = {
+    NuevaSolicitud: { label: 'Nueva solicitud', color: 'bg-blue-100 text-blue-800' },
+    EnGestion: { label: 'En gestión OMIL', color: 'bg-amber-100 text-amber-800' },
+    DerivadoEmpresa: { label: 'Derivada a empresa', color: 'bg-purple-100 text-purple-800' },
+    Colocado: { label: 'Colocada', color: 'bg-green-100 text-green-800' },
+    CerradoSinColocacion: { label: 'Cerrada sin colocación', color: 'bg-slate-100 text-slate-700' },
+};
+
 // ── Jornadas laborales ──
 export const JORNADAS = [
     { value: 'completa', label: 'Jornada completa' },

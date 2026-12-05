@@ -3,7 +3,7 @@
 // archivo: src/App.jsx
 // =============================================
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { Suspense, lazy } from 'react';
 import PrivateRoute from './components/layout/PrivateRoute';
@@ -60,7 +60,6 @@ const GestionTalentos = lazy(() => import('./pages/admin/GestionTalentos'));
 const DetalleTalentoAdmin = lazy(() => import('./pages/admin/DetalleTalentoAdmin'));
 const GestionEmpresas = lazy(() => import('./pages/admin/GestionEmpresas'));
 const DetalleEmpresa = lazy(() => import('./pages/admin/DetalleEmpresa'));
-const SolicitudesAdmin = lazy(() => import('./pages/admin/SolicitudesAdmin'));
 const EnvioTalentos = lazy(() => import('./pages/admin/EnvioTalentos'));
 const SeguimientoProcesos = lazy(() => import('./pages/admin/SeguimientoProcesos'));
 const Estadisticas = lazy(() => import('./pages/admin/Estadisticas'));
@@ -137,7 +136,7 @@ function App() {
             <Route path="/admin/empresas/:id" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><DetalleEmpresa /></PrivateRoute>} />
             <Route path="/admin/solicitudes" element={
-              <PrivateRoute roles={[ROLES.ADMIN]}><SolicitudesAdmin /></PrivateRoute>} />
+              <PrivateRoute roles={[ROLES.ADMIN]}><Navigate to="/admin/seguimiento" replace /></PrivateRoute>} />
             <Route path="/admin/envio-talentos" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><EnvioTalentos /></PrivateRoute>} />
             <Route path="/admin/seguimiento" element={

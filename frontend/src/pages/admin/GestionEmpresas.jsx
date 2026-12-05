@@ -16,22 +16,30 @@ import { Building2, Search, Eye, ChevronRight } from 'lucide-react';
 const GestionEmpresas = () => {
     const [empresas, setEmpresas] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [errorCarga, setErrorCarga] = useState('');
     const [busqueda, setBusqueda] = useState('');
-    const [filtroEstado, setFiltroEstado] = useState('Pendiente');
+    const [filtroEstado, setFiltroEstado] = useState('Todos');
+    const [pagina, setPagina] = useState(1);
+    const [totalPaginas, setTotalPaginas] = useState(1);
+    const [totalResultados, setTotalResultados] = useState(0);
 
-    const cargar = async (estado) => {
+    const cargar = async (estado, paginaSolicitada = 1) => {
         setLoading(true);
+        setErrorCarga('');
         try {
-            const res = await adminService.getEmpresas({ estado, tamanoPagina: 50 });
+            const res = await adminService.getEmpresas({ estado, pagina: paginaSolicitada, tamanoPagina: 50 });
             setEmpresas(res.data.resultados || []);
-        } catch {
-            setEmpresas([]);
+            setPagina(res.data.pagina || 1);
+            setTotalPaginas(res.data.totalPaginas || 1);
+            setTotalResultados(res.data.totalResultados || 0);
+        } catch (err) {
+            setErrorCarga(err.response?.data?.detail || 'No fue posible cargar las empresas.');
         } finally {
             setLoading(false);
         }
     };
 
-    useEffect(() => { cargar(filtroEstado); }, []);
+    useEffect(() => { cargar('Todos'); }, []);
 
     const empresasFiltradas = empresas.filter(e =>
         e.emailAdministrador?.toLowerCase().includes(busqueda.toLowerCase()) ||
@@ -70,6 +78,7 @@ const GestionEmpresas = () => {
                                     onChange={e => { setFiltroEstado(e.target.value); cargar(e.target.value); }}
                                     className="px-3 py-2.5 text-sm border border-slate-200 rounded-xl outline-none text-slate-600"
                                 >
+                                    <option value="Todos">Todos los estados</option>
                                     <option value="Pendiente">Pendientes</option>
                                     <option value="Aprobada">Aprobadas</option>
                                     <option value="Rechazada">Rechazadas</option>
@@ -83,6 +92,15 @@ const GestionEmpresas = () => {
                                     {[1, 2, 3].map(i => (
                                         <div key={i} className="h-14 bg-slate-50 rounded-xl animate-pulse" />
                                     ))}
+                                </div>
+                            ) : errorCarga ? (
+                                <div className="p-16 text-center space-y-3">
+                                    <p className="text-red-600 text-sm">{errorCarga}</p>
+                                    <button
+                                        onClick={() => cargar(filtroEstado, pagina)}
+                                        className="text-sm font-bold text-[#4198B4] hover:underline">
+                                        Reintentar
+                                    </button>
                                 </div>
                             ) : empresasFiltradas.length === 0 ? (
                                 <div className="p-16 text-center">
@@ -142,6 +160,25 @@ const GestionEmpresas = () => {
                                 </table>
                             )}
                         </div>
+                        {!loading && !errorCarga && totalResultados > 50 && (
+                            <div className="flex items-center justify-between text-sm text-slate-500">
+                                <span>{totalResultados} empresas · Página {pagina} de {totalPaginas}</span>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => cargar(filtroEstado, pagina - 1)}
+                                        disabled={pagina <= 1}
+                                        className="rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">
+                                        Anterior
+                                    </button>
+                                    <button
+                                        onClick={() => cargar(filtroEstado, pagina + 1)}
+                                        disabled={pagina >= totalPaginas}
+                                        className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">
+                                        Siguiente <ChevronRight className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </main>
                 </div>
             </div>

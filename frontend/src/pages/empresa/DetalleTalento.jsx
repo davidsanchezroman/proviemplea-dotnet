@@ -3,18 +3,22 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { vitrinaService } from '../../services/api';
-import { ArrowLeft, Award, Briefcase, CheckCircle, Clock, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
+import { ArrowLeft, Award, Briefcase, CheckCircle, Clock, ExternalLink, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
 
 const DetalleTalento = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const [talento, setTalento] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     useEffect(() => {
         vitrinaService.getTalento(id)
             .then(res => setTalento(res.data))
-            .catch(() => setTalento(null))
+            .catch(err => {
+                setTalento(null);
+                setError(err.response?.data?.detail || 'No fue posible cargar el perfil desde la vitrina.');
+            })
             .finally(() => setLoading(false));
     }, [id]);
 
@@ -23,7 +27,7 @@ const DetalleTalento = () => {
     }
 
     if (!talento) {
-        return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="p-8 text-slate-500">Talento no encontrado en la vitrina.</div></div>;
+        return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="mx-auto max-w-3xl p-8 text-slate-500">{error || 'Talento no encontrado en la vitrina.'}</div></div>;
     }
 
     return (
@@ -83,6 +87,18 @@ const DetalleTalento = () => {
                             <div className="rounded-2xl border border-purple-200 bg-purple-50 p-4 text-sm text-purple-800">
                                 Marca de inclusión laboral Ley 21.015
                             </div>
+                        )}
+
+                        {talento.portafolioUrl && /^https?:\/\//i.test(talento.portafolioUrl) && (
+                            <a
+                                href={talento.portafolioUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 rounded-xl border border-[#4198B4] bg-white px-4 py-2.5 text-sm font-bold text-[#287A96] hover:bg-[#E8F4F7]"
+                            >
+                                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                                Ver portafolio multimedia
+                            </a>
                         )}
 
                         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

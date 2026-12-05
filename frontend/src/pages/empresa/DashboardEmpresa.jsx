@@ -11,26 +11,28 @@ import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { empresaService } from '../../services/api';
+import { ESTADOS_INTERMEDIACION } from '../../constants/api';
+import { mapearErrorApi } from '../../utils/intermediacion';
 import { useAuth } from '../../context/AuthContext';
 import {
     Eye, Users, Briefcase, Clock, ArrowRight,
-    CheckCircle, Building2, Search, TrendingUp
+    CheckCircle, Building2, Search, TrendingUp, AlertCircle
 } from 'lucide-react';
-import { ESTADOS_SOLICITUD } from '../../constants/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
 
 const DashboardEmpresa = () => {
     const { usuario } = useAuth();
     const [solicitudes, setSolicitudes] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     useEffect(() => {
         const cargar = async () => {
             try {
-                const res = await empresaService.getSolicitudes();
-                setSolicitudes(res.data.data || []);
-            } catch {
-                setSolicitudes([]);
+                const res = await empresaService.getTodasIntermediaciones();
+                setSolicitudes(res.data.resultados || []);
+            } catch (err) {
+                setError(mapearErrorApi(err, 'No fue posible cargar el resumen de intermediaciones.'));
             } finally {
                 setLoading(false);
             }
@@ -40,8 +42,8 @@ const DashboardEmpresa = () => {
 
     const kpis = [
         { label: 'Solicitudes enviadas', valor: solicitudes.length, icon: Briefcase, color: '#4198B4' },
-        { label: 'En proceso activo', valor: solicitudes.filter(s => [2, 3].includes(s.id_estado)).length, icon: Clock, color: '#6366f1' },
-        { label: 'Seleccionados', valor: solicitudes.filter(s => s.id_estado === 4).length, icon: CheckCircle, color: '#22C55E' },
+        { label: 'En gestión OMIL', valor: solicitudes.filter(s => s.estado === 'EnGestion').length, icon: Clock, color: '#6366f1' },
+        { label: 'Colocados', valor: solicitudes.filter(s => s.estado === 'Colocado').length, icon: CheckCircle, color: '#22C55E' },
         { label: 'Talentos vistos', valor: 0, icon: Eye, color: '#F59E0B' },
     ];
 
@@ -83,6 +85,11 @@ const DashboardEmpresa = () => {
                                             style={{ backgroundColor: `${kpi.color}15` }}>
                                             <kpi.icon className="w-4 h-4" style={{ color: kpi.color }} />
                                         </div>
+                                        {error && (
+                                            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                                <AlertCircle className="h-5 w-5 shrink-0" />{error}
+                                            </div>
+                                        )}
                                     </div>
                                     <p className="text-3xl font-black" style={{ color: '#0F243E' }}>
                                         {loading ? '—' : kpi.valor}
@@ -147,7 +154,7 @@ const DashboardEmpresa = () => {
                             ) : (
                                 <div className="space-y-3">
                                     {solicitudes.slice(0, 5).map((sol, idx) => {
-                                        const estado = ESTADOS_SOLICITUD[sol.id_estado];
+                                        const estado = ESTADOS_INTERMEDIACION[sol.estado];
                                         return (
                                             <div key={idx} className="flex items-center justify-between
                         p-3 bg-slate-50 rounded-xl">
@@ -159,10 +166,11 @@ const DashboardEmpresa = () => {
                                                     </div>
                                                     <div>
                                                         <p className="text-xs font-bold text-slate-700">
-                                                            Talento #{sol.id?.slice(-4) || idx + 1}
+                                                            {sol.codigoTalento}
                                                         </p>
                                                         <p className="text-xs text-slate-400">
-                                                            {formatearFechaRelativa(sol.fecha_solicitud)}
+                                                            {sol.cargoReferencia || 'Sin cargo de referencia'}
+                                                            {' · '}{formatearFechaRelativa(sol.fechaCreacion)}
                                                         </p>
                                                     </div>
                                                 </div>
