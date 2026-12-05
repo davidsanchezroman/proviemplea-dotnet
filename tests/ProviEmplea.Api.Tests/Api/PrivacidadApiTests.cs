@@ -103,7 +103,7 @@ public sealed class PrivacidadApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Titular_rectifica_sus_datos_con_su_contrasena_actual()
+    public async Task Titular_rectifica_sus_datos_con_su_sesion_autenticada()
     {
         using var cliente = await _app.ClienteAutenticadoAsync(Email, Clave);
         var respuesta = await cliente.PutAsJsonAsync("/api/usuarios/me", new
@@ -114,7 +114,6 @@ public sealed class PrivacidadApiTests : IDisposable
             telefono = "+56912345678",
             direccion = "Nueva direccion",
             comunaId = _comunaId,
-            passwordActual = Clave,
         });
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
@@ -126,6 +125,23 @@ public sealed class PrivacidadApiTests : IDisposable
             Assert.Contains(db.AuditoriaAccesoDatos, a =>
                 a.ActorUsuarioId == _usuarioId && a.Accion == "Rectificacion");
         });
+    }
+
+    [Fact]
+    public async Task Rectificar_datos_personales_sigue_requiriendo_autenticacion()
+    {
+        var cliente = _app.CreateClient();
+        var respuesta = await cliente.PutAsJsonAsync("/api/usuarios/me", new
+        {
+            run = "12.345.678-5",
+            nombreCompleto = "Titular Rectificado",
+            email = "titular-rectificado@test.cl",
+            telefono = "+56912345678",
+            direccion = "Nueva direccion",
+            comunaId = _comunaId,
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 
     [Fact]

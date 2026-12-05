@@ -18,11 +18,10 @@ public sealed class PerfilApiTests : IDisposable
     private static object Perfil(
         string carrera = "Analista programador", string nivel = "Universitaria",
         string[]? competencias = null, object[]? idiomas = null, decimal? renta = 950000,
-        string? resumen = "Experiencia en desarrollo de sistemas", string? portafolioUrl = null) => new
+        string? resumen = "Experiencia en desarrollo de sistemas") => new
     {
         carreraOcupacion = carrera,
         resumenLaboral = resumen,
-        portafolioUrl,
         nivelEducacional = nivel,
         anosExperiencia = 4,
         pretensionRenta = renta,
@@ -165,21 +164,24 @@ public sealed class PerfilApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Portafolio_opcional_se_guarda_y_rechaza_un_enlace_invalido()
+    public async Task Portafolio_heredado_no_se_expone_ni_se_borra_al_editar()
     {
         var cliente = await VecinoAsync();
 
-        var guardado = await cliente.PutAsJsonAsync(
-            Ruta, Perfil(portafolioUrl: "https://portfolio.example.invalid/proyectos"));
+        Assert.Equal(HttpStatusCode.Created, (await cliente.PutAsJsonAsync(Ruta, Perfil())).StatusCode);
+        _app.EnBd(db =>
+        {
+            db.PerfilesLaborales.Single().PortafolioUrl = "https://portfolio.example.invalid/proyectos";
+            db.SaveChanges();
+        });
 
-        Assert.Equal(HttpStatusCode.Created, guardado.StatusCode);
-        Assert.Equal("https://portfolio.example.invalid/proyectos",
-            (await guardado.Content.ReadFromJsonAsync<JsonElement>())
-                .GetProperty("portafolioUrl").GetString());
-
-        var invalido = await cliente.PutAsJsonAsync(Ruta, Perfil(portafolioUrl: "not-a-url"));
-
-        Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
+        var actualizado = await cliente.PutAsJsonAsync(Ruta, Perfil(carrera: "Analista de datos"));
+        Assert.Equal(HttpStatusCode.OK, actualizado.StatusCode);
+        Assert.False((await actualizado.Content.ReadFromJsonAsync<JsonElement>())
+            .TryGetProperty("portafolioUrl", out _));
+        _app.EnBd(db => Assert.Equal(
+            "https://portfolio.example.invalid/proyectos",
+            db.PerfilesLaborales.Single().PortafolioUrl));
     }
 
     [Fact]

@@ -36,6 +36,7 @@ public sealed class VitrinaApiTests : IDisposable
             var perfilId = int.Parse(a[^6..]);
             var perfil = db.PerfilesLaborales.Single(p => p.Id == perfilId);
             perfil.ResumenLaboral = "Desarrolladora con experiencia en servicios web";
+            perfil.PortafolioUrl = "https://portfolio.example.invalid/private";
             db.IdiomasPerfil.Single(i => i.PerfilLaboralId == perfilId).Nivel = "Avanzado";
             var perfilTecnico = db.PerfilesLaborales.Single(p => p.Usuario.Email == "tito@test.cl");
             db.IdiomasPerfil.Single(i => i.PerfilLaboralId == perfilTecnico.Id).Nivel = "Básico";
@@ -191,13 +192,14 @@ public sealed class VitrinaApiTests : IDisposable
         foreach (var pii in new[] { "Ana Rojas", "Tito", "Carla", "@test.cl", "usuarioId", "run", "950000", "600000", "email", "telefono",
                      "Instituto Reservado" })
             Assert.DoesNotContain(pii, texto, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("portfolio.example.invalid", texto, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Empresa Reservada", texto);
         Assert.Contains("Implementación de servicios", texto);
         Assert.Contains("$800.000 - $1.199.999", texto);   // solo el rango
         var primero = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")
             .EnumerateArray().Single(t => t.GetProperty("codigoTalento").GetString() == _analista);
         Assert.Equal(
-            ["codigoTalento", "resumenLaboral", "portafolioUrl", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
+            ["codigoTalento", "resumenLaboral", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
                 "antecedentesEducacionales", "experienciasLaborales", "cursosComplementarios", "discapacidadLey21015", "rangoRenta"],
             primero.EnumerateObject().Select(p => p.Name));
         Assert.Equal("Desarrolladora con experiencia en servicios web",

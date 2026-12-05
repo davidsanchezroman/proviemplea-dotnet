@@ -118,11 +118,12 @@ public sealed class IntermediacionesApiTests : IDisposable
 
         var detalleRespuesta = await admin.GetAsync($"/api/omil/intermediaciones/{solicitudId}");
         Assert.Equal(HttpStatusCode.OK, detalleRespuesta.StatusCode);
-        var detalle = await detalleRespuesta.Content.ReadFromJsonAsync<JsonElement>();
+        var detalleTexto = await detalleRespuesta.Content.ReadAsStringAsync();
+        var detalle = JsonDocument.Parse(detalleTexto).RootElement;
         Assert.Equal(_runTalento, detalle.GetProperty("talento").GetProperty("run").GetString());
         Assert.Equal(EmailVecino, detalle.GetProperty("talento").GetProperty("email").GetString());
-        Assert.Equal("https://portfolio.example.invalid/proyectos",
-            detalle.GetProperty("cvCiego").GetProperty("portafolioUrl").GetString());
+        Assert.DoesNotContain("portfolio.example.invalid", detalleTexto);
+        Assert.False(detalle.GetProperty("cvCiego").TryGetProperty("portafolioUrl", out _));
         Assert.Equal("Analista programador",
             detalle.GetProperty("cvCiego").GetProperty("antecedentesEducacionales")[0]
                 .GetProperty("carrera").GetString());
