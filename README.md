@@ -72,18 +72,25 @@ laboral e idiomas como nombre y nivel. Los períodos de estudios y trabajos usan
 
 La vista ciega muestra el código de talento, resumen laboral, experiencia con empresa, cargo, años y
 descripción, formación con nivel y año de egreso (carrera solo para estudios técnicos/universitarios,
-sin institución), cursos, conocimientos e idiomas con nivel. La marca Ley 21.015 solo se muestra con
-consentimiento explícito vigente. No se carga ni analiza el CV original y el portafolio queda pospuesto.
+sin institución), cursos, conocimientos e idiomas con nivel. El portafolio es opcional; la marca Ley
+21.015 solo se muestra con consentimiento explícito vigente. No se carga ni analiza el CV original.
 Las solicitudes de ejemplo están en [backend/perfil-ciego.http](backend/perfil-ciego.http) y
 [backend/solicitudes-talento.http](backend/solicitudes-talento.http).
 
 ## Solicitudes e intermediación OMIL
 
-La empresa registra talentos seleccionados en `POST /api/empresas/me/solicitudes-talento`. La OMIL
-revisa `GET /api/admin/solicitudes-talento` y aprueba la entrega del CV ciego con
-`PATCH /api/admin/solicitudes-talento/{id}/autorizar`. La empresa autorizada consulta el CV en
-`GET /api/empresas/me/solicitudes-talento/{id}/cv-ciego`. La API no entrega nombre, correo ni teléfono
-del talento a empresas; las decisiones OMIL y las entregas del CV quedan auditadas.
+La empresa puede registrar solicitudes compatibles con el flujo anterior en
+`POST /api/empresas/me/solicitudes-talento`, o crear solicitudes de intermediación con cargo y mensaje
+por talento en `POST /api/empresa/intermediaciones`; ambas rutas bloquean duplicados activos por
+empresa y talento. La empresa lista sus solicitudes en `GET /api/empresa/intermediaciones` sin PII.
+OMIL gestiona la bandeja paginada y sus KPIs en `GET /api/omil/intermediaciones`, revisa el caso
+completo en `GET /api/omil/intermediaciones/{id}`, cambia estados mediante
+`PATCH /api/omil/intermediaciones/{id}/estado` y agrega eventos cronológicos con
+`POST /api/omil/intermediaciones/{id}/bitacora`. La lectura del detalle OMIL registra cada acceso a
+PII. La autorización compatible `PATCH /api/admin/solicitudes-talento/{id}/autorizar` ahora inicia
+la gestión OMIL; la empresa conserva acceso exclusivamente al CV ciego mediante
+`GET /api/empresas/me/solicitudes-talento/{id}/cv-ciego`. La API no entrega nombre, RUN, correo ni
+teléfono del talento a empresas.
 
 ## Privacidad y derechos del titular
 
