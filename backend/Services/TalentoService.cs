@@ -104,7 +104,6 @@ internal static class TalentoVitrinaMapper
     public static TalentoDto ADto(TalentoVitrina talento) => new(
         talento.CodigoTalento,
         talento.ResumenLaboral,
-        talento.PortafolioUrl,
         talento.CarreraOcupacion,
         talento.NivelEducacional,
         talento.AnosExperiencia,

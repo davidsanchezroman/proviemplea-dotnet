@@ -9,7 +9,6 @@ public class TalentoVitrina
     public string CodigoTalento { get; set; } = string.Empty;
     public string CarreraOcupacion { get; set; } = string.Empty;
     public string? ResumenLaboral { get; set; }
-    public string? PortafolioUrl { get; set; }
     public string NivelEducacional { get; set; } = string.Empty;
     public int AnosExperiencia { get; set; }
     public string? CompetenciasTecnicas { get; set; }

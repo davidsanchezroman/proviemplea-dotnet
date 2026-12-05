@@ -78,6 +78,13 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
                 nameof(dto.CodigosTalento), "Uno o más talentos ya no están disponibles en la vitrina.");
 
         var perfilIds = perfiles.Select(p => p.PerfilId).ToList();
+        var usuarioPorPerfil = await _db.PerfilesLaborales.AsNoTracking()
+            .Where(p => perfilIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.UsuarioId, ct);
+        if (usuarioPorPerfil.Count != perfilIds.Count)
+            return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Conflicto(
+                "Uno o más perfiles ya no están disponibles para la intermediación.");
+
         var yaSolicitados = await _db.SolicitudesTalento.AsNoTracking()
             .AnyAsync(s => s.EmpresaId == empresa.EmpresaId
                 && s.ProcesoActivo
@@ -101,6 +108,7 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
 
         _db.SolicitudesTalento.AddRange(solicitudes);
         foreach (var solicitud in solicitudes)
+        {
             _db.BitacoraIntermediacion.Add(new BitacoraIntermediacion
             {
                 Solicitud = solicitud,
@@ -111,6 +119,16 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
                 Observacion = "Solicitud ingresada por la empresa para intermediación OMIL.",
                 FechaRegistro = ahora,
             });
+            _db.NotificacionesIntermediacion.Add(new NotificacionIntermediacion
+            {
+                Solicitud = solicitud,
+                UsuarioId = usuarioPorPerfil[solicitud.PerfilLaboralId],
+                Tipo = TiposNotificacionIntermediacion.NuevaSolicitud,
+                Titulo = "Solicitud recibida por la OMIL",
+                Mensaje = "Una empresa solicitó que la OMIL gestione una intermediación asociada a tu CV ciego.",
+                FechaUtc = ahora,
+            });
+        }
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -195,6 +213,15 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             EstadoNuevo = EstadosSolicitudTalento.EnGestion,
             Observacion = "Solicitud incorporada a gestión OMIL mediante la ruta compatible.",
             FechaRegistro = ahora,
+        });
+        _db.NotificacionesIntermediacion.Add(new NotificacionIntermediacion
+        {
+            IdSolicitud = solicitud.Id,
+            UsuarioId = solicitud.PerfilLaboral.UsuarioId,
+            Tipo = TiposNotificacionIntermediacion.CambioEstado,
+            Titulo = "Tu proceso está en gestión",
+            Mensaje = "La OMIL comenzó a gestionar tu solicitud de intermediación.",
+            FechaUtc = ahora,
         });
         _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
         {

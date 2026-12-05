@@ -24,6 +24,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Postulacion> Postulaciones => Set<Postulacion>();
     public DbSet<SolicitudTalento> SolicitudesTalento => Set<SolicitudTalento>();
     public DbSet<BitacoraIntermediacion> BitacoraIntermediacion => Set<BitacoraIntermediacion>();
+    public DbSet<NotificacionIntermediacion> NotificacionesIntermediacion => Set<NotificacionIntermediacion>();
     public DbSet<AuditoriaAccesoPii> AuditoriaAccesosPii => Set<AuditoriaAccesoPii>();
     public DbSet<ComprobanteResidencia> ComprobantesResidencia => Set<ComprobanteResidencia>();
     public DbSet<UsuarioEmpresa> UsuariosEmpresa => Set<UsuarioEmpresa>();
@@ -84,11 +85,35 @@ public class ApplicationDbContext : DbContext
             e.Property(b => b.EstadoAnterior).HasMaxLength(30);
             e.Property(b => b.EstadoNuevo).HasMaxLength(30);
             e.Property(b => b.Observacion).HasMaxLength(1500).IsRequired();
+            e.Property(b => b.ObservacionTalento).HasMaxLength(1000);
             e.HasOne(b => b.Solicitud).WithMany(s => s.Bitacora)
                 .HasForeignKey(b => b.IdSolicitud).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(b => b.Actor).WithMany()
                 .HasForeignKey(b => b.ActorUsuarioId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(b => new { b.IdSolicitud, b.FechaRegistro, b.Id });
+        });
+
+        modelBuilder.Entity<NotificacionIntermediacion>(e =>
+        {
+            e.ToTable("NotificacionesIntermediacion", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_NotificacionesIntermediacion_Tipo",
+                    "[Tipo] IN (N'NuevaSolicitud', N'CambioEstado', N'ActualizacionOMIL')");
+                table.HasCheckConstraint(
+                    "CK_NotificacionesIntermediacion_Lectura",
+                    "([Leida] = 0 AND [FechaLecturaUtc] IS NULL) OR ([Leida] = 1 AND [FechaLecturaUtc] IS NOT NULL)");
+            });
+            e.HasKey(n => n.Id);
+            e.Property(n => n.Tipo).HasMaxLength(30).IsRequired();
+            e.Property(n => n.Titulo).HasMaxLength(150).IsRequired();
+            e.Property(n => n.Mensaje).HasMaxLength(1000).IsRequired();
+            e.HasOne(n => n.Solicitud).WithMany()
+                .HasForeignKey(n => n.IdSolicitud).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(n => n.Usuario).WithMany()
+                .HasForeignKey(n => n.UsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(n => new { n.UsuarioId, n.Leida, n.FechaUtc, n.Id });
+            e.HasIndex(n => new { n.IdSolicitud, n.FechaUtc, n.Id });
         });
 
         modelBuilder.Entity<AuditoriaAccesoPii>(e =>

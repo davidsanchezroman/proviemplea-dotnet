@@ -26,7 +26,7 @@ public sealed class DatosTitularController : ControllerBase
     public async Task<ActionResult> Obtener(CancellationToken ct) =>
         Responder(await _datos.ObtenerAsync(User.Id(), ct));
 
-    /// <summary>Corrige los datos propios tras confirmar la contraseña actual.</summary>
+    /// <summary>Corrige los datos propios de la cuenta autenticada.</summary>
     [HttpPut]
     [ProducesResponseType(typeof(DatosTitularDto), StatusCodes.Status200OK)]
     public async Task<ActionResult> Actualizar([FromBody] ActualizarDatosTitularDto dto, CancellationToken ct) =>

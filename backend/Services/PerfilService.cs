@@ -64,7 +64,6 @@ public class PerfilService : IPerfilService
 
         perfil.CarreraOcupacion = dto.CarreraOcupacion.Trim();
         perfil.ResumenLaboral = TextoOpcional(dto.ResumenLaboral);
-        perfil.PortafolioUrl = TextoOpcional(dto.PortafolioUrl);
         perfil.NivelEducacional = dto.NivelEducacional;
         perfil.AnosExperiencia = dto.AnosExperiencia;
         perfil.PretensionRenta = dto.PretensionRenta;
@@ -163,7 +162,6 @@ public class PerfilService : IPerfilService
         CodigoTalento.Formatear(p.Id),
         p.CarreraOcupacion,
         p.ResumenLaboral,
-        p.PortafolioUrl,
         p.NivelEducacional,
         p.AnosExperiencia,
         p.PretensionRenta,

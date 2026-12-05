@@ -21,10 +21,6 @@ public class PerfilProfesionalDto
     [StringLength(1200)]
     public string? ResumenLaboral { get; set; }
 
-    /// <summary>Enlace opcional al portafolio que se publica en el CV ciego.</summary>
-    [Url, StringLength(500)]
-    public string? PortafolioUrl { get; set; }
-
     /// <example>Universitaria</example>
     [Required(ErrorMessage = "El nivel educacional es obligatorio.")]
     [AllowedValues("Básica", "Media", "Técnica", "Universitaria", "Postgrado",
@@ -64,7 +60,6 @@ public record PerfilProfesionalRespuestaDto(
     string CodigoTalento,
     string CarreraOcupacion,
     string? ResumenLaboral,
-    string? PortafolioUrl,
     string NivelEducacional,
     int AnosExperiencia,
     decimal? PretensionRenta,

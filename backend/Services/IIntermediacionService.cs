@@ -10,6 +10,18 @@ public interface IIntermediacionService
     Task<Resultado<PaginaDto<IntermediacionEmpresaDto>>> ListarEmpresaAsync(
         int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default);
 
+    Task<Resultado<PaginaDto<IntermediacionTalentoResumenDto>>> ListarTalentoAsync(
+        int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default);
+
+    Task<Resultado<IntermediacionTalentoDetalleDto>> ObtenerTalentoAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default);
+
+    Task<Resultado<NotificacionesTalentoPaginaDto>> ListarNotificacionesTalentoAsync(
+        int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default);
+
+    Task<Resultado<bool>> MarcarNotificacionTalentoLeidaAsync(
+        int usuarioId, long notificacionId, CancellationToken ct = default);
+
     Task<IntermediacionOmilPaginaDto> ListarOmilAsync(
         string? estado, bool soloInclusionLey21015, string? busqueda,
         int pagina, int tamanoPagina, CancellationToken ct = default);

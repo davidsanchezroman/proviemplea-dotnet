@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
@@ -10,16 +9,13 @@ namespace ProviEmplea.Services;
 public sealed class DatosTitularService : IDatosTitularService
 {
     private readonly ApplicationDbContext _db;
-    private readonly IPasswordHasher<Usuario> _hasher;
     private readonly TimeProvider _reloj;
 
     public DatosTitularService(
         ApplicationDbContext db,
-        IPasswordHasher<Usuario> hasher,
         TimeProvider reloj)
     {
         _db = db;
-        _hasher = hasher;
         _reloj = reloj;
     }
 
@@ -39,10 +35,6 @@ public sealed class DatosTitularService : IDatosTitularService
         var usuario = await _db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId, ct);
         if (usuario is null) return Resultado<DatosTitularDto>.NoEncontrado("No se encontró la cuenta.");
         if (!usuario.Activo) return Resultado<DatosTitularDto>.Prohibido("La cuenta está bloqueada para cambios.");
-
-        if (_hasher.VerifyHashedPassword(usuario, usuario.PasswordHash ?? string.Empty, dto.PasswordActual)
-            == PasswordVerificationResult.Failed)
-            return Resultado<DatosTitularDto>.Prohibido("La contraseña actual no es válida.");
 
         var run = RunChileno.Normalizar(dto.Run);
         if (run is null) return Resultado<DatosTitularDto>.Invalido(nameof(dto.Run), "El RUN no es válido.");
@@ -131,7 +123,7 @@ public sealed class DatosTitularService : IDatosTitularService
         new DateTimeOffset(DateTime.SpecifyKind(u.FechaRegistro, DateTimeKind.Utc)));
 
     private static PerfilProfesionalRespuestaDto APerfil(PerfilLaboral p) => new(
-        CodigoTalento.Formatear(p.Id), p.CarreraOcupacion, p.ResumenLaboral, p.PortafolioUrl,
+        CodigoTalento.Formatear(p.Id), p.CarreraOcupacion, p.ResumenLaboral,
         p.NivelEducacional, p.AnosExperiencia,
         p.PretensionRenta, Separar(p.CompetenciasTecnicas),
         p.IdiomasPerfil.OrderBy(i => i.Id)

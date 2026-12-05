@@ -10,6 +10,7 @@ public sealed class BitacoraIntermediacion
     public string? EstadoAnterior { get; set; }
     public string? EstadoNuevo { get; set; }
     public string Observacion { get; set; } = string.Empty;
+    public string? ObservacionTalento { get; set; }
     public DateTimeOffset FechaRegistro { get; set; }
 
     public SolicitudTalento Solicitud { get; set; } = null!;

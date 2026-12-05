@@ -89,6 +89,7 @@ public sealed record BitacoraIntermediacionDto(
     string? EstadoAnterior,
     string? EstadoNuevo,
     string Observacion,
+    string? ObservacionTalento,
     DateTimeOffset FechaRegistro);
 
 /// <summary>Detalle completo de una solicitud para la gestión interna OMIL.</summary>
@@ -105,6 +106,56 @@ public sealed record IntermediacionDetalleOmilDto(
     TalentoDto CvCiego,
     EmpresaContactoIntermediacionDto Empresa,
     IReadOnlyList<BitacoraIntermediacionDto> Bitacora);
+
+/// <summary>Resumen de un proceso de intermediación visible a su propio talento.</summary>
+public sealed record IntermediacionTalentoResumenDto(
+    int Id,
+    string CodigoTalento,
+    string RazonSocialEmpresa,
+    string? CargoReferencia,
+    string Estado,
+    bool ProcesoActivo,
+    DateTimeOffset FechaCreacion,
+    DateTimeOffset FechaUltimaActualizacion);
+
+/// <summary>Evento seguro para el titular, sin observaciones internas de la bitácora OMIL.</summary>
+public sealed record IntermediacionTalentoEventoDto(
+    long Id,
+    string Tipo,
+    string Titulo,
+    string Mensaje,
+    DateTimeOffset FechaUtc);
+
+/// <summary>Detalle de un proceso y su historial explícitamente visible al titular.</summary>
+public sealed record IntermediacionTalentoDetalleDto(
+    int Id,
+    string CodigoTalento,
+    string RazonSocialEmpresa,
+    string? CargoReferencia,
+    string Estado,
+    bool ProcesoActivo,
+    DateTimeOffset FechaCreacion,
+    DateTimeOffset FechaUltimaActualizacion,
+    IReadOnlyList<IntermediacionTalentoEventoDto> Timeline);
+
+/// <summary>Aviso de intermediación dirigido al titular autenticado.</summary>
+public sealed record NotificacionTalentoDto(
+    long Id,
+    int IdSolicitud,
+    string CodigoTalento,
+    string RazonSocialEmpresa,
+    string? CargoReferencia,
+    string Tipo,
+    string Titulo,
+    string Mensaje,
+    DateTimeOffset FechaUtc,
+    bool Leida,
+    DateTimeOffset? FechaLecturaUtc);
+
+/// <summary>Página de avisos del talento y contador de elementos no leídos.</summary>
+public sealed record NotificacionesTalentoPaginaDto(
+    int TotalNoLeidas,
+    PaginaDto<NotificacionTalentoDto> Notificaciones);
 
 /// <summary>Cambio solicitado al estado de una intermediación OMIL.</summary>
 public sealed record CambiarEstadoIntermediacionDto : IValidatableObject
@@ -137,4 +188,8 @@ public sealed record AgregarBitacoraIntermediacionDto
 
     [Required, StringLength(1500, MinimumLength = 3)]
     public required string Observacion { get; init; }
+
+    /// <summary>Texto separado de la nota interna que se enviará al talento si se completa.</summary>
+    [StringLength(1000, MinimumLength = 3)]
+    public string? MensajeTalento { get; init; }
 }

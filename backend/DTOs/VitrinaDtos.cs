@@ -50,7 +50,6 @@ public class FiltrosVitrinaDto
 public record TalentoDto(
     string CodigoTalento,
     string? ResumenLaboral,
-    string? PortafolioUrl,
     string CarreraOcupacion,
     string NivelEducacional,
     int AnosExperiencia,
