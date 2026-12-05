@@ -34,6 +34,7 @@ public class ContextoPruebas : ApplicationDbContext
                 CodigoTalento = CodigoTalento.Formatear(p.Id),
                 CarreraOcupacion = p.CarreraOcupacion,
                 ResumenLaboral = p.ResumenLaboral,
+                PortafolioUrl = p.PortafolioUrl,
                 NivelEducacional = p.NivelEducacional,
                 AnosExperiencia = p.AnosExperiencia,
                 CompetenciasTecnicas = p.CompetenciasTecnicas,

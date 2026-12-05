@@ -18,10 +18,11 @@ public sealed class PerfilApiTests : IDisposable
     private static object Perfil(
         string carrera = "Analista programador", string nivel = "Universitaria",
         string[]? competencias = null, object[]? idiomas = null, decimal? renta = 950000,
-        string? resumen = "Experiencia en desarrollo de sistemas") => new
+        string? resumen = "Experiencia en desarrollo de sistemas", string? portafolioUrl = null) => new
     {
         carreraOcupacion = carrera,
         resumenLaboral = resumen,
+        portafolioUrl,
         nivelEducacional = nivel,
         anosExperiencia = 4,
         pretensionRenta = renta,
@@ -161,6 +162,24 @@ public sealed class PerfilApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
         Assert.NotEmpty(await Errores(respuesta, "ResumenLaboral"));
         _app.EnBd(db => Assert.Empty(db.PerfilesLaborales));
+    }
+
+    [Fact]
+    public async Task Portafolio_opcional_se_guarda_y_rechaza_un_enlace_invalido()
+    {
+        var cliente = await VecinoAsync();
+
+        var guardado = await cliente.PutAsJsonAsync(
+            Ruta, Perfil(portafolioUrl: "https://portfolio.example.invalid/proyectos"));
+
+        Assert.Equal(HttpStatusCode.Created, guardado.StatusCode);
+        Assert.Equal("https://portfolio.example.invalid/proyectos",
+            (await guardado.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("portafolioUrl").GetString());
+
+        var invalido = await cliente.PutAsJsonAsync(Ruta, Perfil(portafolioUrl: "not-a-url"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
     }
 
     [Fact]

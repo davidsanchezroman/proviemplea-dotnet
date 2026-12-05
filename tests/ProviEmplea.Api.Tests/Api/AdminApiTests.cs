@@ -59,18 +59,24 @@ public sealed class AdminApiTests : IDisposable
         return id;
     }
 
-    private async Task<(HttpClient admin, int empresaId)> EmpresaRegistradaAsync()
+    private async Task<(HttpClient admin, int empresaId)> EmpresaRegistradaAsync(
+        string email = "admin@andes.cl",
+        string run = "11.111.111-1",
+        string rutEmpresa = "76.123.456-0",
+        string razonSocial = "Andes SpA",
+        string emailReclutador = "rrhh@andes.cl",
+        string runReclutador = "10.000.013-K")
     {
         int comuna = _app.SembrarComunas(), rubro = _app.SembrarRubros();
         (await _anonimo.PostAsJsonAsync("/api/empresas/registro", new
         {
-            run = "11.111.111-1", nombreCompleto = "Ana Representante", email = "admin@andes.cl", password = Clave,
-            rutEmpresa = "76.123.456-0", razonSocial = "Andes SpA", sectorIndustrialId = rubro, comunaId = comuna, tipoEmpresa = "Mediana",
+            run, nombreCompleto = "Ana Representante", email, password = Clave,
+            rutEmpresa, razonSocial, sectorIndustrialId = rubro, comunaId = comuna, tipoEmpresa = "Mediana",
             aceptaTratamientoDatos = true,
         })).EnsureSuccessStatusCode();
-        var adminEmpresa = await _app.ClienteAutenticadoAsync("admin@andes.cl", Clave);
+        var adminEmpresa = await _app.ClienteAutenticadoAsync(email, Clave);
         (await adminEmpresa.PostAsJsonAsync("/api/empresas/me/usuarios",
-            new { run = "10.000.013-K", nombreCompleto = "Rodrigo RRHH", email = "rrhh@andes.cl", password = Clave, aceptaTratamientoDatos = true })).EnsureSuccessStatusCode();
+            new { run = runReclutador, nombreCompleto = "Rodrigo RRHH", email = emailReclutador, password = Clave, aceptaTratamientoDatos = true })).EnsureSuccessStatusCode();
         var empresaId = (await Json(await adminEmpresa.GetAsync("/api/empresas/me"))).GetProperty("id").GetInt32();
         return (adminEmpresa, empresaId);
     }
@@ -116,6 +122,25 @@ public sealed class AdminApiTests : IDisposable
         Assert.True(detalle.GetProperty("tienePerfil").GetBoolean());
         var comprobante = Assert.Single(detalle.GetProperty("comprobantes").EnumerateArray());
         Assert.Equal("boleta-luz.pdf", comprobante.GetProperty("nombreArchivoOriginal").GetString());
+    }
+
+    [Fact]
+    public async Task Lista_vecinos_puede_incluir_todos_los_estados_de_validacion()
+    {
+        var pendienteId = await VecinoRegistradoConPerfilAsync();
+        var aprobadaId = await VecinoRegistradoConPerfilAsync("aprobada@test.cl", "12.345.679-3");
+        var rechazadaId = await VecinoRegistradoConPerfilAsync("rechazada@test.cl", "12.345.680-7");
+        var admin = await AdminAsync();
+        await admin.PatchAsJsonAsync($"/api/admin/vecinos/{aprobadaId}/estado", Estado("Aprobada"));
+        await admin.PatchAsJsonAsync($"/api/admin/vecinos/{rechazadaId}/estado", Estado("Rechazada", MotivoRechazo));
+
+        var lista = await Json(await admin.GetAsync("/api/admin/vecinos?estado=Todos&tamanoPagina=50"));
+        var resultados = lista.GetProperty("resultados").EnumerateArray().ToArray();
+
+        Assert.Equal(3, lista.GetProperty("totalResultados").GetInt32());
+        Assert.Contains(resultados, v => v.GetProperty("id").GetInt32() == pendienteId);
+        Assert.Contains(resultados, v => v.GetProperty("id").GetInt32() == aprobadaId);
+        Assert.Contains(resultados, v => v.GetProperty("id").GetInt32() == rechazadaId);
     }
 
     [Fact]
@@ -260,5 +285,28 @@ public sealed class AdminApiTests : IDisposable
         Assert.Equal(0, (await Json(await admin.GetAsync("/api/admin/empresas"))).GetProperty("totalResultados").GetInt32());
         Assert.Equal(1, (await Json(await admin.GetAsync("/api/admin/empresas?estado=Aprobada"))).GetProperty("totalResultados").GetInt32());
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/admin/empresas?estado=Cualquiera")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Lista_empresas_puede_incluir_todos_los_estados_de_validacion()
+    {
+        var (_, pendienteId) = await EmpresaRegistradaAsync();
+        var (_, aprobadaId) = await EmpresaRegistradaAsync(
+            "admin@aprobada.cl", "12.345.679-3", "77.123.456-9", "Empresa Aprobada",
+            "rrhh@aprobada.cl", "12.345.680-7");
+        var (_, rechazadaId) = await EmpresaRegistradaAsync(
+            "admin@rechazada.cl", "12.345.681-5", "78.123.456-7", "Empresa Rechazada",
+            "rrhh@rechazada.cl", "12.345.682-3");
+        var admin = await AdminAsync();
+        await admin.PatchAsJsonAsync($"/api/admin/empresas/{aprobadaId}/estado", Estado("Aprobada"));
+        await admin.PatchAsJsonAsync($"/api/admin/empresas/{rechazadaId}/estado", Estado("Rechazada", MotivoRechazo));
+
+        var lista = await Json(await admin.GetAsync("/api/admin/empresas?estado=Todos&tamanoPagina=50"));
+        var resultados = lista.GetProperty("resultados").EnumerateArray().ToArray();
+
+        Assert.Equal(3, lista.GetProperty("totalResultados").GetInt32());
+        Assert.Contains(resultados, e => e.GetProperty("id").GetInt32() == pendienteId);
+        Assert.Contains(resultados, e => e.GetProperty("id").GetInt32() == aprobadaId);
+        Assert.Contains(resultados, e => e.GetProperty("id").GetInt32() == rechazadaId);
     }
 }

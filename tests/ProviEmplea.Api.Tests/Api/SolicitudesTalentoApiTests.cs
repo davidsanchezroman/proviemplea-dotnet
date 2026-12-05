@@ -73,7 +73,7 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         Assert.DoesNotContain("talento@solicitudes.invalid", texto);
         var solicitud = (await respuesta.Content.ReadFromJsonAsync<JsonElement>())[0];
         Assert.Equal(_codigoTalento, solicitud.GetProperty("codigoTalento").GetString());
-        Assert.Equal("Pendiente OMIL", solicitud.GetProperty("estado").GetString());
+        Assert.Equal(EstadosSolicitudTalento.NuevaSolicitud, solicitud.GetProperty("estado").GetString());
         Assert.True(solicitud.GetProperty("procesoActivo").GetBoolean());
         _app.EnBd(db => Assert.Single(db.SolicitudesTalento));
     }
@@ -166,7 +166,7 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.OK, autorizacion.StatusCode);
         var solicitud = await Json(autorizacion);
-        Assert.Equal("Autorizada", solicitud.GetProperty("estado").GetString());
+        Assert.Equal(EstadosSolicitudTalento.EnGestion, solicitud.GetProperty("estado").GetString());
         Assert.True(solicitud.GetProperty("procesoActivo").GetBoolean());
         Assert.True(solicitud.GetProperty("fechaAutorizacionUtc").GetDateTimeOffset() <= DateTimeOffset.UtcNow);
 
@@ -190,7 +190,7 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         _app.EnBd(db =>
         {
             var registrada = Assert.Single(db.SolicitudesTalento);
-            Assert.Equal(EstadosSolicitudTalento.Autorizada, registrada.Estado);
+            Assert.Equal(EstadosSolicitudTalento.EnGestion, registrada.Estado);
             Assert.True(registrada.ProcesoActivo);
             Assert.Contains(db.AuditoriaAccesoDatos, a =>
                 a.ActorRol == "AdminOMIL"
@@ -217,7 +217,7 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
             $"/api/admin/solicitudes-talento/{solicitudId}/autorizar", content: null);
 
         Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
-        _app.EnBd(db => Assert.Equal(EstadosSolicitudTalento.PendienteOmil,
+        _app.EnBd(db => Assert.Equal(EstadosSolicitudTalento.NuevaSolicitud,
             Assert.Single(db.SolicitudesTalento).Estado));
     }
 
@@ -289,7 +289,7 @@ public sealed class SolicitudesTalentoApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, autorizacion.StatusCode);
         _app.EnBd(db =>
         {
-            Assert.Equal(EstadosSolicitudTalento.PendienteOmil, Assert.Single(db.SolicitudesTalento).Estado);
+            Assert.Equal(EstadosSolicitudTalento.NuevaSolicitud, Assert.Single(db.SolicitudesTalento).Estado);
             Assert.Empty(db.AuditoriaAccesoDatos.Where(a => a.Accion == "AutorizacionCvCiego"));
         });
     }

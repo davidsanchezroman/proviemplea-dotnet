@@ -197,7 +197,7 @@ public sealed class VitrinaApiTests : IDisposable
         var primero = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")
             .EnumerateArray().Single(t => t.GetProperty("codigoTalento").GetString() == _analista);
         Assert.Equal(
-            ["codigoTalento", "resumenLaboral", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
+            ["codigoTalento", "resumenLaboral", "portafolioUrl", "carreraOcupacion", "nivelEducacional", "anosExperiencia", "competencias", "idiomas",
                 "antecedentesEducacionales", "experienciasLaborales", "cursosComplementarios", "discapacidadLey21015", "rangoRenta"],
             primero.EnumerateObject().Select(p => p.Name));
         Assert.Equal("Desarrolladora con experiencia en servicios web",
