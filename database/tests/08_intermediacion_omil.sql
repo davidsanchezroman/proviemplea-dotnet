@@ -16,6 +16,12 @@ BEGIN
 END
 PRINT 'OK  solicitudes existentes ampliadas para seguimiento OMIL';
 
+IF COL_LENGTH(N'dbo.BitacoraIntermediacion', N'ObservacionTalento') IS NOT NULL
+   AND OBJECT_ID(N'dbo.NotificacionesIntermediacion', N'U') IS NOT NULL
+  PRINT 'OK  avisos persistentes y mensajes explícitos para el talento disponibles';
+ELSE
+  PRINT 'ACEPTADO  falta estructura de avisos del talento';
+
 IF EXISTS (
     SELECT 1 FROM sys.indexes
     WHERE object_id = OBJECT_ID(N'dbo.SolicitudesTalento')
@@ -26,13 +32,13 @@ IF EXISTS (
 ELSE
   PRINT 'ACEPTADO  falta índice único filtrado para solicitudes activas';
 
-IF COL_LENGTH(N'dbo.vw_cv_ciego', N'PortafolioUrl') IS NOT NULL
+IF COL_LENGTH(N'dbo.vw_cv_ciego', N'PortafolioUrl') IS NULL
    AND COL_LENGTH(N'dbo.vw_cv_ciego', N'ExperienciasLaboralesJson') IS NOT NULL
    AND COL_LENGTH(N'dbo.vw_cv_ciego', N'AntecedentesEducacionalesJson') IS NOT NULL
    AND COL_LENGTH(N'dbo.vw_cv_ciego', N'IdiomasJson') IS NOT NULL
    AND COL_LENGTH(N'dbo.vw_cv_ciego', N'CursosComplementariosJson') IS NOT NULL
    AND COL_LENGTH(N'dbo.vw_cv_ciego', N'DiscapacidadLey21015') IS NOT NULL
-  PRINT 'OK  la vista ciega conserva los campos oficiales y el portafolio';
+  PRINT 'OK  la vista ciega conserva los campos oficiales y oculta el portafolio';
 ELSE
   PRINT 'ACEPTADO  faltan campos del CV universal en la vista ciega';
 

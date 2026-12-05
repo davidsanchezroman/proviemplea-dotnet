@@ -12,7 +12,7 @@ DECLARE @extra NVARCHAR(400) = (
     AND c.name NOT IN ('CodigoTalento','CarreraOcupacion','NivelEducacional','AnosExperiencia',
                        'ResumenLaboral','CompetenciasTecnicas','Idiomas','IdiomasJson',
                        'AntecedentesEducacionalesJson','ExperienciasLaboralesJson','CursosComplementariosJson',
-                       'PortafolioUrl','DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
+                       'DiscapacidadLey21015','RangoRentaOrden','RangoRenta'));
 IF @extra IS NULL PRINT 'OK  columnas de la vista: solo lista blanca'
 ELSE PRINT 'ACEPTADO  columnas no permitidas en la vista: ' + @extra;
 
@@ -68,10 +68,10 @@ ELSE IF @fila LIKE '%CVC-11111111%' OR @fila LIKE '%Nombre Secreto%' OR @fila LI
 -- Mensaje corto: sqlcmd puede mezclar texto del script en la salida tras un PRINT largo.
 ELSE PRINT 'OK  fila sin PII (' + @cod + ')';
 
-IF EXISTS (SELECT 1 FROM dbo.vw_cv_ciego
-    WHERE CodigoTalento = @cod AND PortafolioUrl = N'https://portfolio.invalid/cvc-111111')
-  PRINT 'OK  la vitrina publica el portafolio opcional';
-ELSE PRINT 'ACEPTADO  el portafolio del perfil no aparece en la vista';
+IF COL_LENGTH(N'dbo.vw_cv_ciego', N'PortafolioUrl') IS NULL
+   AND @fila NOT LIKE N'%portfolio.invalid%'
+  PRINT 'OK  el portafolio no se expone en la vitrina';
+ELSE PRINT 'ACEPTADO  la vista expone el portafolio del perfil';
 
 IF EXISTS (SELECT 1 FROM dbo.vw_cv_ciego
     WHERE CodigoTalento = @cod
