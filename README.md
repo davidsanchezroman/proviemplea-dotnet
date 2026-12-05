@@ -33,6 +33,14 @@ Requisitos: Docker Desktop y Git Bash (en Windows).
    ```bash
    bash demo/cargar-demo.sh
    ```
+6. (Para probar el CV ciego universal) Cargar 30 talentos, 5 empresas y 2 cuentas OMIL ficticias:
+   ```bash
+   DEMO_SEED_PASSWORD='UnaClaveDePruebaDeAlMenos12' DEMO_SEED_RESET=SI bash demo/cargar-seed-cv.sh
+   ```
+   Requiere el stack iniciado y `.env` configurado. Reemplaza los datos operativos existentes de la BD local
+   (cuentas, perfiles, empresas, postulaciones y auditorías), conserva el administrador OMIL principal,
+   los catálogos y las migraciones. Deja los talentos y empresas aprobados, y marca seis perfiles con
+   consentimiento explícito de inclusión. Todas las cuentas demo creadas comparten la contraseña indicada.
 
 ## Ejecutar el backend fuera de Docker (opcional)
 
