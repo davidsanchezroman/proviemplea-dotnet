@@ -43,11 +43,9 @@ test.describe.serial('Solicitudes de talento', () => {
   test.afterAll(async () => {
     // Limpieza aunque una prueba falle a medias: cierra la solicitud si sigue en proceso y rechaza al vecino.
     if (solicitudId) {
-      const detalle = await api(admin(), 'GET', `/admin/solicitudes-talento/${solicitudId}`);
-      if (detalle.body?.solicitud?.procesoActivo) {
-        const r = await api(admin(), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/etapa`, { estado: 'Cerrada', motivo: MOTIVO_CIERRE });
-        if (r.status !== 200) console.warn(`Limpieza E2E: no se pudo cerrar la solicitud ${solicitudId} (HTTP ${r.status})`);
-      }
+      const r = await api(admin(), 'PATCH', `/omil/intermediaciones/${solicitudId}/estado`,
+        { estado: 'CerradoSinColocacion', observacion: 'Cierre E2E.', motivoCierre: MOTIVO_CIERRE });
+      if (r.status !== 200) console.warn(`Limpieza E2E: no se pudo cerrar la solicitud ${solicitudId} (HTTP ${r.status})`);
     }
     if (vecino) {
       const r = await api(admin(), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Rechazada', motivo: MOTIVO_LIMPIEZA });
@@ -55,7 +53,7 @@ test.describe.serial('Solicitudes de talento', () => {
     }
   });
 
-  test('E2E-42 la empresa solicita información de un talento y queda Pendiente OMIL sin datos personales', async () => {
+  test('E2E-42 la empresa solicita información de un talento y queda como NuevaSolicitud sin datos personales', async () => {
     // Lotes inválidos: vacío o con el mismo código repetido.
     expect((await api(empresa(), 'POST', RUTA, { codigosTalento: [] })).status).toBe(400);
     expect((await api(empresa(), 'POST', RUTA, { codigosTalento: [codigo, ` ${codigo} `] })).status).toBe(400);
@@ -66,7 +64,7 @@ test.describe.serial('Solicitudes de talento', () => {
     solicitudId = creada.body?.[0]?.id;   // antes de las aserciones: la limpieza lo necesita
     expect(creada.status).toBe(201);
     expect(creada.body).toHaveLength(1);
-    expect(creada.body[0]).toMatchObject({ codigoTalento: codigo, estado: 'Pendiente OMIL', procesoActivo: true });
+    expect(creada.body[0]).toMatchObject({ codigoTalento: codigo, estado: 'NuevaSolicitud', procesoActivo: true });
     // Sin las fechas: un timestamp con offset podría parecer un RUN para PATRONES_PII.
     const texto = JSON.stringify(creada.body.map(({ fechaSolicitudUtc, ...resto }) => resto));
     expect(texto).not.toContain(vecino.email);
@@ -85,15 +83,14 @@ test.describe.serial('Solicitudes de talento', () => {
     const contexto = await browser.newContext({ storageState: sesion('admin') });
     try {
       const page = await contexto.newPage();
-      const lista = page.waitForResponse((r) => r.url().includes('/api/admin/solicitudes-talento') && r.status() === 200);
+      // /admin/solicitudes redirige a la bandeja de intermediación (/admin/seguimiento).
+      const lista = page.waitForResponse((r) => r.url().includes('/api/omil/intermediaciones') && r.status() === 200);
       await page.goto('/admin/solicitudes');
       const datos = await (await lista).json();
-      const propia = datos.resultados.find((s) => s.id === solicitudId);
-      expect(propia, 'la solicitud de E2E-42 debe estar entre las pendientes').toBeTruthy();
-      const fila = page.getByRole('row').filter({ hasText: codigo });
-      await expect(fila).toBeVisible();
-      await expect(fila).toContainText(propia.razonSocial);
-      await expect(fila.getByRole('button', { name: 'Autorizar CV ciego' })).toBeEnabled();
+      const propia = datos.solicitudes.resultados.find((s) => s.id === solicitudId);
+      expect(propia, 'la solicitud de E2E-42 debe estar en la bandeja').toBeTruthy();
+      await expect(page.getByText(codigo).first()).toBeVisible();
+      await expect(page.getByText(propia.razonSocialEmpresa).first()).toBeVisible();
       const texto = await page.locator('main').innerText();
       expect(texto).not.toContain(vecino.email);
       expect(texto).not.toContain('Vecino Prueba E2E');
@@ -109,13 +106,13 @@ test.describe.serial('Solicitudes de talento', () => {
 
     const autorizada = await api(admin(), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/autorizar`);
     expect(autorizada.status).toBe(200);
-    expect(autorizada.body).toMatchObject({ id: solicitudId, codigoTalento: codigo, estado: 'Autorizada', procesoActivo: true });
+    expect(autorizada.body).toMatchObject({ id: solicitudId, codigoTalento: codigo, estado: 'EnGestion', procesoActivo: true });
     expect((await api(admin(), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/autorizar`)).status).toBe(409);
 
     // La OMIL ve la solicitud en su bandeja de pendientes antes de autorizar (ya no está: se autorizó).
-    const pendientes = await api(admin(), 'GET', `/admin/solicitudes-talento?estado=${encodeURIComponent('Pendiente OMIL')}&tamanoPagina=50`);
+    const pendientes = await api(admin(), 'GET', '/admin/solicitudes-talento');
     expect(pendientes.status).toBe(200);
-    expect(pendientes.body.resultados.map((s) => s.id)).not.toContain(solicitudId);
+    expect(pendientes.body.map((s) => s.id)).not.toContain(solicitudId);
 
     const cv = await api(empresa(), 'GET', `${RUTA}/${solicitudId}/cv-ciego`);
     expect(cv.status).toBe(200);
@@ -129,7 +126,7 @@ test.describe.serial('Solicitudes de talento', () => {
     expect(Object.keys(cv.body)).not.toContain('telefono');
     expect(Object.keys(cv.body)).not.toContain('nombreCompleto');
 
-    const detalle = await api(admin(), 'GET', `/admin/solicitudes-talento/${solicitudId}`);
-    expect(detalle.body.historial.map((h) => h.estadoNuevo)).toEqual(['Pendiente OMIL', 'Autorizada']);
+    const detalle = await api(admin(), 'GET', `/omil/intermediaciones/${solicitudId}`);
+    expect(detalle.body.bitacora.map((b) => b.estadoNuevo)).toEqual(['NuevaSolicitud', 'EnGestion']);
   });
 });

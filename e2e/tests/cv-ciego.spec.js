@@ -97,7 +97,7 @@ test.describe('CV ciego en la vitrina', () => {
       for (const patron of Object.values(PATRONES_PII)) expect(crudoCv).not.toMatch(patron);
     } finally {
       if (solicitudId) {
-        await api(tokenDe('admin'), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/etapa`, { estado: 'Cerrada', motivo: MOTIVO_CIERRE });
+        await api(tokenDe('admin'), 'PATCH', `/omil/intermediaciones/${solicitudId}/estado`, { estado: 'CerradoSinColocacion', observacion: 'Cierre E2E.', motivoCierre: MOTIVO_CIERRE });
       }
       const r = await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Rechazada', motivo: MOTIVO_LIMPIEZA });
       if (r.status !== 200) console.warn(`Limpieza E2E: no se pudo rechazar al vecino ${vecino.id} (HTTP ${r.status})`);

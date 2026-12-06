@@ -43,7 +43,7 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
 
   test.afterAll(async () => {
     if (solicitudId) {
-      const cierre = await api(tokenDe('admin'), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/etapa`, { estado: 'Cerrada', motivo: MOTIVO_CIERRE });
+      const cierre = await api(tokenDe('admin'), 'PATCH', `/omil/intermediaciones/${solicitudId}/estado`, { estado: 'CerradoSinColocacion', observacion: 'Cierre E2E.', motivoCierre: MOTIVO_CIERRE });
       if (cierre.status !== 200) console.warn(`Limpieza E2E: no se pudo cerrar la solicitud ${solicitudId} (HTTP ${cierre.status})`);
     }
     if (vecino) {
@@ -82,27 +82,28 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     }
   });
 
-  test('E2E-48 la empresa solicita, la OMIL autoriza y la empresa abre el CV ciego completo', async ({ page }) => {
+  test('E2E-48 la empresa solicita, la OMIL inicia la gestión y la empresa abre el CV ciego completo', async ({ page }) => {
     await page.goto(`/empresa/talento/${codigo}`);
-    const creada = page.waitForResponse((r) => r.url().includes('/api/empresas/me/solicitudes-talento') && r.request().method() === 'POST');
+    const creada = page.waitForResponse((r) => r.url().includes('/api/empresa/intermediaciones') && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Solicitar a OMIL' }).click();
+    await page.getByRole('button', { name: 'Enviar solicitud' }).click();
     const cuerpo = await (await creada).json();
     solicitudId = cuerpo[0].id;
-    await expect(page.getByRole('status')).toContainText('Pendiente OMIL');
+    await expect(page.getByRole('status')).toContainText('enviada a la OMIL');
 
-    // Antes de autorizar: aparece en Seguimiento sin botón de CV.
+    // Antes de la gestión OMIL: aparece en Seguimiento sin enlace al CV.
     await page.goto('/empresa/seguimiento');
-    const fila = page.getByTestId('solicitud-empresa').filter({ hasText: `Solicitud #${solicitudId}` });
-    await expect(fila).toContainText('Pendiente OMIL');
-    await expect(fila.getByRole('button', { name: 'Ver CV ciego' })).toHaveCount(0);
+    const fila = page.locator('article').filter({ hasText: codigo });
+    await expect(fila).toContainText('Nueva solicitud');
+    await expect(fila.getByRole('link', { name: 'Ver CV ciego' })).toHaveCount(0);
 
-    // La OMIL autoriza (su pantalla está cubierta por E2E-45).
+    // La OMIL inicia la gestión (EnGestion): la empresa ya puede abrir el CV ciego.
     expect((await api(tokenDe('admin'), 'PATCH', `/admin/solicitudes-talento/${solicitudId}/autorizar`)).status).toBe(200);
 
     await page.reload();
-    await expect(fila).toContainText('Autorizada');
+    await expect(fila).toContainText('En gestión OMIL');
     const cv = page.waitForResponse((r) => r.url().includes(`/solicitudes-talento/${solicitudId}/cv-ciego`));
-    await fila.getByRole('button', { name: 'Ver CV ciego' }).click();
+    await fila.getByRole('link', { name: 'Ver CV ciego' }).click();
     expect((await cv).status()).toBe(200);
 
     await expect(page.getByRole('heading', { name: 'CV Ciego completo' })).toBeVisible();

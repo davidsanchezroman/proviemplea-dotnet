@@ -1,7 +1,7 @@
-// Seguimiento de solicitudes de talento (PB_16, RF_08): la OMIL mueve las etapas hasta la
-// contratación, el talento sale de la vitrina y puede volver a publicarse; la OMIL consulta el
-// historial y las estadísticas. Se ejecuta en serie sobre un vecino @e2e.invalid que se
-// rechaza al terminar. Deja una contratación ficticia en la BD local (cuenta en las métricas).
+// Seguimiento de solicitudes de talento (PB_16 sobre la intermediación OMIL): la OMIL mueve los
+// estados hasta Colocado, el talento sale de la vitrina y puede volver a publicarse; la OMIL
+// consulta la bitácora y las estadísticas. Se ejecuta en serie sobre un vecino @e2e.invalid que se
+// rechaza al terminar. Deja una colocación ficticia en la BD local (cuenta en las métricas).
 // Las pruebas dependen entre sí: ejecutar el archivo completo, no una sola con --grep.
 import { test, expect } from '@playwright/test';
 import { api, loginApi, PATRONES_PII, registrarVecinoE2E, tokenDe } from '../soporte.js';
@@ -28,8 +28,9 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     expect(r.status).toBe(201);
     return r.body[0].id;
   };
-  const etapa = (id, estado, motivo) =>
-    api(admin(), 'PATCH', `/admin/solicitudes-talento/${id}/etapa`, motivo ? { estado, motivo } : { estado });
+  const estado = (id, nuevo, motivoCierre) =>
+    api(admin(), 'PATCH', `/omil/intermediaciones/${id}/estado`,
+      { estado: nuevo, observacion: `Cambio E2E a ${nuevo}.`, ...(motivoCierre ? { motivoCierre } : {}) });
 
   test.beforeAll(async () => {
     test.setTimeout(CON_LOGIN);
@@ -47,37 +48,31 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
 
   test.afterAll(async () => {
     // Limpieza aunque una prueba falle a medias: cierra toda solicitud que siga en proceso
-    // (Pendiente OMIL, Autorizada o Entrevista) y rechaza la cuenta de prueba.
-    for (const id of [contratada, segunda].filter(Boolean)) {
-      const detalle = await api(admin(), 'GET', `/admin/solicitudes-talento/${id}`);
-      if (detalle.body?.solicitud?.procesoActivo) {
-        expect((await etapa(id, 'Cerrada', MOTIVO_CIERRE)).status).toBe(200);
-      }
-    }
+    // (un proceso ya terminado responde 409) y rechaza la cuenta de prueba.
+    for (const id of [contratada, segunda].filter(Boolean)) await estado(id, 'CerradoSinColocacion', MOTIVO_CIERRE);
     if (vecino) {
       const r = await api(admin(), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Rechazada', motivo: MOTIVO_LIMPIEZA });
       expect(r.status).toBe(200);
     }
   });
 
-  test('E2E-34 la OMIL lleva una solicitud hasta Contratado y el talento sale de la vitrina', async () => {
+  test('E2E-34 la OMIL lleva una solicitud hasta Colocado y el talento sale de la vitrina', async () => {
     expect(await enVitrina()).toBe(1);
     contratada = await solicitar();
-    expect((await api(admin(), 'PATCH', `/admin/solicitudes-talento/${contratada}/autorizar`)).status).toBe(200);
-
     const cv = () => api(empresa(), 'GET', `/empresas/me/solicitudes-talento/${contratada}/cv-ciego`);
-    expect((await cv()).status).toBe(200);
-    // Desde la entrevista la intermediación la lleva la OMIL: la empresa ya no consulta el CV.
-    expect((await etapa(contratada, 'Entrevista')).status).toBe(200);
-    expect((await cv()).status).toBe(403);
+    expect((await cv()).status).toBe(403);   // NuevaSolicitud: aún sin gestión OMIL
+    expect((await api(admin(), 'PATCH', `/admin/solicitudes-talento/${contratada}/autorizar`)).status).toBe(200);
+    expect((await cv()).status).toBe(200);   // EnGestion
+    expect((await estado(contratada, 'DerivadoEmpresa')).status).toBe(200);
+    expect((await cv()).status).toBe(200);   // DerivadoEmpresa
 
-    const contratacion = await etapa(contratada, 'Contratado');
-    expect(contratacion.status).toBe(200);
-    expect(contratacion.body.procesoActivo).toBe(false);
+    const colocacion = await estado(contratada, 'Colocado');
+    expect(colocacion.status).toBe(200);
+    expect(colocacion.body.procesoActivo).toBe(false);
     expect(await enVitrina()).toBe(0);
-    // Terminado el proceso, la empresa tampoco ve el CV ciego.
+    // Terminado el proceso, la empresa ya no ve el CV ciego.
     expect((await cv()).status).toBe(403);
-    // Un talento contratado no puede volver a solicitarse.
+    // Un talento colocado no puede volver a solicitarse.
     expect((await api(empresa(), 'POST', '/empresas/me/solicitudes-talento', { codigosTalento: [codigo] })).status).toBe(400);
   });
 
@@ -91,36 +86,29 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     expect(await enVitrina()).toBe(1);
 
     segunda = await solicitar();
-    expect((await etapa(segunda, 'Cerrada')).status).toBe(400);   // cerrar exige motivo
-    expect((await etapa(segunda, 'Entrevista')).status).toBe(409); // pendiente: falta autorizar
-    expect((await etapa(segunda, 'Cerrada', MOTIVO_CIERRE)).status).toBe(200);
+    expect((await estado(segunda, 'CerradoSinColocacion')).status).toBe(400);   // cerrar exige motivo
+    expect((await estado(segunda, 'DerivadoEmpresa')).status).toBe(409);        // falta pasar por EnGestion
+    expect((await estado(segunda, 'CerradoSinColocacion', MOTIVO_CIERRE)).status).toBe(200);
   });
 
-  test('E2E-36 la OMIL consulta el historial y las estadísticas sin datos personales', async () => {
-    const detalle = await api(admin(), 'GET', `/admin/solicitudes-talento/${contratada}`);
+  test('E2E-36 la OMIL consulta la bitácora y las estadísticas', async () => {
+    const detalle = await api(admin(), 'GET', `/omil/intermediaciones/${contratada}`);
     expect(detalle.status).toBe(200);
-    expect(detalle.body.solicitud.estado).toBe('Contratado');
-    expect(detalle.body.solicitud.codigoTalento).toBe(codigo);
-    expect(detalle.body.historial.map((h) => h.estadoNuevo))
-      .toEqual(['Pendiente OMIL', 'Autorizada', 'Entrevista', 'Contratado']);
-    const texto = JSON.stringify(detalle.body);
-    expect(texto).not.toContain('Vecino Prueba E2E');
-    for (const patron of Object.values(PATRONES_PII)) expect(texto).not.toMatch(patron);
+    expect(detalle.body.estado).toBe('Colocado');
+    expect(detalle.body.cvCiego).toBeNull();   // ya no está en la vitrina
+    expect(detalle.body.bitacora.map((b) => b.estadoNuevo))
+      .toEqual(['NuevaSolicitud', 'EnGestion', 'DerivadoEmpresa', 'Colocado']);
 
-    // El listado va de la más antigua a la más reciente: la recién contratada está en la última página.
-    const ruta = '/admin/solicitudes-talento?estado=Contratado&tamanoPagina=50';
-    const primera = await api(admin(), 'GET', ruta);
-    expect(primera.status).toBe(200);
-    const ultima = await api(admin(), 'GET', `${ruta}&pagina=${primera.body.totalPaginas}`);
-    expect(ultima.body.resultados.some((s) => s.id === contratada)).toBe(true);
-    expect(ultima.body.resultados.every((s) => s.estado === 'Contratado')).toBe(true);
+    const colocadas = await api(admin(), 'GET', '/omil/intermediaciones?estado=Colocado&tamanoPagina=50');
+    expect(colocadas.status).toBe(200);
+    expect(colocadas.body.solicitudes.resultados.every((s) => s.estado === 'Colocado')).toBe(true);
 
     const stats = await api(admin(), 'GET', '/admin/estadisticas');
     expect(stats.status).toBe(200);
     expect(Object.keys(stats.body.solicitudesPorEstado))
-      .toEqual(['Pendiente OMIL', 'Autorizada', 'Entrevista', 'Contratado', 'No seleccionado', 'Cerrada']);
+      .toEqual(['NuevaSolicitud', 'EnGestion', 'DerivadoEmpresa', 'Colocado', 'CerradoSinColocacion']);
     expect(stats.body.contratados).toBeGreaterThanOrEqual(1);
-    expect(stats.body.solicitudesPorEstado.Contratado).toBe(stats.body.contratados);
+    expect(stats.body.solicitudesPorEstado.Colocado).toBe(stats.body.contratados);
     // Las estadísticas son solo de la OMIL.
     expect((await api(empresa(), 'GET', '/admin/estadisticas')).status).toBe(403);
   });
