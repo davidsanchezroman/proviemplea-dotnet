@@ -34,6 +34,21 @@ const ESTADOS = {
         icono: AlertTriangle,
         comprobante: 'En revisión por la OMIL',
     },
+    // Un rechazado no inicia sesión, pero un token emitido antes del rechazo sigue vigente hasta vencer.
+    Rechazada: {
+        texto: 'Cuenta rechazada por la OMIL',
+        clase: 'bg-red-100 text-red-800 border-red-200',
+        icono: AlertCircle,
+        comprobante: 'Rechazado: puedes subir uno nuevo desde el inicio de sesión',
+    },
+};
+
+// Un estado desconocido se muestra tal cual, en vez de hacerlo pasar por Pendiente.
+const estadoDe = (valor) => ESTADOS[valor] ?? {
+    texto: valor ? `Estado de la cuenta: ${valor}` : 'Estado de la cuenta no disponible',
+    clase: 'bg-slate-100 text-slate-700 border-slate-200',
+    icono: AlertCircle,
+    comprobante: 'Consulta su estado con la OMIL',
 };
 
 const PerfilTalento = () => {
@@ -83,7 +98,7 @@ const PerfilTalento = () => {
         experiencias.length > 0,
     ] : [];
     const completitud = criterios.length ? Math.round(100 * criterios.filter(Boolean).length / criterios.length) : 0;
-    const estado = ESTADOS[usuario?.estadoValidacion] ?? ESTADOS.Pendiente;
+    const estado = estadoDe(usuario?.estadoValidacion);
     const IconoEstado = estado.icono;
 
     return (
