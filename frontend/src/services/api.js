@@ -89,6 +89,8 @@ export const talentoService = {
     addCurso: (datos) => api.post('/vecinos/me/perfil/cursos', datos),
     updateCurso: (id, datos) => api.put(`/vecinos/me/perfil/cursos/${id}`, datos),
     deleteCurso: (id) => api.delete(`/vecinos/me/perfil/cursos/${id}`),
+    // Solo admite volver a publicar (true): la contratación la registra la OMIL.
+    cambiarDisponibilidad: (disponible) => api.patch('/vecinos/me/perfil/disponibilidad', { disponible }),
     getMisSolicitudes: ({ pagina = 1, tamanoPagina = 50 } = {}) =>
         api.get('/vecinos/me/intermediaciones', { params: { pagina, tamanoPagina } }),
     getTodasMisSolicitudes: async () => {

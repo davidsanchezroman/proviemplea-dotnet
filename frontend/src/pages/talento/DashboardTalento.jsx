@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { talentoService } from '../../services/api';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import AvisoColocado from '../../components/talento/AvisoColocado';
 import {
     User, FileText, Briefcase, Clock, Eye,
     ArrowRight, AlertTriangle, Upload
@@ -99,6 +100,8 @@ const DashboardTalento = () => {
                             </Link>
                         </div>
                         )}
+
+                        <AvisoColocado />
 
                         {/* KPIs */}
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

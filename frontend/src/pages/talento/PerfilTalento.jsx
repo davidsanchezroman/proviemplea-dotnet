@@ -11,6 +11,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import AvisoColocado from '../../components/talento/AvisoColocado';
 import DatosPersonalesForm from '../../components/privacy/DatosPersonalesForm';
 import { talentoService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -120,6 +121,8 @@ const PerfilTalento = () => {
                                 </Link>
                             </div>
                         </div>
+
+                        <AvisoColocado />
 
                         {/* Card usuario + completitud */}
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
