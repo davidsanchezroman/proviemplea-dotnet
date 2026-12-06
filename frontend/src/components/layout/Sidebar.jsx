@@ -13,7 +13,7 @@ import { useNotificaciones } from '../../context/NotificacionesContext';
 import {
     Home, User, Inbox, Clock, Bell,
     Download, Settings, HelpCircle,
-    Eye, Users, Building2, Send, ShieldCheck,
+    Eye, Users, Building2, ShieldCheck,
     BarChart3, LayoutDashboard, Shield, GraduationCap, UserCog,
 } from 'lucide-react';
 
@@ -44,7 +44,6 @@ const linksAdmin = [
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/admin/talentos', label: 'Talentos', icon: Users },
     { to: '/admin/empresas', label: 'Empresas', icon: Building2 },
-    { to: '/admin/envio-talentos', label: 'Envío Talentos', icon: Send },
     { to: '/admin/seguimiento', label: 'Intermediación OMIL', icon: ShieldCheck },
     { to: '/admin/estadisticas', label: 'Estadísticas', icon: BarChart3 },
     { to: '/admin/exportacion', label: 'Exportación', icon: Download },
