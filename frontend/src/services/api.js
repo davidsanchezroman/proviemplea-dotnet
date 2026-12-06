@@ -126,7 +126,6 @@ export const talentoService = {
         };
     },
     getDetalleIntermediacion: (id) => api.get(`/vecinos/me/intermediaciones/${id}`),
-    getEstadisticas: () => Promise.resolve({ data: [] }),
 };
 
 export const notificacionesTalentoService = {
