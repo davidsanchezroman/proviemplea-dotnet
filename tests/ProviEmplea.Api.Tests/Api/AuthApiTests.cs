@@ -74,7 +74,10 @@ public sealed class AuthApiTests : IDisposable
     {
         _app.CrearUsuario("rechazada@test.cl", Clave, estado: "Rechazada");
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await Login("rechazada@test.cl", Clave)).StatusCode);
+        var rechazo = await Login("rechazada@test.cl", Clave);
+        Assert.Equal(HttpStatusCode.Forbidden, rechazo.StatusCode);
+        // El front muestra "Subir nuevo comprobante" según este título (Login.jsx).
+        Assert.Contains("\"title\":\"Cuenta rechazada\"", await rechazo.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Unauthorized, (await Login("rechazada@test.cl", "mala-clave")).StatusCode);
     }
 
