@@ -122,6 +122,20 @@ public sealed partial class AuditoriaPiiApiTests : IDisposable
         Assert.False(SinDatosPersonales(cuerpo));
     }
 
+    // Entrada: cualquier petición, exitosa o rechazada. Acción: GET público y GET sin sesión a una ruta
+    // protegida. Resultado: ambas respuestas llevan X-Content-Type-Options: nosniff (hallazgo ZAP 10021).
+    [Theory]
+    [InlineData("/api/comunas")]
+    [InlineData("/api/talentos")]
+    public async Task Las_respuestas_indican_nosniff(string ruta)
+    {
+        using var anonimo = _app.CreateClient();
+
+        var respuesta = await anonimo.GetAsync(ruta);
+
+        Assert.Equal("nosniff", Assert.Single(respuesta.Headers.GetValues("X-Content-Type-Options")));
+    }
+
     /// <summary>Plantillas de todas las rutas GET y si son públicas (sin [Authorize] o con [AllowAnonymous]).</summary>
     private IEnumerable<(string Plantilla, bool Publica)> RutasGet()
     {
