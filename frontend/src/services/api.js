@@ -145,7 +145,18 @@ export const notificacionesTalentoService = {
 };
 
 export const vitrinaService = {
-    getTalentos: (filtros) => api.get('/talentos', { params: filtros }),
+    getTalentos: (filtros = {}) => {
+        const parametros = new URLSearchParams();
+        Object.entries(filtros).forEach(([clave, valor]) => {
+            if (valor === undefined || valor === null || valor === '') return;
+            if (Array.isArray(valor)) {
+                valor.forEach(item => parametros.append(clave, item));
+            } else {
+                parametros.append(clave, String(valor));
+            }
+        });
+        return api.get('/talentos', { params: parametros });
+    },
     getTalento: async (codigoTalento) => {
         const res = await api.get('/talentos', {
             params: { pagina: 1, tamanoPagina: 50 },

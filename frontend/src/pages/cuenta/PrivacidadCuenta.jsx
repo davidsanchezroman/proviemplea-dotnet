@@ -6,6 +6,7 @@ import PoliticaAviso from '../../components/privacy/PoliticaAviso';
 import DatosPersonalesForm from '../../components/privacy/DatosPersonalesForm';
 import { privacidadService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { formatearFecha } from '../../utils/formatters';
 import {
     AlertCircle, CheckCircle, Download, FileText, Loader2, LockKeyhole,
     RotateCcw, Shield,

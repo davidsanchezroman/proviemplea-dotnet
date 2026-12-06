@@ -31,12 +31,12 @@ const SolicitarIntermediacionModal = ({ talento, onClose, onCreated, onDuplicate
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/30 p-4 backdrop-blur-sm" role="presentation">
             <section
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="solicitar-intermediacion-titulo"
-                className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 text-slate-900 shadow-2xl"
             >
                 <header className="flex items-start justify-between gap-4">
                     <div>
@@ -65,7 +65,7 @@ const SolicitarIntermediacionModal = ({ talento, onClose, onCreated, onDuplicate
                             value={cargoReferencia}
                             onChange={event => setCargoReferencia(event.target.value)}
                             maxLength={150}
-                            className="mt-1 w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20"
+                            className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20"
                         />
                     </label>
                     <label className="block text-sm font-semibold text-slate-700">
@@ -76,7 +76,7 @@ const SolicitarIntermediacionModal = ({ talento, onClose, onCreated, onDuplicate
                             maxLength={1000}
                             rows={4}
                             placeholder="Cuéntanos qué necesitas coordinar."
-                            className="mt-1 w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20"
+                            className="mt-1 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20"
                         />
                     </label>
                     <footer className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">

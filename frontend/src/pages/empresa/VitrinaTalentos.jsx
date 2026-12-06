@@ -12,32 +12,36 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { empresaService, vitrinaService } from '../../services/api';
 import SolicitarIntermediacionModal from '../../components/empresa/SolicitarIntermediacionModal';
-import { Search, Eye, Users, Briefcase } from 'lucide-react';
+import { Search, Eye, Users, Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
+
+const TAMANO_PAGINA = 50;
+const NIVELES_EDUCACION_VITRINA = ['Básica', 'Media', 'Técnica', 'Universitaria', 'Postgrado'];
 
 const VitrinaTalentos = () => {
     const [talentos, setTalentos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [busqueda, setBusqueda] = useState('');
+    const [paginacion, setPaginacion] = useState({ pagina: 1, totalPaginas: 1, totalResultados: 0 });
+    const [opcionesCompetencias, setOpcionesCompetencias] = useState([]);
+    const [opcionesIdiomas, setOpcionesIdiomas] = useState([]);
     const [solicitudesActivas, setSolicitudesActivas] = useState(new Set());
     const [cargandoSolicitudes, setCargandoSolicitudes] = useState(true);
     const [errorSolicitudes, setErrorSolicitudes] = useState('');
     const [talentoSeleccionado, setTalentoSeleccionado] = useState(null);
     const [filtros, setFiltros] = useState({
         nivelEducacional: '',
-        discapacidadLey21015: '',
+        competencias: [],
+        idiomas: [],
+        anosExperienciaMinimo: '',
+        rentaMaxima: '',
+        incluirRentaNoInformada: true,
+        soloLey21015: false,
     });
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
     const navigate = useNavigate();
 
-    useEffect(() => {
-        cargar();
-        cargarSolicitudesActivas();
-    }, []);
-
     const cargarSolicitudesActivas = async () => {
-        setCargandoSolicitudes(true);
-        setErrorSolicitudes('');
         try {
             const respuesta = await empresaService.getTodasIntermediaciones();
             const solicitudes = respuesta.data.resultados || [];
@@ -53,26 +57,84 @@ const VitrinaTalentos = () => {
         }
     };
 
-    const cargar = async (params = {}) => {
-        setLoading(true);
-        setError('');
+    const cargar = async (params = {}, pagina = 1) => {
         try {
-            const res = await vitrinaService.getTalentos(params);
-            setTalentos(res.data.resultados || []);
+            const res = await vitrinaService.getTalentos({
+                ...params,
+                pagina,
+                tamanoPagina: TAMANO_PAGINA,
+            });
+            const resultados = res.data.resultados || [];
+            setTalentos(resultados);
+            setPaginacion({
+                pagina: res.data.pagina || pagina,
+                totalPaginas: res.data.totalPaginas || 1,
+                totalResultados: res.data.totalResultados || 0,
+            });
+            setOpcionesCompetencias(prev => [...new Set([
+                ...prev,
+                ...resultados.flatMap(talento => talento.competencias || []),
+            ])].sort((a, b) => a.localeCompare(b, 'es-CL')));
+            setOpcionesIdiomas(prev => [...new Set([
+                ...prev,
+                ...resultados.flatMap(talento => (talento.idiomas || []).map(idioma => idioma.nombre)),
+            ])].sort((a, b) => a.localeCompare(b, 'es-CL')));
         } catch (err) {
             setTalentos([]);
+            setPaginacion({ pagina: 1, totalPaginas: 1, totalResultados: 0 });
             setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible cargar la vitrina de talentos.');
         } finally {
             setLoading(false);
         }
     };
 
-    const handleBuscar = () => {
-        cargar({
+    const parametrosBusqueda = () => ({
             carrera: busqueda.trim() || undefined,
             nivelEducacional: filtros.nivelEducacional || undefined,
-            soloLey21015: filtros.discapacidadLey21015 === 'true',
+            competencias: filtros.competencias,
+            idiomas: filtros.idiomas,
+            anosExperienciaMinimo: filtros.anosExperienciaMinimo
+                ? Number(filtros.anosExperienciaMinimo) : undefined,
+            rentaMaxima: filtros.rentaMaxima ? Number(filtros.rentaMaxima) : undefined,
+            incluirRentaNoInformada: filtros.rentaMaxima
+                ? filtros.incluirRentaNoInformada : undefined,
+            soloLey21015: filtros.soloLey21015 || undefined,
         });
+
+    const handleBuscar = (pagina = 1) => {
+        setLoading(true);
+        setError('');
+        cargar(parametrosBusqueda(), pagina);
+    };
+
+    const alternarOpcion = (campo, opcion) => {
+        setFiltros(actuales => {
+            const seleccionadas = actuales[campo];
+            const yaSeleccionada = seleccionadas.includes(opcion);
+            if (!yaSeleccionada && seleccionadas.length >= 5) return actuales;
+            return {
+                ...actuales,
+                [campo]: yaSeleccionada
+                    ? seleccionadas.filter(valor => valor !== opcion)
+                    : [...seleccionadas, opcion],
+            };
+        });
+    };
+
+    const limpiarFiltros = () => {
+        setBusqueda('');
+        setFiltros({
+            nivelEducacional: '',
+            competencias: [],
+            idiomas: [],
+            anosExperienciaMinimo: '',
+            rentaMaxima: '',
+            incluirRentaNoInformada: true,
+            soloLey21015: false,
+        });
+        setLoading(true);
+        setError('');
+        cargar({}, 1);
     };
 
     const marcarSolicitudActiva = (codigoTalento) => {
@@ -84,8 +146,61 @@ const VitrinaTalentos = () => {
         setError('');
         setMensaje(`La solicitud ${solicitud?.id ? `#${solicitud.id} ` : ''}quedó enviada a la OMIL. El equipo municipal coordinará el contacto.`);
         setTalentoSeleccionado(null);
+        setCargandoSolicitudes(true);
+        setErrorSolicitudes('');
         cargarSolicitudesActivas();
     };
+
+    useEffect(() => {
+        let activo = true;
+        vitrinaService.getTalentos({ pagina: 1, tamanoPagina: TAMANO_PAGINA })
+            .then(respuesta => {
+                if (!activo) return;
+                const resultados = respuesta.data.resultados || [];
+                setTalentos(resultados);
+                setPaginacion({
+                    pagina: respuesta.data.pagina || 1,
+                    totalPaginas: respuesta.data.totalPaginas || 1,
+                    totalResultados: respuesta.data.totalResultados || 0,
+                });
+                setOpcionesCompetencias(prev => [...new Set([
+                    ...prev,
+                    ...resultados.flatMap(talento => talento.competencias || []),
+                ])].sort((a, b) => a.localeCompare(b, 'es-CL')));
+                setOpcionesIdiomas(prev => [...new Set([
+                    ...prev,
+                    ...resultados.flatMap(talento => (talento.idiomas || []).map(idioma => idioma.nombre)),
+                ])].sort((a, b) => a.localeCompare(b, 'es-CL')));
+            })
+            .catch(err => {
+                if (!activo) return;
+                setTalentos([]);
+                setPaginacion({ pagina: 1, totalPaginas: 1, totalResultados: 0 });
+                setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible cargar la vitrina de talentos.');
+            })
+            .finally(() => {
+                if (activo) setLoading(false);
+            });
+
+        empresaService.getTodasIntermediaciones()
+            .then(respuesta => {
+                if (!activo) return;
+                const solicitudes = respuesta.data.resultados || [];
+                setSolicitudesActivas(new Set(
+                    solicitudes
+                        .filter(item => !['Colocado', 'CerradoSinColocacion'].includes(item.estado))
+                        .map(item => item.codigoTalento)
+                ));
+            })
+            .catch(err => {
+                if (activo) setErrorSolicitudes(err.response?.data?.detail || 'No se pudo verificar el estado de tus solicitudes.');
+            })
+            .finally(() => {
+                if (activo) setCargandoSolicitudes(false);
+            });
+
+        return () => { activo = false; };
+    }, []);
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -136,7 +251,7 @@ const VitrinaTalentos = () => {
                                         onKeyDown={e => e.key === 'Enter' && handleBuscar()}
                                     />
                                 </div>
-                                <button onClick={handleBuscar}
+                                <button onClick={() => handleBuscar(1)}
                                     className="px-5 py-2.5 rounded-xl text-white text-sm font-bold
                     transition-opacity hover:opacity-90"
                                     style={{ backgroundColor: '#4198B4' }}>
@@ -144,32 +259,105 @@ const VitrinaTalentos = () => {
                                 </button>
                             </div>
 
-                            <div className="flex flex-wrap gap-3">
+                            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                                 <select
                                 value={filtros.nivelEducacional}
                                 onChange={e => setFiltros({ ...filtros, nivelEducacional: e.target.value })}
                                     className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none
                     text-slate-600 focus:border-[#4198B4]">
                                     <option value="">Nivel educacional</option>
-                                <option value="Básica">Básica</option>
-                                <option value="Media">Media</option>
-                                <option value="Técnica">Técnica</option>
-                                    <option value="Universitaria">Universitaria</option>
-                                    <option value="Postgrado">Postgrado</option>
+                                    {NIVELES_EDUCACION_VITRINA.map(nivel => (
+                                        <option key={nivel} value={nivel}>{nivel}</option>
+                                    ))}
                                 </select>
-                                <select
-                                value={filtros.discapacidadLey21015}
-                                onChange={e => setFiltros({ ...filtros, discapacidadLey21015: e.target.value })}
-                                    className="px-3 py-2 text-xs border border-slate-200 rounded-xl outline-none
-                    text-slate-600 focus:border-[#4198B4]">
-                                <option value="">Sin filtro Ley 21.015</option>
-                                    <option value="true">Solo Ley 21.015</option>
-                                </select>
-                                <button onClick={() => { setBusqueda(''); setFiltros({ nivelEducacional: '', discapacidadLey21015: '' }); cargar(); }}
+                                <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="60"
+                                        value={filtros.anosExperienciaMinimo}
+                                        onChange={e => setFiltros({ ...filtros, anosExperienciaMinimo: e.target.value })}
+                                        className="w-16 border-0 bg-transparent p-0 text-xs outline-none focus:ring-0"
+                                        aria-label="Años mínimos de experiencia"
+                                    />
+                                    Años mínimos de experiencia
+                                </label>
+                                <label className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">
+                                    <span>Renta máxima</span>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="100000000"
+                                        step="10000"
+                                        value={filtros.rentaMaxima}
+                                        onChange={e => setFiltros({ ...filtros, rentaMaxima: e.target.value })}
+                                        className="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs outline-none focus:ring-0"
+                                        aria-label="Renta máxima en pesos"
+                                        placeholder="CLP"
+                                    />
+                                </label>
+                                <div className="flex flex-col justify-center gap-2 rounded-xl border border-slate-200 px-3 py-2">
+                                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                                        <input
+                                            type="checkbox"
+                                            checked={filtros.soloLey21015}
+                                            onChange={e => setFiltros({ ...filtros, soloLey21015: e.target.checked })}
+                                            className="rounded border-slate-300 text-[#287A96] focus:ring-[#4198B4]"
+                                        />
+                                        Solo perfiles con marca Ley 21.015
+                                    </label>
+                                    {filtros.rentaMaxima && (
+                                        <label className="flex items-center gap-2 text-xs text-slate-500">
+                                            <input
+                                                type="checkbox"
+                                                checked={filtros.incluirRentaNoInformada}
+                                                onChange={e => setFiltros({ ...filtros, incluirRentaNoInformada: e.target.checked })}
+                                                className="rounded border-slate-300 text-[#287A96] focus:ring-[#4198B4]"
+                                            />
+                                            Incluir perfiles sin renta informada
+                                        </label>
+                                    )}
+                                </div>
+                                {[
+                                    { campo: 'competencias', titulo: 'Competencias técnicas', opciones: opcionesCompetencias },
+                                    { campo: 'idiomas', titulo: 'Idiomas', opciones: opcionesIdiomas },
+                                ].map(({ campo, titulo, opciones }) => (
+                                    <fieldset key={campo} className="rounded-xl border border-slate-200 px-3 py-2">
+                                        <legend className="px-1 text-xs font-semibold text-slate-600">
+                                            {titulo} · hasta 5
+                                        </legend>
+                                        <div className="max-h-28 space-y-1 overflow-y-auto">
+                                            {opciones.length ? opciones.map(opcion => (
+                                                <label key={opcion} className="flex items-center gap-2 text-xs text-slate-600">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={filtros[campo].includes(opcion)}
+                                                        disabled={!filtros[campo].includes(opcion) && filtros[campo].length >= 5}
+                                                        onChange={() => alternarOpcion(campo, opcion)}
+                                                        className="rounded border-slate-300 text-[#287A96] focus:ring-[#4198B4]"
+                                                    />
+                                                    <span>{opcion}</span>
+                                                </label>
+                                            )) : (
+                                                <p className="text-xs text-slate-400">
+                                                    {loading ? 'Cargando opciones…' : 'No hay opciones disponibles.'}
+                                                </p>
+                                            )}
+                                        </div>
+                                    </fieldset>
+                                ))}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button onClick={() => handleBuscar(1)}
+                                        className="rounded-xl px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
+                                        style={{ backgroundColor: '#4198B4' }}>
+                                        Aplicar filtros
+                                    </button>
+                                    <button onClick={limpiarFiltros}
                                     className="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700
                     border border-slate-200 rounded-xl transition-colors">
                                     Limpiar filtros
-                                </button>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
@@ -209,6 +397,10 @@ const VitrinaTalentos = () => {
                                 </p>
                             </div>
                         ) : (
+                            <>
+                            <p className="text-xs text-slate-500">
+                                {paginacion.totalResultados} perfil{paginacion.totalResultados === 1 ? '' : 'es'} disponible{paginacion.totalResultados === 1 ? '' : 's'}
+                            </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                 {talentos.map((talento, idx) => (
                                     <div key={talento.codigoTalento || idx}
@@ -303,16 +495,41 @@ const VitrinaTalentos = () => {
                                                     : 'Solicitar intermediación OMIL'}
                                             </button>
                                         </div>
-                                        <SolicitarIntermediacionModal
-                                            talento={talentoSeleccionado}
-                                            onClose={() => setTalentoSeleccionado(null)}
-                                            onCreated={handleSolicitudCreada}
-                                            onDuplicate={marcarSolicitudActiva}
-                                        />
                                     </div>
                                 ))}
                             </div>
+                            {paginacion.totalPaginas > 1 && (
+                                <nav aria-label="Paginación de talentos" className="flex items-center justify-between gap-4">
+                                    <p className="text-xs text-slate-500">Página {paginacion.pagina} de {paginacion.totalPaginas}</p>
+                                    <div className="flex gap-2">
+                                        <button
+                                            type="button"
+                                            disabled={paginacion.pagina <= 1 || loading}
+                                            onClick={() => handleBuscar(paginacion.pagina - 1)}
+                                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40"
+                                        >
+                                            <ChevronLeft className="h-4 w-4" />Anterior
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={paginacion.pagina >= paginacion.totalPaginas || loading}
+                                            onClick={() => handleBuscar(paginacion.pagina + 1)}
+                                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40"
+                                        >
+                                            Siguiente<ChevronRight className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                </nav>
+                            )}
+                            </>
                         )}
+                        <SolicitarIntermediacionModal
+                            key={talentoSeleccionado?.codigoTalento || 'cerrado'}
+                            talento={talentoSeleccionado}
+                            onClose={() => setTalentoSeleccionado(null)}
+                            onCreated={handleSolicitudCreada}
+                            onDuplicate={marcarSolicitudActiva}
+                        />
                     </main>
                 </div>
             </div>
