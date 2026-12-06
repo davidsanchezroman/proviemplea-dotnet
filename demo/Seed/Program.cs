@@ -10,9 +10,12 @@ using ProviEmplea.Validation;
 
 internal static class Program
 {
-    private const int CantidadTalentos = 30;
+    // DEMO_SEED_TALENTOS permite un volumen mayor para la prueba de carga de PB_19 (tests/carga/).
+    private static readonly int CantidadTalentos =
+        int.TryParse(Environment.GetEnvironmentVariable("DEMO_SEED_TALENTOS"), out var cantidad) && cantidad > 0 ? cantidad : 30;
     private const int CantidadEmpresas = 5;
-    private const int CantidadDiscapacidadConsentida = 6;
+    // Uno de cada cinco perfiles (EsDiscapacidadConConsentimiento): 6 con los 30 de la demo.
+    private static readonly int CantidadDiscapacidadConsentida = (CantidadTalentos + 4) / 5;
     private const string DominioDemo = "demo.invalid";
     private const string EmailOmil01 = "omil01@demo.invalid";
     private const string EmailOmil02 = "omil02@demo.invalid";
@@ -119,7 +122,7 @@ internal static class Program
         {
             var email = $"talento{i + 1:00}@{DominioDemo}";
             var usuario = await UpsertUsuarioAsync(
-                db, hasher, email, RunDesdeBase(99_000_001 + i), Nombres[i],
+                db, hasher, email, RunDesdeBase(99_000_001 + i), Nombres[i % Nombres.Length],
                 Roles.Vecino, providencia.Id, password);
             talentos.Add((usuario, PerfilesTipo[i % PerfilesTipo.Length], i));
         }
@@ -504,7 +507,7 @@ internal static class Program
         }
 
         if (filas.Count(v => v.DiscapacidadLey21015 == true) != CantidadDiscapacidadConsentida)
-            throw new InvalidOperationException("La vista no refleja las seis marcas con consentimiento explícito.");
+            throw new InvalidOperationException($"La vista no refleja las {CantidadDiscapacidadConsentida} marcas con consentimiento explícito.");
 
         var empresaUsuarioIds = empresas.Select(x => x.Usuario.Id).ToArray();
         var cantidadEmpresas = await db.Empresas.CountAsync(e =>
@@ -530,7 +533,7 @@ internal static class Program
     {
         var connection = new SqlConnectionStringBuilder
         {
-            DataSource = "proviemplea-db,1433",
+            DataSource = $"{Environment.GetEnvironmentVariable("DEMO_SEED_DB_HOST") ?? "proviemplea-db"},1433",
             InitialCatalog = "ProviEmpleaDB",
             UserID = "sa",
             Password = password,

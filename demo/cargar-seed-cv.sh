@@ -20,16 +20,17 @@ fi
   exit 1
 }
 
-docker inspect proviemplea-backend >/dev/null 2>&1 || {
-  echo "No se encontró proviemplea-backend. Levante el stack antes del seed." >&2
+backend="${SEED_BACKEND:-proviemplea-backend}"
+docker inspect "$backend" >/dev/null 2>&1 || {
+  echo "No se encontró $backend. Levante el stack antes del seed." >&2
   exit 1
 }
-[[ "$(docker inspect -f '{{.State.Running}}' proviemplea-backend)" == "true" ]] || {
-  echo "proviemplea-backend no está iniciado. Levante el stack antes del seed." >&2
+[[ "$(docker inspect -f '{{.State.Running}}' "$backend")" == "true" ]] || {
+  echo "$backend no está iniciado. Levante el stack antes del seed." >&2
   exit 1
 }
 
-red="$(docker inspect -f '{{range $nombre, $red := .NetworkSettings.Networks}}{{println $nombre}}{{end}}' proviemplea-backend | head -n1 | tr -d '\r')"
+red="$(docker inspect -f '{{range $nombre, $red := .NetworkSettings.Networks}}{{println $nombre}}{{end}}' "$backend" | head -n1 | tr -d '\r')"
 [[ -n "$red" ]] || {
   echo "No se pudo identificar la red Docker de ProviEmplea." >&2
   exit 1
@@ -41,6 +42,8 @@ MSYS_NO_PATHCONV=1 docker run --rm --network "$red" \
   -e MSSQL_SA_PASSWORD \
   -e DEMO_SEED_PASSWORD \
   -e DEMO_SEED_RESET \
+  -e DEMO_SEED_TALENTOS \
+  -e DEMO_SEED_DB_HOST \
   -e ADMIN_EMAIL \
   -e ADMIN_PASSWORD \
   -e ADMIN_RUN \
