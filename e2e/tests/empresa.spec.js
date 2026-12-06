@@ -3,9 +3,9 @@
 // La empresa de prueba usa un dominio .invalid y al terminar la OMIL la rechaza, lo que deja
 // también a sus usuarios en estado Rechazada.
 // RUN y RUT de 8 dígitos (prefijo + sufijo de 7; uno de 9 no es válido y daría 400).
-// Prefijos usados aquí: 9 (representante), 7 (RUT de empresa), 8, 4 y 5 (reclutadores).
+// Prefijos usados aquí: 9 (representante), 7 (RUT de empresa), 8, 4, 5 y 6 (reclutadores).
 import { test, expect } from '@playwright/test';
-import { API, api, loginApi, runValido, tokenDe } from '../soporte.js';
+import { API, api, estadoAlmacenado, FRONT, loginApi, runValido, tokenDe } from '../soporte.js';
 
 const CON_LOGIN = 150_000;   // loginApi espera 61 s si choca con el límite de 10 logins/min
 const MOTIVO_LIMPIEZA = 'Empresa de prueba E2E, se rechaza al terminar.';
@@ -56,7 +56,8 @@ test.describe.serial('Cuenta de empresa', () => {
     expect(creada.body.estadoValidacion).toBe('Pendiente');
     expect((await registro(admin.email)).status).toBe(409);   // mismo RUT de empresa y correo
 
-    ({ token: admin.token } = await loginApi(admin.email, CLAVE));
+    admin.sesion = await loginApi(admin.email, CLAVE);
+    admin.token = admin.sesion.token;
     expect((await api(admin.token, 'GET', '/talentos')).status).toBe(403);   // pendiente: aún no busca
 
     const aprobada = await api(tokenDe('admin'), 'PATCH', `/admin/empresas/${empresaId}/estado`, { estado: 'Aprobada' });
@@ -106,5 +107,42 @@ test.describe.serial('Cuenta de empresa', () => {
       r = await login();
     }
     expect(r.status).toBe(401);
+  });
+
+  test('E2E-53 el administrador gestiona su equipo desde la pantalla Equipo', async ({ browser }) => {
+    expect(admin.sesion, 'E2E-53 depende de la empresa aprobada en E2E-40').toBeDefined();
+    const email = `equipo@${dominio}`;
+    const contexto = await browser.newContext({ storageState: estadoAlmacenado(admin.sesion) });
+    const page = await contexto.newPage();
+    await page.goto(`${FRONT}/empresa/perfil`);
+    await page.getByRole('link', { name: 'Gestionar equipo' }).click();
+    await expect(page.getByRole('heading', { name: 'Equipo', level: 1 })).toBeVisible();
+
+    // La API valida el dominio y el error se muestra junto al campo.
+    await page.getByLabel('RUN').fill(runValido(`6${sufijo}`));
+    await page.getByLabel('Nombre completo').fill('Analista Equipo');
+    await page.getByLabel('Correo corporativo').fill(`equipo.${sufijo}@otrodominio.invalid`);
+    await page.getByLabel(/Contraseña inicial/).fill(CLAVE);
+    await page.getByRole('checkbox', { name: /aceptó expresamente/ }).check();
+    await page.getByRole('button', { name: 'Agregar reclutador' }).click();
+    await expect(page.locator('#reclutador-email-error')).toBeVisible();
+
+    await page.getByLabel('Correo corporativo').fill(email);
+    await page.getByRole('button', { name: 'Agregar reclutador' }).click();
+    await expect(page.getByRole('status')).toContainText('Analista Equipo ya puede ingresar');
+    const fila = page.getByRole('row').filter({ hasText: email });
+    await expect(fila).toContainText('Reclutador');
+    await expect(fila).toContainText('Activo');
+
+    // Desactivar pide confirmación en la página.
+    await fila.getByRole('button', { name: 'Desactivar a Analista Equipo' }).click();
+    await fila.getByRole('button', { name: 'Confirmar desactivación' }).click();
+    await expect(fila).toContainText('Desactivado');
+    // Al administrador no se le ofrece desactivarse.
+    await expect(page.getByRole('row').filter({ hasText: admin.email }).getByRole('button')).toHaveCount(0);
+    await contexto.close();
+
+    const miembro = (await api(admin.token, 'GET', '/empresas/me/usuarios')).body.find((m) => m.email === email);
+    expect(miembro.activo).toBe(false);
   });
 });
