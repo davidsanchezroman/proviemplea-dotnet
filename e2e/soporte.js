@@ -60,6 +60,7 @@ export function estadoAlmacenado(sesionApi) {
     id_rol: sesionApi.tipoUsuario,
     tipoUsuario: sesionApi.tipoUsuario,
     estadoValidacion: sesionApi.estadoValidacion,
+    expiraEnUtc: sesionApi.expiraEnUtc,
   };
   return {
     cookies: [],
