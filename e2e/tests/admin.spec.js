@@ -88,4 +88,15 @@ test.describe('Panel OMIL', () => {
     expect(texto.startsWith('%PDF-')).toBe(true);
     expect(texto).toContain('DOCUMENTO FICTICIO');
   });
+
+  test('E2E-49 Estadísticas muestra los conteos reales de la API por estado', async ({ page }) => {
+    const respuesta = page.waitForResponse((r) => r.url().endsWith('/api/admin/estadisticas') && r.status() === 200);
+    await page.goto('/admin/estadisticas');
+    const datos = await (await respuesta).json();
+    for (const [estado, cantidad] of Object.entries(datos.solicitudesPorEstado)) {
+      await expect(page.locator(`li[data-estado="${estado}"]`)).toContainText(`${cantidad} (`);
+    }
+    await expect(page.getByText('Solicitudes totales').locator('..').locator('..'))
+      .toContainText(String(datos.solicitudesTotales));
+  });
 });
