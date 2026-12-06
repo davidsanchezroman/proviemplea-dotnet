@@ -82,6 +82,7 @@ export const privacidadService = {
     actualizarDatosTitular: (datos) => api.put('/usuarios/me', datos),
     exportarDatosTitular: () => api.get('/usuarios/me/exportacion'),
     solicitarAnonimizacion: () => api.post('/usuarios/me/anonimizacion'),
+    cambiarContrasena: (datos) => api.put('/usuarios/me/contrasena', datos),
 };
 
 export const talentoService = {

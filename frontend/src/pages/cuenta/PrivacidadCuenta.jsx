@@ -4,6 +4,7 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import PoliticaAviso from '../../components/privacy/PoliticaAviso';
 import DatosPersonalesForm from '../../components/privacy/DatosPersonalesForm';
+import CambiarContrasenaForm from '../../components/privacy/CambiarContrasenaForm';
 import { privacidadService } from '../../services/api';
 import { formatearFecha } from '../../utils/formatters';
 import { useAuth } from '../../context/AuthContext';
@@ -269,6 +270,8 @@ const PrivacidadCuenta = () => {
                                         </div>
                                     )}
                                 </section>
+
+                                <CambiarContrasenaForm />
 
                                 <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
                                     <div className="mb-4 flex items-center gap-2">
