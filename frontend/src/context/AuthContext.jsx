@@ -6,6 +6,9 @@
 // puede acceder al usuario actual, su rol y
 // las funciones de login/logout sin necesidad
 // de pasar props manualmente entre componentes.
+// El token dura 60 min y no se renueva: 5 min antes se avisa
+// (sesionPorVencer, la Navbar lo muestra) y al vencer se cierra la
+// sesión y se vuelve a /login?sesion=expirada.
 // =============================================
 
 import { createContext, useContext, useState, useEffect } from 'react';
@@ -13,6 +16,7 @@ import { authService } from '../services/api';
 import { ROLES } from '../constants/api';
 
 const AuthContext = createContext();
+const AVISO_MS = 5 * 60 * 1000;
 
 export const useAuth = () => {
     const context = useContext(AuthContext);
@@ -29,6 +33,7 @@ export const AuthProvider = ({ children }) => {
     });
 
     const [cargando, setCargando] = useState(true);
+    const [sesionPorVencer, setSesionPorVencer] = useState(false);
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -51,6 +56,7 @@ export const AuthProvider = ({ children }) => {
             id_rol: sesion.tipoUsuario,
             tipoUsuario: sesion.tipoUsuario,
             estadoValidacion: sesion.estadoValidacion,
+            expiraEnUtc: sesion.expiraEnUtc,
         };
         const token = sesion.token;
         localStorage.setItem('token', token);
@@ -65,6 +71,29 @@ export const AuthProvider = ({ children }) => {
         setUsuario(null);
     };
 
+    // Aviso y cierre al vencer el token. Las sesiones guardadas antes de este cambio no traen
+    // expiraEnUtc: para ellas sigue valiendo el 401 del interceptor de api.js.
+    // ponytail: usa el reloj del navegador (si va adelantado, cierra antes) y el cierre recarga la
+    // página, descartando formularios abiertos; el aviso previo lo mitiga. Si molesta, medir el
+    // desfase con la cabecera Date del login o renovar el token.
+    const expiraEnUtc = usuario?.expiraEnUtc;
+    useEffect(() => {
+        if (!expiraEnUtc) return undefined;
+        // La API envía la fecha UTC sin zona: se marca como UTC para que el navegador no la lea como local.
+        const restante = Date.parse(/Z|[+-]\d\d:\d\d$/.test(expiraEnUtc) ? expiraEnUtc : `${expiraEnUtc}Z`) - Date.now();
+        const aviso = setTimeout(() => setSesionPorVencer(true), Math.max(0, restante - AVISO_MS));
+        const cierre = setTimeout(() => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('usuario');
+            window.location.assign('/login?sesion=expirada');
+        }, Math.max(0, restante));
+        return () => {
+            clearTimeout(aviso);
+            clearTimeout(cierre);
+            setSesionPorVencer(false);
+        };
+    }, [expiraEnUtc]);
+
     const esTalento = () => usuario?.id_rol === ROLES.TALENTO;
     const esEmpresa = () => usuario?.id_rol === ROLES.EMPRESA;
     const esAdmin = () => usuario?.id_rol === ROLES.ADMIN;
@@ -78,7 +107,7 @@ export const AuthProvider = ({ children }) => {
 
     return (
         <AuthContext.Provider value={{
-            usuario, cargando, login, logout,
+            usuario, cargando, login, logout, sesionPorVencer,
             esTalento, esEmpresa, esAdmin,
             getDashboardRuta,
             estaAutenticado: !!usuario,
