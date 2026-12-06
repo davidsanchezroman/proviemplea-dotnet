@@ -99,4 +99,12 @@ test.describe('Panel OMIL', () => {
     await expect(page.getByText('Solicitudes totales').locator('..').locator('..'))
       .toContainText(String(datos.solicitudesTotales));
   });
+
+  test('E2E-56 el envío manual de talentos se retiró y lleva a Seguimiento', async ({ page }) => {
+    await page.goto('/admin/envio-talentos');
+    await expect(page).toHaveURL(/\/admin\/seguimiento$/);
+    await expect(page.getByRole('link', { name: /Envío Talentos/ })).toHaveCount(0);
+    await page.goto('/admin/dashboard');
+    await expect(page.getByRole('link', { name: /Envío Talentos/ })).toHaveCount(0);
+  });
 });
