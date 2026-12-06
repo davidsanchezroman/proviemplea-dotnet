@@ -3,6 +3,9 @@
 # de Swagger, autenticado como empresa) contra la API del stack aislado de carga, nunca contra la
 # base de la demo. Requiere el stack de run-carga.sh arriba. Reportes en tests/carga/resultados/.
 # Uso desde la raíz:  bash tests/carga/run-zap.sh   (FRONT=http://host.docker.internal:3000 por defecto)
+# El escaneo activo ejerce cada endpoint con el token de EMPRESA, incluida la solicitud de
+# anonimización: esa cuenta queda desactivada. Para repetir, usar otra (EMPRESA=rrhh02@empresa02.demo.invalid)
+# o volver a sembrar con run-carga.sh.
 set -uo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$RAIZ"
 [ -f .env ] && { set -a; . ./.env; set +a; }
@@ -11,7 +14,7 @@ ZAP=ghcr.io/zaproxy/zaproxy:stable
 CLAVE="${DEMO_SEED_PASSWORD:-CargaVitrina2026!}"
 
 TOKEN=$(curl -s -X POST localhost:5100/api/auth/login -H 'Content-Type: application/json' \
-  -d "{\"email\":\"rrhh01@empresa01.demo.invalid\",\"password\":\"$CLAVE\"}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+  -d "{\"email\":\"${EMPRESA:-rrhh01@empresa01.demo.invalid}\",\"password\":\"$CLAVE\"}" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
 [ -n "$TOKEN" ] || { echo "No se pudo iniciar sesión en la API de carga (¿corrió run-carga.sh?)."; exit 1; }
 
 echo "== ZAP baseline (pasivo) contra el frontend"
