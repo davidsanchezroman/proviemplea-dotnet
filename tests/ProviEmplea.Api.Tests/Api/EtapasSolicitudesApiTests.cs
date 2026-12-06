@@ -71,7 +71,7 @@ public sealed class EtapasSolicitudesApiTests : IDisposable
     }
 
     // Entrada: solicitud colocada (el talento ya no está en la vitrina). Acción: la OMIL abre el
-    // detalle. Resultado: 200 con la bitácora y sin CV ciego.
+    // detalle. Resultado: 200 con la bitácora, sin CV ciego y con el acceso auditado.
     [Fact]
     public async Task Omil_ve_el_detalle_de_un_caso_colocado_sin_cv_ciego()
     {
@@ -88,6 +88,8 @@ public sealed class EtapasSolicitudesApiTests : IDisposable
         Assert.Equal("Colocado", detalle.GetProperty("estado").GetString());
         Assert.Equal(JsonValueKind.Null, detalle.GetProperty("cvCiego").ValueKind);
         Assert.Equal(4, detalle.GetProperty("bitacora").GetArrayLength());
+        // Aunque no haya CV, la OMIL vio datos personales del vecino: el acceso queda auditado.
+        _app.EnBd(db => Assert.Contains(db.AuditoriaAccesosPii, a => a.IdSolicitud == id));
     }
 
     // Entrada: talento colocado. Acción: el vecino se declara disponible. Resultado: vuelve a la vitrina.
