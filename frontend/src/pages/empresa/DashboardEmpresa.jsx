@@ -13,7 +13,6 @@ import Sidebar from '../../components/layout/Sidebar';
 import { empresaService } from '../../services/api';
 import { ESTADOS_INTERMEDIACION } from '../../constants/api';
 import { mapearErrorApi } from '../../utils/intermediacion';
-import { useAuth } from '../../context/AuthContext';
 import {
     Eye, Users, Briefcase, Clock, ArrowRight,
     CheckCircle, Building2, Search, TrendingUp, AlertCircle
@@ -21,7 +20,6 @@ import {
 import { formatearFechaRelativa } from '../../utils/formatters';
 
 const DashboardEmpresa = () => {
-    const { usuario } = useAuth();
     const [solicitudes, setSolicitudes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -62,7 +60,7 @@ const DashboardEmpresa = () => {
                                     Bienvenido/a 👋
                                 </h1>
                                 <p className="text-slate-500 text-sm mt-1">
-                                    {usuario?.correo} — Portal Empresas
+                                    Portal Empresas
                                 </p>
                             </div>
                             <Link to="/empresa/vitrina"
