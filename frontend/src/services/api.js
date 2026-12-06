@@ -21,10 +21,12 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        // Un 401 del propio login es "credenciales incorrectas", no una sesión expirada:
-        // se deja pasar para que la página muestre el error en vez de recargar /login.
-        const esLogin = error.config?.url?.replace(/\/+$/, '').endsWith('/auth/login');
-        if (error.response?.status === 401 && !esLogin) {
+        // Un 401 del login o del reenvío de comprobante (que se identifican con correo y
+        // contraseña) es "credenciales incorrectas", no una sesión expirada: se deja pasar
+        // para que la página muestre el error en vez de recargar /login.
+        const ruta = error.config?.url?.replace(/\/+$/, '') ?? '';
+        const conCredenciales = ruta.endsWith('/auth/login') || ruta.endsWith('/vecinos/comprobante');
+        if (error.response?.status === 401 && !conCredenciales) {
             localStorage.removeItem('token');
             localStorage.removeItem('usuario');
             window.location.href = '/login';
@@ -48,6 +50,14 @@ export const authService = {
         });
     },
     registrarEmpresa: (datos) => api.post('/empresas/registro', datos),
+    // Vecino rechazado: comprobante nuevo con correo y contraseña (no tiene sesión).
+    subirComprobante: (datos) => {
+        const formData = new FormData();
+        Object.entries(datos).forEach(([key, value]) => formData.append(key, value));
+        return api.post('/vecinos/comprobante', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
 };
 
 export const catalogoService = {

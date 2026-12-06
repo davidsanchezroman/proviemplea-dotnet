@@ -36,7 +36,7 @@ const CargaArchivos = () => (
                         <div>
                             <h2 className="text-sm font-bold text-[#0F243E]">Comprobante de residencia</h2>
                             <p className="mt-1 text-sm leading-6 text-slate-600">
-                                Este documento se adjunta al registrar la cuenta. La carga o reemplazo posterior no está habilitado en esta etapa; si necesitas actualizarlo, contacta directamente a la OMIL.
+                                Este documento se adjunta al registrar la cuenta. Si la OMIL rechaza tu cuenta, puedes adjuntar uno nuevo desde el inicio de sesión (opción "Subir nuevo comprobante") o acudir a la OMIL.
                             </p>
                         </div>
                     </section>

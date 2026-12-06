@@ -17,6 +17,7 @@ const Login = () => {
     const [form, setForm] = useState({ correo: '', password: '' });
     const [errores, setErrores] = useState({});
     const [errorApi, setErrorApi] = useState('');
+    const [rechazada, setRechazada] = useState(false);
     const [loading, setLoading] = useState(false);
     const [verPassword, setVerPassword] = useState(false);
 
@@ -27,6 +28,7 @@ const Login = () => {
         setForm({ ...form, [e.target.name]: e.target.value });
         setErrores({ ...errores, [e.target.name]: '' });
         setErrorApi('');
+        setRechazada(false);
     };
 
     const validar = () => {
@@ -50,6 +52,8 @@ const Login = () => {
             else if (usuario?.id_rol === 'Empresa') navigate('/empresa/dashboard');
             else navigate('/talento/dashboard');
         } catch (err) {
+            // Cuenta rechazada por la OMIL: puede adjuntar un comprobante nuevo (/comprobante).
+            setRechazada(err.response?.status === 403 && err.response?.data?.title === 'Cuenta rechazada');
             setErrorApi(
                 // 403 (cuenta pendiente/rechazada con su motivo) y 429 (límite de intentos) traen `detail`.
                 err.response?.data?.detail ||
@@ -133,7 +137,15 @@ const Login = () => {
                     {errorApi && (
                         <div className="flex items-start gap-3 p-4 rounded-xl border bg-red-50 border-red-200" role="alert">
                             <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
-                            <p className="text-sm text-red-700">{errorApi}</p>
+                            <div className="text-sm text-red-700 space-y-2">
+                                <p>{errorApi}</p>
+                                {rechazada && (
+                                    <Link to="/comprobante" state={{ correo: form.correo }}
+                                        className="inline-block font-bold underline">
+                                        Subir nuevo comprobante
+                                    </Link>
+                                )}
+                            </div>
                         </div>
                     )}
 

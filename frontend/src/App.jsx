@@ -31,6 +31,7 @@ const Login = lazy(() => import('./pages/auth/Login'));
 const RegistroTalento = lazy(() => import('./pages/auth/RegistroTalento'));
 const RegistroEmpresa = lazy(() => import('./pages/auth/RegistroEmpresa'));
 const RecuperarPassword = lazy(() => import('./pages/auth/RecuperarPassword'));
+const NuevoComprobante = lazy(() => import('./pages/auth/NuevoComprobante'));
 const PrivacidadCuenta = lazy(() => import('./pages/cuenta/PrivacidadCuenta'));
 
 // Talento
@@ -78,6 +79,7 @@ function App() {
             <Route path="/registro/talento" element={<RegistroTalento />} />
             <Route path="/registro/empresa" element={<RegistroEmpresa />} />
             <Route path="/recuperar-password" element={<RecuperarPassword />} />
+            <Route path="/comprobante" element={<NuevoComprobante />} />
             <Route path="/500" element={<ServerError />} />
             <Route path="/acceso-denegado" element={<AccesoDenegado />} />
 
