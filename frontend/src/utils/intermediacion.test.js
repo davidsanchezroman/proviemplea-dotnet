@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ESTADOS_SUGERIDOS, esEstadoFinalIntermediacion } from './intermediacion';
+import { ESTADOS_SUGERIDOS, esEstadoFinalIntermediacion, resumenSolicitudesVecino } from './intermediacion';
 
 describe('transiciones de intermediación OMIL', () => {
     it('solo ofrece transiciones admitidas por el backend', () => {
@@ -13,5 +13,21 @@ describe('transiciones de intermediación OMIL', () => {
         expect(esEstadoFinalIntermediacion('CerradoSinColocacion')).toBe(true);
         expect(ESTADOS_SUGERIDOS.Colocado).toEqual([]);
         expect(ESTADOS_SUGERIDOS.CerradoSinColocacion).toEqual([]);
+    });
+});
+
+describe('indicadores del panel del vecino', () => {
+    it('cuenta empresas distintas, procesos activos, derivadas y total', () => {
+        const solicitudes = [
+            { razonSocialEmpresa: 'Andes SpA', estado: 'EnGestion', procesoActivo: true },
+            { razonSocialEmpresa: 'Andes SpA', estado: 'CerradoSinColocacion', procesoActivo: false },
+            { razonSocialEmpresa: 'Aromos Ltda', estado: 'DerivadoEmpresa', procesoActivo: true },
+        ];
+        expect(resumenSolicitudesVecino(solicitudes))
+            .toEqual({ empresasInteresadas: 2, procesosActivos: 2, derivadas: 1, total: 3 });
+    });
+
+    it('sin solicitudes todo es cero', () => {
+        expect(resumenSolicitudesVecino([])).toEqual({ empresasInteresadas: 0, procesosActivos: 0, derivadas: 0, total: 0 });
     });
 });
