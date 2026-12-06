@@ -8,7 +8,7 @@
 // =============================================
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { validarCorreo, validarRequerido } from '../../utils/validators';
 import { Briefcase, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
@@ -22,6 +22,8 @@ const Login = () => {
     const [verPassword, setVerPassword] = useState(false);
 
     const { login, getDashboardRuta } = useAuth();
+    const [parametros] = useSearchParams();
+    const sesionExpirada = parametros.get('sesion') === 'expirada';
     const navigate = useNavigate();
 
     const handleChange = (e) => {
@@ -132,6 +134,12 @@ const Login = () => {
                             Ingresa tus credenciales para acceder a tu cuenta.
                         </p>
                     </div>
+
+                    {sesionExpirada && !errorApi && (
+                        <p role="status" className="p-4 rounded-xl border bg-amber-50 border-amber-200 text-sm text-amber-900">
+                            Tu sesión expiró. Vuelve a ingresar para continuar.
+                        </p>
+                    )}
 
                     {/* Error API */}
                     {errorApi && (
