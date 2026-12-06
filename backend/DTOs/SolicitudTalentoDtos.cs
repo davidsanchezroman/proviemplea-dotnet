@@ -6,8 +6,12 @@ namespace ProviEmplea.DTOs;
 public sealed record CrearSolicitudesTalentoDto
 {
     /// <summary>Códigos TAL visibles en la vitrina. Se aceptan entre 1 y 50.</summary>
-    [Required, MinLength(1), MaxLength(50)]
-    public required List<string> CodigosTalento { get; init; }
+    [MinLength(1), MaxLength(50)]
+    public List<string>? CodigosTalento { get; init; }
+
+    /// <summary>Solicitudes individuales con cargo de referencia y mensaje opcionales.</summary>
+    [MinLength(1), MaxLength(50)]
+    public List<SolicitudIntermediacionEmpresaItemDto>? Solicitudes { get; init; }
 }
 
 /// <summary>Confirmación de una solicitud de información registrada para la OMIL.</summary>
@@ -16,9 +20,11 @@ public sealed record SolicitudTalentoDto(
     string CodigoTalento,
     string Estado,
     bool ProcesoActivo,
-    DateTimeOffset FechaSolicitudUtc);
+    DateTimeOffset FechaSolicitudUtc,
+    string? CargoReferencia,
+    DateTimeOffset FechaUltimaActualizacionUtc);
 
-/// <summary>Resultado de aprobar el envío del CV ciego a la empresa solicitante.</summary>
+/// <summary>Resultado de iniciar la gestión OMIL de una solicitud de talento.</summary>
 public sealed record SolicitudTalentoAutorizadaDto(
     int Id,
     string CodigoTalento,
@@ -26,47 +32,10 @@ public sealed record SolicitudTalentoAutorizadaDto(
     bool ProcesoActivo,
     DateTimeOffset FechaAutorizacionUtc);
 
-/// <summary>Etapa que registra la OMIL. "Autorizada" se fija solo al autorizar la entrega del CV ciego.</summary>
-public sealed record CambiarEtapaSolicitudDto
-{
-    [Required, AllowedValues("Entrevista", "Contratado", "No seleccionado", "Cerrada")]
-    public required string Estado { get; init; }
-
-    /// <summary>Obligatorio (10 caracteres o más) al cerrar o marcar "No seleccionado".</summary>
-    [MaxLength(500)]
-    public string? Motivo { get; init; }
-}
-
-/// <summary>Resultado de un cambio de etapa. Al contratar informa cuántas solicitudes de
-/// otras empresas se cerraron porque el perfil dejó de estar disponible.</summary>
-public sealed record SolicitudTalentoEtapaDto(
-    int Id,
-    string CodigoTalento,
-    string Estado,
-    bool ProcesoActivo,
-    DateTimeOffset FechaCambioUtc,
-    int SolicitudesCerradasPorContratacion);
-
-/// <summary>Solicitud vista por la OMIL en el seguimiento (sin datos personales del vecino).</summary>
+/// <summary>Solicitud pendiente presentada a la OMIL, sin datos personales del talento.</summary>
 public sealed record SolicitudTalentoAdminDto(
     int Id,
     string CodigoTalento,
-    int EmpresaId,
-    string RazonSocial,
+    string RazonSocialEmpresa,
     string Estado,
-    bool ProcesoActivo,
-    DateTimeOffset FechaSolicitudUtc,
-    DateTimeOffset? FechaAutorizacionUtc,
-    DateTimeOffset FechaUltimoCambioUtc);
-
-/// <summary>Un cambio de etapa. EstadoAnterior nulo = creación de la solicitud.</summary>
-public sealed record EtapaSolicitudDto(
-    string? EstadoAnterior,
-    string EstadoNuevo,
-    string? Motivo,
-    DateTimeOffset FechaUtc);
-
-/// <summary>Solicitud con su historial de etapas, del más antiguo al más reciente.</summary>
-public sealed record SolicitudTalentoDetalleAdminDto(
-    SolicitudTalentoAdminDto Solicitud,
-    IReadOnlyList<EtapaSolicitudDto> Historial);
+    DateTimeOffset FechaSolicitudUtc);

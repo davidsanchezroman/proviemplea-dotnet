@@ -3,8 +3,9 @@
 // archivo: src/App.jsx
 // =============================================
 
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { NotificacionesProvider } from './context/NotificacionesContext';
 import { Suspense, lazy } from 'react';
 import PrivateRoute from './components/layout/PrivateRoute';
 import { ROLES } from './constants/api';
@@ -39,7 +40,6 @@ const CompletarPerfil = lazy(() => import('./pages/talento/CompletarPerfil'));
 const Antecedentes = lazy(() => import('./pages/talento/Antecedentes'));
 const CVCiego = lazy(() => import('./pages/talento/CVCiego'));
 const MisSolicitudes = lazy(() => import('./pages/talento/MisSolicitudes'));
-const HistorialProcesos = lazy(() => import('./pages/talento/HistorialProcesos'));
 const ValidacionCuenta = lazy(() => import('./pages/talento/ValidacionCuenta'));
 const CargaArchivos = lazy(() => import('./pages/talento/CargaArchivos'));
 const Mensajes = lazy(() => import('./pages/talento/Mensajes'));
@@ -60,7 +60,6 @@ const GestionTalentos = lazy(() => import('./pages/admin/GestionTalentos'));
 const DetalleTalentoAdmin = lazy(() => import('./pages/admin/DetalleTalentoAdmin'));
 const GestionEmpresas = lazy(() => import('./pages/admin/GestionEmpresas'));
 const DetalleEmpresa = lazy(() => import('./pages/admin/DetalleEmpresa'));
-const SolicitudesAdmin = lazy(() => import('./pages/admin/SolicitudesAdmin'));
 const EnvioTalentos = lazy(() => import('./pages/admin/EnvioTalentos'));
 const SeguimientoProcesos = lazy(() => import('./pages/admin/SeguimientoProcesos'));
 const Estadisticas = lazy(() => import('./pages/admin/Estadisticas'));
@@ -72,8 +71,9 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Suspense fallback={<LoadingPage />}>
-          <Routes>
+        <NotificacionesProvider>
+          <Suspense fallback={<LoadingPage />}>
+            <Routes>
             {/* Públicas */}
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
@@ -103,7 +103,7 @@ function App() {
             <Route path="/talento/solicitudes" element={
               <PrivateRoute roles={[ROLES.TALENTO]}><MisSolicitudes /></PrivateRoute>} />
             <Route path="/talento/historial" element={
-              <PrivateRoute roles={[ROLES.TALENTO]}><HistorialProcesos /></PrivateRoute>} />
+              <PrivateRoute roles={[ROLES.TALENTO]}><Navigate to="/talento/solicitudes" replace /></PrivateRoute>} />
             <Route path="/talento/mensajes" element={
               <PrivateRoute roles={[ROLES.TALENTO]}><Mensajes /></PrivateRoute>} />
             <Route path="/talento/ayuda" element={
@@ -139,7 +139,7 @@ function App() {
             <Route path="/admin/empresas/:id" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><DetalleEmpresa /></PrivateRoute>} />
             <Route path="/admin/solicitudes" element={
-              <PrivateRoute roles={[ROLES.ADMIN]}><SolicitudesAdmin /></PrivateRoute>} />
+              <PrivateRoute roles={[ROLES.ADMIN]}><Navigate to="/admin/seguimiento" replace /></PrivateRoute>} />
             <Route path="/admin/envio-talentos" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><EnvioTalentos /></PrivateRoute>} />
             <Route path="/admin/seguimiento" element={
@@ -154,8 +154,9 @@ function App() {
               <PrivateRoute roles={[ROLES.ADMIN]}><SolicitudesAnonimizacion /></PrivateRoute>} />
 
             <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
+            </Routes>
+          </Suspense>
+        </NotificacionesProvider>
       </BrowserRouter>
     </AuthProvider>
   );

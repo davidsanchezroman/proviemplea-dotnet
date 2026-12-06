@@ -50,7 +50,7 @@ public sealed class EstadisticasApiTests : IDisposable
         Assert.Equal(0, e.GetProperty("solicitudesTotales").GetInt32());
         var porEstado = e.GetProperty("solicitudesPorEstado");
         Assert.Equal(
-            ["Pendiente OMIL", "Autorizada", "Entrevista", "Contratado", "No seleccionado", "Cerrada"],
+            ["NuevaSolicitud", "EnGestion", "DerivadoEmpresa", "Colocado", "CerradoSinColocacion"],
             porEstado.EnumerateObject().Select(p => p.Name));
         Assert.All(porEstado.EnumerateObject(), p => Assert.Equal(0, p.Value.GetInt32()));
         Assert.Equal(0, e.GetProperty("contratados").GetInt32());
@@ -64,20 +64,20 @@ public sealed class EstadisticasApiTests : IDisposable
     {
         _app.EnBd(db =>
         {
-            Sembrar(db, EstadosSolicitudTalento.PendienteOmil);
-            Sembrar(db, EstadosSolicitudTalento.Entrevista);
-            Sembrar(db, EstadosSolicitudTalento.Contratado, diasHastaContratar: 10);
-            Sembrar(db, EstadosSolicitudTalento.NoSeleccionado);
-            Sembrar(db, EstadosSolicitudTalento.Cerrada);
+            Sembrar(db, EstadosSolicitudTalento.NuevaSolicitud);
+            Sembrar(db, EstadosSolicitudTalento.DerivadoEmpresa);
+            Sembrar(db, EstadosSolicitudTalento.Colocado, diasHastaContratar: 10);
+            Sembrar(db, EstadosSolicitudTalento.CerradoSinColocacion);
+            Sembrar(db, EstadosSolicitudTalento.CerradoSinColocacion);
         });
 
         var e = await EstadisticasAsync();
 
         Assert.Equal(5, e.GetProperty("solicitudesTotales").GetInt32());
         var porEstado = e.GetProperty("solicitudesPorEstado");
-        Assert.Equal(1, porEstado.GetProperty("Pendiente OMIL").GetInt32());
-        Assert.Equal(1, porEstado.GetProperty("Entrevista").GetInt32());
-        Assert.Equal(0, porEstado.GetProperty("Autorizada").GetInt32());
+        Assert.Equal(1, porEstado.GetProperty("NuevaSolicitud").GetInt32());
+        Assert.Equal(1, porEstado.GetProperty("DerivadoEmpresa").GetInt32());
+        Assert.Equal(0, porEstado.GetProperty("EnGestion").GetInt32());
         Assert.Equal(1, e.GetProperty("contratados").GetInt32());
         Assert.Equal(0.3333, e.GetProperty("tasaContratacion").GetDouble());   // 1 de 3 finalizados
         Assert.Equal(5, e.GetProperty("vecinosAprobados").GetInt32());         // el contratado sigue aprobado
@@ -85,12 +85,12 @@ public sealed class EstadisticasApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Tiempo_medio_hasta_la_contratacion_usa_el_historial()
+    public async Task Tiempo_medio_hasta_la_colocacion_usa_la_bitacora()
     {
         _app.EnBd(db =>
         {
-            Sembrar(db, EstadosSolicitudTalento.Contratado, diasHastaContratar: 10);
-            Sembrar(db, EstadosSolicitudTalento.Contratado, diasHastaContratar: 20.5);
+            Sembrar(db, EstadosSolicitudTalento.Colocado, diasHastaContratar: 10);
+            Sembrar(db, EstadosSolicitudTalento.Colocado, diasHastaContratar: 20.5);
         });
 
         var e = await EstadisticasAsync();
@@ -104,9 +104,9 @@ public sealed class EstadisticasApiTests : IDisposable
     {
         _app.EnBd(db =>
         {
-            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
-            Sembrar(db, EstadosSolicitudTalento.Contratado);                         // sin Ley 21.015
-            Sembrar(db, EstadosSolicitudTalento.Entrevista, ley21015: true);          // aún no contratado
+            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Colocado, ley21015: true);
+            Sembrar(db, EstadosSolicitudTalento.Colocado);                         // sin Ley 21.015
+            Sembrar(db, EstadosSolicitudTalento.DerivadoEmpresa, ley21015: true);          // aún no contratado
         });
 
         var e = await EstadisticasAsync();
@@ -120,7 +120,7 @@ public sealed class EstadisticasApiTests : IDisposable
     {
         _app.EnBd(db =>
         {
-            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
+            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Colocado, ley21015: true);
             // Un vecino revoca el consentimiento de inclusión laboral: deja de contarse y quedan 4.
             var revoca = db.PerfilesLaborales.OrderBy(p => p.Id).First().UsuarioId;
             db.Consentimientos.Add(new Consentimiento
@@ -144,26 +144,20 @@ public sealed class EstadisticasApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Cierres_automaticos_por_contratacion_no_bajan_la_tasa()
+    public async Task Cierres_automaticos_por_colocacion_no_bajan_la_tasa()
     {
         _app.EnBd(db =>
         {
-            Sembrar(db, EstadosSolicitudTalento.Contratado);
-            Sembrar(db, EstadosSolicitudTalento.NoSeleccionado);
-            var cerrada = Sembrar(db, EstadosSolicitudTalento.Cerrada);
-            cerrada.Historial.Add(new HistorialEtapaSolicitud
-            {
-                EstadoAnterior = EstadosSolicitudTalento.Entrevista,
-                EstadoNuevo = EstadosSolicitudTalento.Cerrada,
-                Motivo = SolicitudTalentoService.MotivoCierrePorContratacion,
-                FechaUtc = Inicio.AddDays(30),
-            });
+            Sembrar(db, EstadosSolicitudTalento.Colocado);
+            Sembrar(db, EstadosSolicitudTalento.CerradoSinColocacion);
+            var cerrada = Sembrar(db, EstadosSolicitudTalento.CerradoSinColocacion);
+            cerrada.MotivoCierre = IntermediacionService.MotivoCierrePorColocacion;
             db.SaveChanges();
         });
 
         var e = await EstadisticasAsync();
 
-        Assert.Equal(1, e.GetProperty("solicitudesPorEstado").GetProperty("Cerrada").GetInt32());
+        Assert.Equal(2, e.GetProperty("solicitudesPorEstado").GetProperty("CerradoSinColocacion").GetInt32());
         Assert.Equal(0.5, e.GetProperty("tasaContratacion").GetDouble());   // 1 de 2, sin el cierre automático
     }
 
@@ -172,11 +166,11 @@ public sealed class EstadisticasApiTests : IDisposable
     {
         _app.EnBd(db =>
         {
-            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
+            for (var i = 0; i < 5; i++) Sembrar(db, EstadosSolicitudTalento.Colocado, ley21015: true);
             // Marcó la Ley 21.015 sin el consentimiento de inclusión laboral: no se cuenta.
-            Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true, consentimientoInclusion: false);
+            Sembrar(db, EstadosSolicitudTalento.Colocado, ley21015: true, consentimientoInclusion: false);
             // Cuenta desactivada (p. ej. anonimización solicitada): no se cuenta.
-            var inactiva = Sembrar(db, EstadosSolicitudTalento.Contratado, ley21015: true);
+            var inactiva = Sembrar(db, EstadosSolicitudTalento.Colocado, ley21015: true);
             db.Usuarios.Single(u => u.PerfilLaboral!.Id == inactiva.PerfilLaboralId).Activo = false;
             db.SaveChanges();
         });
@@ -210,8 +204,10 @@ public sealed class EstadisticasApiTests : IDisposable
         Assert.Equal(1, (await EstadisticasAsync()).GetProperty("talentosEnVitrina").GetInt32());
         await admin.PatchAsync($"/api/admin/solicitudes-talento/{id}/autorizar", content: null);
 
-        var contratacion = await admin.PatchAsJsonAsync($"/api/admin/solicitudes-talento/{id}/etapa",
-            new { estado = "Contratado" });
+        await admin.PatchAsJsonAsync($"/api/omil/intermediaciones/{id}/estado",
+            new { estado = "DerivadoEmpresa", observacion = "Se deriva a la empresa." });
+        var contratacion = await admin.PatchAsJsonAsync($"/api/omil/intermediaciones/{id}/estado",
+            new { estado = "Colocado", observacion = "La empresa contrató al talento." });
 
         Assert.Equal(HttpStatusCode.OK, contratacion.StatusCode);
         var e = await EstadisticasAsync();
@@ -244,18 +240,23 @@ public sealed class EstadisticasApiTests : IDisposable
             EmpresaId = _empresaId,
             PerfilLaboralId = perfilId,
             Estado = estado,
-            ProcesoActivo = !TransicionesSolicitudTalento.EsFinal(estado),
+            ProcesoActivo = EstadosSolicitudTalento.Activos.Contains(estado),
+            MotivoCierre = estado == EstadosSolicitudTalento.CerradoSinColocacion ? "Cierre de prueba en estadísticas." : null,
             FechaSolicitudUtc = fechaSolicitud,
         };
-        if (estado == EstadosSolicitudTalento.Contratado)
+        if (estado == EstadosSolicitudTalento.Colocado)
         {
             var fecha = fechaSolicitud.AddDays(diasHastaContratar);
             db.PerfilesLaborales.Single(p => p.Id == perfilId).FechaContratacionUtc = fecha;
-            solicitud.Historial.Add(new HistorialEtapaSolicitud
+            solicitud.Bitacora.Add(new BitacoraIntermediacion
             {
-                EstadoAnterior = EstadosSolicitudTalento.Autorizada,
-                EstadoNuevo = EstadosSolicitudTalento.Contratado,
-                FechaUtc = fecha,
+                ActorUsuarioId = 1,
+                ActorRol = "AdminOMIL",
+                TipoAccion = TiposAccionIntermediacion.CambioEstado,
+                EstadoAnterior = EstadosSolicitudTalento.DerivadoEmpresa,
+                EstadoNuevo = EstadosSolicitudTalento.Colocado,
+                Observacion = "Colocación de prueba.",
+                FechaRegistro = fecha,
             });
         }
         db.SolicitudesTalento.Add(solicitud);

@@ -1,177 +1,269 @@
-// =============================================
-// PROVIEMPLEA - SEGUIMIENTO PROCESOS ADMIN
-// archivo: src/pages/admin/SeguimientoProcesos.jsx
-// descripción: Monitor de todos los procesos
-// de selección activos en el sistema.
-// =============================================
-
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { adminService } from '../../services/api';
-import { ESTADOS_SOLICITUD } from '../../constants/api';
+import IntermediacionDetalleDrawer from '../../components/admin/IntermediacionDetalleDrawer';
+import { ESTADOS_INTERMEDIACION } from '../../constants/api';
+import { intermediacionOmilService } from '../../services/api';
+import { mapearErrorApi } from '../../utils/intermediacion';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ShieldCheck, Clock, CheckCircle, XCircle, Inbox, TrendingUp } from 'lucide-react';
+import {
+    AlertCircle, AlertTriangle, BriefcaseBusiness, CheckCircle, ChevronLeft,
+    ChevronRight, Clock3, Inbox, Search, ShieldCheck, Users,
+} from 'lucide-react';
+
+const TAMANO_PAGINA = 20;
+
+const tarjetasKpi = [
+    { key: 'nuevas', etiqueta: 'Nuevas sin atender', filtro: 'NuevaSolicitud', icono: Inbox },
+    { key: 'enGestion', etiqueta: 'En gestión', filtro: 'EnGestion', icono: Clock3 },
+    { key: 'derivadas', etiqueta: 'Derivadas a empresa', filtro: 'DerivadoEmpresa', icono: BriefcaseBusiness },
+    { key: 'colocadasMes', etiqueta: 'Colocadas este mes', filtro: 'Colocado', icono: CheckCircle },
+];
 
 const SeguimientoProcesos = () => {
-    const [solicitudes, setSolicitudes] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [filtro, setFiltro] = useState('activos');
+    const [pagina, setPagina] = useState(1);
+    const [totalPaginas, setTotalPaginas] = useState(1);
+    const [totalResultados, setTotalResultados] = useState(0);
+    const [estado, setEstado] = useState('');
+    const [soloInclusion, setSoloInclusion] = useState(false);
+    const [busqueda, setBusqueda] = useState('');
+    const [respuesta, setRespuesta] = useState(null);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+    const [casoSeleccionado, setCasoSeleccionado] = useState(null);
+    const [actualizacion, setActualizacion] = useState(0);
 
-    useEffect(() => { cargar(); }, []);
+    useEffect(() => {
+        let activo = true;
+        const temporizador = setTimeout(async () => {
+            setCargando(true);
+            setError('');
+            try {
+                const resultado = await intermediacionOmilService.listar({
+                    estado: estado || undefined,
+                    soloInclusionLey21015: soloInclusion || undefined,
+                    busqueda: busqueda.trim() || undefined,
+                    pagina,
+                    tamanoPagina: TAMANO_PAGINA,
+                });
+                if (!activo) return;
+                setRespuesta(resultado.data);
+                setTotalPaginas(resultado.data.solicitudes.totalPaginas || 1);
+                setTotalResultados(resultado.data.solicitudes.totalResultados || 0);
+            } catch (err) {
+                if (activo) setError(mapearErrorApi(err, 'No fue posible cargar la bandeja de intermediación.'));
+            } finally {
+                if (activo) setCargando(false);
+            }
+        }, 250);
+        return () => {
+            activo = false;
+            clearTimeout(temporizador);
+        };
+    }, [estado, soloInclusion, busqueda, pagina, actualizacion]);
 
-    const cargar = async () => {
-        setLoading(true);
-        try {
-            const res = await adminService.getSolicitudes();
-            setSolicitudes(res.data.data || []);
-        } catch {
-            setSolicitudes([]);
-        } finally {
-            setLoading(false);
-        }
+    const seleccionarKpi = (filtro) => {
+        setEstado(actual => actual === filtro ? '' : filtro);
+        setPagina(1);
     };
 
-    const solicitudesFiltradas = solicitudes.filter(s => {
-        if (filtro === 'activos') return [1, 2, 3].includes(s.id_estado);
-        if (filtro === 'exitosos') return s.id_estado === 4;
-        if (filtro === 'cerrados') return [5, 6].includes(s.id_estado);
-        return true;
-    });
+    const limpiarFiltros = () => {
+        setEstado('');
+        setSoloInclusion(false);
+        setBusqueda('');
+        setPagina(1);
+    };
+
+    const kpis = respuesta?.kpis || {};
+    const solicitudes = respuesta?.solicitudes?.resultados || [];
+    const alertaSla = kpis.nuevasConAlertaSla48h || 0;
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
             <Navbar />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="flex-1 space-y-6">
+                    <main className="min-w-0 flex-1 space-y-6">
+                        <header className="flex flex-wrap items-start justify-between gap-4">
+                            <div>
+                                <h1 className="text-2xl font-black text-[#0F243E]">Seguimiento de intermediaciones</h1>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    Centro operativo OMIL para coordinar cada caso y registrar su trazabilidad.
+                                </p>
+                            </div>
+                            <span className="inline-flex items-center gap-2 rounded-xl border border-[#B8DCE6] bg-[#E8F4F7] px-3 py-2 text-xs font-bold text-[#0F4D63]">
+                                <ShieldCheck className="h-4 w-4" /> Acceso interno auditado
+                            </span>
+                        </header>
 
-                        <div>
-                            <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
-                                Seguimiento de Procesos
-                            </h1>
-                            <p className="text-slate-500 text-sm mt-1">
-                                Monitor en tiempo real de todos los procesos de selección.
-                            </p>
-                        </div>
+                        <section aria-label="Indicadores de intermediación" className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            {tarjetasKpi.map(({ key, etiqueta, filtro, icono: Icono }) => {
+                                const activa = estado === filtro;
+                                const valor = key === 'nuevas' ? kpis.totalNuevas
+                                    : key === 'colocadasMes' ? kpis.colocadasMes
+                                        : kpis[key];
+                                return (
+                                    <button
+                                        type="button"
+                                        key={key}
+                                        aria-pressed={activa}
+                                        onClick={() => seleccionarKpi(filtro)}
+                                        className={`rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${activa ? 'border-[#4198B4] ring-2 ring-[#4198B4]/20' : 'border-slate-100'} bg-white`}
+                                    >
+                                        <span className="flex items-start justify-between gap-2">
+                                            <span className="text-xs font-semibold text-slate-500">{etiqueta}</span>
+                                            <span className="rounded-xl bg-[#E8F4F7] p-2 text-[#287A96]">
+                                                <Icono className="h-4 w-4" aria-hidden="true" />
+                                            </span>
+                                        </span>
+                                        <span className="mt-3 block text-3xl font-black text-[#0F243E]">
+                                            {cargando && valor === undefined ? '—' : valor ?? 0}
+                                        </span>
+                                        {key === 'nuevas' && alertaSla > 0 && (
+                                            <span className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-50 px-2 py-1 text-xs font-bold text-red-700">
+                                                <AlertTriangle className="h-3.5 w-3.5" />
+                                                {alertaSla} con más de 48 h
+                                            </span>
+                                        )}
+                                        {key === 'colocadasMes' && (
+                                            <span className="mt-2 block text-[11px] text-slate-400">
+                                                Al pulsar, muestra todas las colocadas
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </section>
 
-                        {/* Resumen */}
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                            {[
-                                { label: 'Procesos activos', valor: solicitudes.filter(s => [1, 2, 3].includes(s.id_estado)).length, icon: Clock, color: '#4198B4' },
-                                { label: 'Seleccionados', valor: solicitudes.filter(s => s.id_estado === 4).length, icon: CheckCircle, color: '#22C55E' },
-                                { label: 'No seleccionados', valor: solicitudes.filter(s => s.id_estado === 5).length, icon: XCircle, color: '#EF4444' },
-                                { label: 'Total procesos', valor: solicitudes.length, icon: TrendingUp, color: '#6366f1' },
-                            ].map((kpi, idx) => (
-                                <div key={idx} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
-                                        <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-                                            style={{ backgroundColor: `${kpi.color}15` }}>
-                                            <kpi.icon className="w-4 h-4" style={{ color: kpi.color }} />
-                                        </div>
-                                    </div>
-                                    <p className="text-3xl font-black" style={{ color: '#0F243E' }}>
-                                        {loading ? '—' : kpi.valor}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-
-                        {/* Filtros */}
-                        <div className="flex gap-2">
-                            {[
-                                { value: 'todos', label: 'Todos' },
-                                { value: 'activos', label: 'Activos' },
-                                { value: 'exitosos', label: 'Exitosos' },
-                                { value: 'cerrados', label: 'Cerrados' },
-                            ].map(f => (
-                                <button key={f.value} onClick={() => setFiltro(f.value)}
-                                    className="text-xs font-semibold px-3 py-2 rounded-xl transition-all"
-                                    style={{
-                                        backgroundColor: filtro === f.value ? '#4198B4' : 'white',
-                                        color: filtro === f.value ? 'white' : '#64748b',
-                                        border: `1px solid ${filtro === f.value ? '#4198B4' : '#e2e8f0'}`,
-                                    }}>
-                                    {f.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Lista */}
-                        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-                            {loading ? (
-                                <div className="p-8 space-y-3">
-                                    {[1, 2, 3].map(i => (
-                                        <div key={i} className="h-16 bg-slate-50 rounded-xl animate-pulse" />
+                        <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5" aria-label="Filtros de casos">
+                            <div className="flex flex-col gap-3 lg:flex-row">
+                                <label className="relative min-w-0 flex-1">
+                                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                                    <input
+                                        type="search"
+                                        value={busqueda}
+                                        maxLength={100}
+                                        onChange={event => { setBusqueda(event.target.value); setPagina(1); }}
+                                        placeholder="Buscar código, RUN/nombre, empresa o cargo…"
+                                        aria-label="Buscar solicitudes de intermediación"
+                                        className="w-full rounded-xl border border-slate-200 py-3 pl-10 pr-4 text-sm outline-none transition focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20"
+                                    />
+                                </label>
+                                <label className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700">
+                                    <input
+                                        type="checkbox"
+                                        checked={soloInclusion}
+                                        onChange={event => { setSoloInclusion(event.target.checked); setPagina(1); }}
+                                        className="h-4 w-4 accent-[#287A96]"
+                                    />
+                                    Priorizar inclusión Ley 21.015
+                                </label>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <label htmlFor="filtro-estado-omil" className="text-xs font-bold text-slate-500">Estado</label>
+                                <select
+                                    id="filtro-estado-omil"
+                                    value={estado}
+                                    onChange={event => { setEstado(event.target.value); setPagina(1); }}
+                                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#4198B4]"
+                                >
+                                    <option value="">Todos los estados</option>
+                                    {Object.entries(ESTADOS_INTERMEDIACION).map(([valor, config]) => (
+                                        <option key={valor} value={valor}>{config.label}</option>
                                     ))}
+                                </select>
+                                {(estado || soloInclusion || busqueda) && (
+                                    <button type="button" onClick={limpiarFiltros} className="ml-auto rounded-lg px-3 py-2 text-xs font-bold text-[#287A96] hover:bg-[#E8F4F7]">
+                                        Limpiar filtros
+                                    </button>
+                                )}
+                            </div>
+                        </section>
+
+                        {error && (
+                            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                <span className="flex items-center gap-2"><AlertCircle className="h-5 w-5 shrink-0" />{error}</span>
+                                <button type="button" onClick={() => setActualizacion(valor => valor + 1)} className="font-bold underline">Reintentar</button>
+                            </div>
+                        )}
+
+                        <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm" aria-label="Solicitudes de intermediación">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
+                                <h2 className="text-sm font-bold text-[#0F243E]">Bandeja de casos</h2>
+                                <span className="text-xs text-slate-500">{totalResultados} solicitudes</span>
+                            </div>
+                            {cargando ? (
+                                <div className="space-y-3 p-5" aria-label="Cargando solicitudes">
+                                    {[1, 2, 3].map(item => <div key={item} className="h-20 animate-pulse rounded-xl bg-slate-100" />)}
                                 </div>
-                            ) : solicitudesFiltradas.length === 0 ? (
-                                <div className="p-16 text-center">
-                                    <Inbox className="w-12 h-12 text-slate-200 mx-auto mb-4" />
-                                    <p className="text-slate-400 text-sm">No hay procesos en este estado.</p>
+                            ) : solicitudes.length === 0 ? (
+                                <div className="px-6 py-16 text-center">
+                                    <Users className="mx-auto mb-3 h-11 w-11 text-slate-200" aria-hidden="true" />
+                                    <h3 className="font-bold text-slate-700">No hay casos con estos filtros</h3>
+                                    <p className="mt-1 text-sm text-slate-500">Prueba con otro estado o limpia los filtros de búsqueda.</p>
                                 </div>
                             ) : (
-                                <table className="w-full">
-                                    <thead>
-                                        <tr className="border-b border-slate-100">
-                                            {['Empresa', 'Talento', 'Estado', 'Tiempo', 'Progreso'].map(col => (
-                                                <th key={col} className="text-left px-5 py-3.5 text-xs font-black
-                          uppercase tracking-wider text-slate-400">
-                                                    {col}
-                                                </th>
-                                            ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-50">
-                                        {solicitudesFiltradas.map((sol, idx) => {
-                                            const estado = ESTADOS_SOLICITUD[sol.id_estado];
-                                            const progreso = (sol.id_estado / 6) * 100;
-                                            return (
-                                                <tr key={sol.id || idx} className="hover:bg-slate-50 transition-colors">
-                                                    <td className="px-5 py-4">
-                                                        <p className="text-sm font-bold text-slate-700">
-                                                            {sol.nombre_empresa || 'Empresa'}
-                                                        </p>
-                                                    </td>
-                                                    <td className="px-5 py-4">
-                                                        <p className="text-xs font-mono text-slate-500">
-                                                            {sol.codigo_talento || `PVD-${sol.id?.slice(-6)}`}
-                                                        </p>
-                                                    </td>
-                                                    <td className="px-5 py-4">
-                                                        {estado && (
-                                                            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${estado.color}`}>
-                                                                {estado.label}
-                                                            </span>
+                                <div className="divide-y divide-slate-100">
+                                    {solicitudes.map(solicitud => {
+                                        const status = ESTADOS_INTERMEDIACION[solicitud.estado];
+                                        return (
+                                            <article key={solicitud.id} className="flex flex-col gap-4 p-4 transition hover:bg-slate-50 sm:p-5 lg:flex-row lg:items-center">
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="font-mono text-sm font-black text-[#0F243E]">{solicitud.codigoTalento}</span>
+                                                        {solicitud.inclusionLey21015 && (
+                                                            <span className="rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-bold text-purple-800">Ley 21.015</span>
                                                         )}
-                                                    </td>
-                                                    <td className="px-5 py-4">
-                                                        <p className="text-xs text-slate-400">
-                                                            {formatearFechaRelativa(sol.createdAt)}
-                                                        </p>
-                                                    </td>
-                                                    <td className="px-5 py-4 w-32">
-                                                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                                            <div className="h-full rounded-full transition-all"
-                                                                style={{
-                                                                    width: `${progreso}%`,
-                                                                    backgroundColor: sol.id_estado === 4 ? '#22C55E' : sol.id_estado === 5 ? '#EF4444' : '#4198B4'
-                                                                }} />
-                                                        </div>
-                                                        <p className="text-[10px] text-slate-400 mt-1">{Math.round(progreso)}%</p>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
+                                                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status?.color || 'bg-slate-100 text-slate-700'}`}>
+                                                            {status?.label || solicitud.estado}
+                                                        </span>
+                                                    </div>
+                                                    <p className="mt-2 truncate text-sm font-bold text-slate-700">{solicitud.razonSocialEmpresa}</p>
+                                                    <p className="mt-0.5 text-sm text-slate-600">{solicitud.cargoReferencia || 'Cargo no especificado'}</p>
+                                                    <p className="mt-2 text-xs text-slate-500">
+                                                        Creada {formatearFechaRelativa(solicitud.fechaCreacion)}
+                                                        {' · '}Actualizada {formatearFechaRelativa(solicitud.fechaUltimaActualizacion)}
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setCasoSeleccionado(solicitud.id)}
+                                                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0F243E] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#183858] focus:outline-none focus:ring-2 focus:ring-[#4198B4] focus:ring-offset-2"
+                                                >
+                                                    Gestionar caso
+                                                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                                </button>
+                                            </article>
+                                        );
+                                    })}
+                                </div>
                             )}
-                        </div>
+                        </section>
+
+                        {!cargando && totalPaginas > 1 && (
+                            <nav aria-label="Paginación de solicitudes" className="flex items-center justify-between gap-4">
+                                <p className="text-xs text-slate-500">Página {pagina} de {totalPaginas}</p>
+                                <div className="flex gap-2">
+                                    <button type="button" disabled={pagina <= 1} onClick={() => setPagina(actual => actual - 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
+                                        <ChevronLeft className="h-4 w-4" />Anterior
+                                    </button>
+                                    <button type="button" disabled={pagina >= totalPaginas} onClick={() => setPagina(actual => actual + 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
+                                        Siguiente<ChevronRight className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            </nav>
+                        )}
                     </main>
                 </div>
             </div>
+            {casoSeleccionado !== null && (
+                <IntermediacionDetalleDrawer
+                    id={casoSeleccionado}
+                    onClose={() => setCasoSeleccionado(null)}
+                    onUpdated={() => setActualizacion(valor => valor + 1)}
+                />
+            )}
         </div>
     );
 };

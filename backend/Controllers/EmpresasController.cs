@@ -75,7 +75,7 @@ public class EmpresasController : ControllerBase
     public async Task<ActionResult> DesactivarUsuario(int usuarioId, CancellationToken ct) =>
         this.Responder(await _empresas.DesactivarMiembroAsync(User.Id(), usuarioId, ct), Ok);
 
-    /// <summary>Solicita a la OMIL información de talentos seleccionados en la vitrina.</summary>
+    /// <summary>Solicita a la OMIL intermediar talentos seleccionados en la vitrina.</summary>
     /// <response code="201">Solicitudes registradas en estado Pendiente OMIL.</response>
     /// <response code="400">La lista está vacía, contiene duplicados o códigos no disponibles.</response>
     /// <response code="403">La empresa aún no ha sido aprobada por la OMIL.</response>
@@ -90,25 +90,6 @@ public class EmpresasController : ControllerBase
     public async Task<ActionResult> SolicitarTalentos([FromBody] CrearSolicitudesTalentoDto dto, CancellationToken ct) =>
         this.Responder(await _solicitudes.CrearAsync(User.Id(), dto, ct),
             r => StatusCode(StatusCodes.Status201Created, r));
-
-    /// <summary>
-    /// Solicitudes de talento de la propia empresa con su etapa, de la más reciente a la más
-    /// antigua. Sin datos personales: el talento se identifica por su código.
-    /// </summary>
-    /// <response code="403">La empresa aún no ha sido aprobada por la OMIL.</response>
-    [HttpGet("me/solicitudes-talento")]
-    [Authorize(Roles = Roles.Empresa)]
-    [ProducesResponseType(typeof(PaginaDto<SolicitudTalentoAdminDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult> ListarSolicitudesTalento(
-        [FromQuery, AllowedValues(null, EstadosSolicitudTalento.PendienteOmil, EstadosSolicitudTalento.Autorizada,
-            EstadosSolicitudTalento.Entrevista, EstadosSolicitudTalento.Contratado,
-            EstadosSolicitudTalento.NoSeleccionado, EstadosSolicitudTalento.Cerrada)] string? estado = null,
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
-        CancellationToken ct = default) =>
-        this.Responder(await _solicitudes.ListarDeEmpresaAsync(User.Id(), estado, pagina, tamanoPagina, ct), Ok);
 
     /// <summary>Consulta el CV ciego tras autorización OMIL y mientras el proceso siga activo.</summary>
     [HttpGet("me/solicitudes-talento/{id:int}/cv-ciego")]

@@ -67,7 +67,7 @@ public record TalentoResumenDto(
 /// <summary>Experiencia en la vitrina: cargo y años, sin el nombre del empleador ni la descripción.</summary>
 public record ExperienciaResumidaDto(string Cargo, int AnioInicio, int? AnioTermino, bool ActualmenteTrabajando);
 
-/// <summary>CV ciego completo: lo recibe la empresa solo con una solicitud en "Autorizada". Sin datos personales.</summary>
+/// <summary>CV ciego completo: lo recibe la empresa solo con una solicitud en EnGestion o DerivadoEmpresa. Sin datos personales.</summary>
 public record TalentoDto(
     string CodigoTalento,
     string? ResumenLaboral,

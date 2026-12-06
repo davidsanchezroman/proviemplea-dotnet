@@ -103,7 +103,7 @@ public sealed class PrivacidadApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Titular_rectifica_sus_datos_con_su_contrasena_actual()
+    public async Task Titular_rectifica_sus_datos_con_su_sesion_autenticada()
     {
         using var cliente = await _app.ClienteAutenticadoAsync(Email, Clave);
         var respuesta = await cliente.PutAsJsonAsync("/api/usuarios/me", new
@@ -114,7 +114,6 @@ public sealed class PrivacidadApiTests : IDisposable
             telefono = "+56912345678",
             direccion = "Nueva direccion",
             comunaId = _comunaId,
-            passwordActual = Clave,
         });
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
@@ -126,6 +125,23 @@ public sealed class PrivacidadApiTests : IDisposable
             Assert.Contains(db.AuditoriaAccesoDatos, a =>
                 a.ActorUsuarioId == _usuarioId && a.Accion == "Rectificacion");
         });
+    }
+
+    [Fact]
+    public async Task Rectificar_datos_personales_sigue_requiriendo_autenticacion()
+    {
+        var cliente = _app.CreateClient();
+        var respuesta = await cliente.PutAsJsonAsync("/api/usuarios/me", new
+        {
+            run = "12.345.678-5",
+            nombreCompleto = "Titular Rectificado",
+            email = "titular-rectificado@test.cl",
+            telefono = "+56912345678",
+            direccion = "Nueva direccion",
+            comunaId = _comunaId,
+        });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 
     [Fact]
@@ -250,7 +266,8 @@ public sealed class PrivacidadApiTests : IDisposable
                 EmpresaId = empresaId,
                 PerfilLaboralId = db.PerfilesLaborales.Single(p => p.UsuarioId == _usuarioId).Id,
                 Estado = estado,
-                ProcesoActivo = !TransicionesSolicitudTalento.EsFinal(estado),
+                ProcesoActivo = EstadosSolicitudTalento.Activos.Contains(estado),
+                MotivoCierre = EstadosSolicitudTalento.Activos.Contains(estado) ? null : "Cierre de prueba de privacidad.",
             });
             db.SaveChanges();
         });
@@ -274,9 +291,9 @@ public sealed class PrivacidadApiTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Pendiente OMIL")]
-    [InlineData("Autorizada")]
-    [InlineData("Entrevista")]
+    [InlineData("NuevaSolicitud")]
+    [InlineData("EnGestion")]
+    [InlineData("DerivadoEmpresa")]
     public async Task Anonimizacion_se_bloquea_con_solicitudes_de_talento_activas(string estado)
     {
         SembrarSolicitudTalento(estado);
@@ -298,7 +315,7 @@ public sealed class PrivacidadApiTests : IDisposable
     [Fact]
     public async Task Rechazar_anonimizacion_no_se_bloquea_por_solicitudes_activas()
     {
-        SembrarSolicitudTalento("Entrevista");
+        SembrarSolicitudTalento("DerivadoEmpresa");
 
         var respuesta = await CompletarAnonimizacionAsync(completar: false);
 
@@ -307,9 +324,8 @@ public sealed class PrivacidadApiTests : IDisposable
     }
 
     [Theory]
-    [InlineData("Contratado")]
-    [InlineData("No seleccionado")]
-    [InlineData("Cerrada")]
+    [InlineData("Colocado")]
+    [InlineData("CerradoSinColocacion")]
     public async Task Anonimizacion_procede_si_las_solicitudes_de_talento_terminaron(string estado)
     {
         SembrarSolicitudTalento(estado);

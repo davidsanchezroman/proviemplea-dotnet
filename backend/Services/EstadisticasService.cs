@@ -40,19 +40,19 @@ public sealed class EstadisticasService : IEstadisticasService
         var porEstado = EstadosSolicitudTalento.Todos.ToDictionary(
             e => e, e => conteos.Where(c => c.Estado == e).Sum(c => c.Cantidad));
         var total = porEstado.Values.Sum();
-        var contratados = porEstado[EstadosSolicitudTalento.Contratado];
-        // Al contratar, las demás solicitudes activas del perfil se cierran solas: no son procesos
+        var contratados = porEstado[EstadosSolicitudTalento.Colocado];
+        // Al colocar, las demás solicitudes activas del perfil se cierran solas: no son procesos
         // fallidos y no cuentan en el denominador de la tasa.
         var cierresAutomaticos = await _db.SolicitudesTalento.CountAsync(s =>
-            s.Estado == EstadosSolicitudTalento.Cerrada
-            && s.Historial.Any(h => h.EstadoNuevo == EstadosSolicitudTalento.Cerrada
-                && h.Motivo == SolicitudTalentoService.MotivoCierrePorContratacion), ct);
-        var finalizadas = EstadosSolicitudTalento.Finales.Sum(e => porEstado[e]) - cierresAutomaticos;
+            s.Estado == EstadosSolicitudTalento.CerradoSinColocacion
+            && s.MotivoCierre == IntermediacionService.MotivoCierrePorColocacion, ct);
+        var finalizadas = porEstado[EstadosSolicitudTalento.Colocado]
+            + porEstado[EstadosSolicitudTalento.CerradoSinColocacion] - cierresAutomaticos;
 
-        // Días desde la solicitud hasta que la OMIL registró la contratación (según el historial).
-        var tiempos = await _db.HistorialEtapasSolicitud
-            .Where(h => h.EstadoNuevo == EstadosSolicitudTalento.Contratado)
-            .Select(h => new { h.FechaUtc, h.SolicitudTalento.FechaSolicitudUtc })
+        // Días desde la solicitud hasta que la OMIL registró la colocación (según la bitácora).
+        var tiempos = await _db.BitacoraIntermediacion
+            .Where(b => b.EstadoNuevo == EstadosSolicitudTalento.Colocado)
+            .Select(b => new { FechaUtc = b.FechaRegistro, b.Solicitud.FechaSolicitudUtc })
             .ToListAsync(ct);
         double? diasPromedio = tiempos.Count == 0
             ? null
@@ -60,7 +60,7 @@ public sealed class EstadisticasService : IEstadisticasService
 
         // Ley 21.015: solo cuenta a quien mantiene vigente el consentimiento de inclusión laboral.
         var contratadosLey = await _db.SolicitudesTalento
-            .Where(s => s.Estado == EstadosSolicitudTalento.Contratado
+            .Where(s => s.Estado == EstadosSolicitudTalento.Colocado
                 && s.PerfilLaboral.DiscapacidadLey21015 == true
                 && s.PerfilLaboral.Usuario.Activo
                 && _db.Consentimientos

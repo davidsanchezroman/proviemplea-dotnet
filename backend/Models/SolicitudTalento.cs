@@ -7,55 +7,38 @@ public class SolicitudTalento
     public int PerfilLaboralId { get; set; }
     public DateTimeOffset FechaSolicitudUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? FechaAutorizacionUtc { get; set; }
-    public string Estado { get; set; } = EstadosSolicitudTalento.PendienteOmil;
+    public int? IdEjecutivoOmilAsignado { get; set; }
+    public string? CargoReferencia { get; set; }
+    public string? MensajeEmpresa { get; set; }
+    public string? MotivoCierre { get; set; }
+    public DateTimeOffset FechaUltimaActualizacionUtc { get; set; } = DateTimeOffset.UtcNow;
+    public string Estado { get; set; } = EstadosSolicitudTalento.NuevaSolicitud;
     public bool ProcesoActivo { get; set; } = true;
 
     public Empresa Empresa { get; set; } = null!;
     public PerfilLaboral PerfilLaboral { get; set; } = null!;
-    public ICollection<HistorialEtapaSolicitud> Historial { get; set; } = new List<HistorialEtapaSolicitud>();
+    public Usuario? EjecutivoOmilAsignado { get; set; }
+    public ICollection<BitacoraIntermediacion> Bitacora { get; set; } = new List<BitacoraIntermediacion>();
 }
 
-/// <summary>Etapas del proceso de selección (V16). Los finales cierran el proceso.</summary>
 public static class EstadosSolicitudTalento
 {
     public const string PendienteOmil = "Pendiente OMIL";
     public const string Autorizada = "Autorizada";
-    public const string Entrevista = "Entrevista";
-    public const string Contratado = "Contratado";
-    public const string NoSeleccionado = "No seleccionado";
-    public const string Cerrada = "Cerrada";
+    public const string NuevaSolicitud = "NuevaSolicitud";
+    public const string EnGestion = "EnGestion";
+    public const string DerivadoEmpresa = "DerivadoEmpresa";
+    public const string Colocado = "Colocado";
+    public const string CerradoSinColocacion = "CerradoSinColocacion";
 
-    public static readonly IReadOnlyList<string> Activos = [PendienteOmil, Autorizada, Entrevista];
-    public static readonly IReadOnlyList<string> Finales = [Contratado, NoSeleccionado, Cerrada];
-    public static readonly IReadOnlyList<string> Todos = [.. Activos, .. Finales];
-}
+    public static readonly string[] Todos =
+    [
+        NuevaSolicitud,
+        EnGestion,
+        DerivadoEmpresa,
+        Colocado,
+        CerradoSinColocacion,
+    ];
 
-/// <summary>
-/// Matriz de transiciones que puede registrar la OMIL. "Autorizada" no figura como
-/// destino: se fija solo al autorizar la liberación de contacto (con sus controles).
-/// </summary>
-public static class TransicionesSolicitudTalento
-{
-    private static readonly Dictionary<string, string[]> Permitidas = new()
-    {
-        [EstadosSolicitudTalento.PendienteOmil] = [EstadosSolicitudTalento.Cerrada],
-        [EstadosSolicitudTalento.Autorizada] =
-        [
-            EstadosSolicitudTalento.Entrevista, EstadosSolicitudTalento.Contratado,
-            EstadosSolicitudTalento.NoSeleccionado, EstadosSolicitudTalento.Cerrada,
-        ],
-        [EstadosSolicitudTalento.Entrevista] =
-        [
-            EstadosSolicitudTalento.Contratado, EstadosSolicitudTalento.NoSeleccionado,
-            EstadosSolicitudTalento.Cerrada,
-        ],
-    };
-
-    public static bool EsValida(string desde, string hacia) =>
-        Permitidas.TryGetValue(desde, out var destinos) && destinos.Contains(hacia);
-
-    public static bool EsFinal(string estado) => EstadosSolicitudTalento.Finales.Contains(estado);
-
-    public static bool RequiereMotivo(string estado) =>
-        estado is EstadosSolicitudTalento.Cerrada or EstadosSolicitudTalento.NoSeleccionado;
+    public static readonly IReadOnlyList<string> Activos = [NuevaSolicitud, EnGestion, DerivadoEmpresa];
 }

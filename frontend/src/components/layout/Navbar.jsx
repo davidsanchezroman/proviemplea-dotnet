@@ -9,16 +9,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Bell, MessageSquare, LogOut, ChevronDown, Shield, User, Settings, CheckCircle, AlertTriangle, Building2, FileText, Clock } from 'lucide-react';
+import { useNotificaciones } from '../../context/NotificacionesContext';
+import { formatearFechaRelativa } from '../../utils/formatters';
+import { Bell, MessageSquare, LogOut, ChevronDown, Shield, User, Settings, CheckCircle, AlertTriangle, Building2, Clock } from 'lucide-react';
 import AccesibilidadWidget from '../ui/AccesibilidadWidget';
-
-const notificacionesTalento = [
-    { id: 1, leida: false, tipo: 'warning', titulo: 'Cuenta pendiente de validación', desc: 'La OMIL está revisando tu certificado de residencia.', tiempo: 'Hace 2 horas', accion: { label: 'Ver estado', to: '/talento/validacion' }, icon: AlertTriangle },
-    { id: 2, leida: false, tipo: 'info', titulo: 'Perfil incompleto', desc: 'Completa tu experiencia laboral para aumentar tu visibilidad.', tiempo: 'Hace 5 horas', accion: { label: 'Completar perfil', to: '/talento/completar-perfil' }, icon: User },
-    { id: 3, leida: false, tipo: 'success', titulo: 'Nueva empresa interesada', desc: 'Una empresa solicitó conocer tu CV Ciego.', tiempo: 'Ayer', accion: { label: 'Ver solicitud', to: '/talento/solicitudes' }, icon: Building2 },
-    { id: 4, leida: true, tipo: 'primary', titulo: 'Cambio de estado', desc: 'Tu proceso cambió a etapa Entrevista.', tiempo: 'Hace 2 días', accion: { label: 'Ver proceso', to: '/talento/historial' }, icon: Clock },
-    { id: 5, leida: true, tipo: 'error', titulo: 'Documento observado', desc: 'Debes volver a subir tu certificado de residencia.', tiempo: 'Hace 3 días', accion: { label: 'Subir documento', to: '/talento/archivos' }, icon: FileText },
-];
 
 const notificacionesEmpresa = [
     { id: 1, leida: false, tipo: 'success', titulo: 'Solicitud aprobada', desc: 'Tu solicitud para talento PVD-2026-154 fue aprobada por la OMIL.', tiempo: 'Hace 1 hora', accion: { label: 'Ver seguimiento', to: '/empresa/seguimiento' }, icon: CheckCircle },
@@ -43,21 +37,61 @@ const coloresTipo = {
 const Navbar = () => {
     const [notifAbierto, setNotifAbierto] = useState(false);
     const [submenuAbierto, setSubmenuAbierto] = useState(false);
+    const [errorOperacion, setErrorOperacion] = useState('');
     const { usuario, logout, esTalento, esEmpresa, esAdmin } = useAuth();
+    const {
+        notificaciones: avisosTalento,
+        noLeidas: noLeidasTalento,
+        marcarLeida: marcarAvisoLeido,
+        error: errorCargaAvisos,
+    } = useNotificaciones();
     const navigate = useNavigate();
 
     const getNotificaciones = () => {
         if (esEmpresa()) return notificacionesEmpresa;
         if (esAdmin()) return notificacionesAdmin;
-        return notificacionesTalento;
+        return [];
     };
 
-    const [notificaciones, setNotificaciones] = useState(getNotificaciones);
+    const [notificacionesLocales, setNotificacionesLocales] = useState(getNotificaciones);
 
-    const noLeidas = notificaciones.filter(n => !n.leida).length;
+    const notificaciones = esTalento()
+        ? avisosTalento.map(aviso => ({
+            id: aviso.id,
+            leida: aviso.leida,
+            tipo: aviso.tipo === 'NuevaSolicitud' ? 'success'
+                : aviso.tipo === 'ActualizacionOMIL' ? 'info' : 'primary',
+            titulo: aviso.titulo,
+            desc: aviso.mensaje,
+            tiempo: formatearFechaRelativa(aviso.fechaUtc),
+            accion: {
+                label: 'Ver proceso',
+                to: `/talento/solicitudes?solicitud=${aviso.idSolicitud}`,
+            },
+            icon: aviso.tipo === 'NuevaSolicitud' ? Building2 : Clock,
+        }))
+        : notificacionesLocales;
+    const noLeidas = esTalento()
+        ? noLeidasTalento
+        : notificacionesLocales.filter(n => !n.leida).length;
 
-    const marcarTodasLeidas = () => setNotificaciones(prev => prev.map(n => ({ ...n, leida: true })));
-    const marcarLeida = (id) => setNotificaciones(prev => prev.map(n => n.id === id ? { ...n, leida: true } : n));
+    const marcarTodasLeidas = () =>
+        setNotificacionesLocales(prev => prev.map(n => ({ ...n, leida: true })));
+    const marcarLeida = (id) =>
+        setNotificacionesLocales(prev => prev.map(n => n.id === id ? { ...n, leida: true } : n));
+
+    const abrirAviso = async (event, notificacion) => {
+        setNotifAbierto(false);
+        setErrorOperacion('');
+        if (!esTalento() || notificacion.leida) return;
+        event.preventDefault();
+        try {
+            await marcarAvisoLeido(notificacion.id);
+            navigate(notificacion.accion.to);
+        } catch (err) {
+            setErrorOperacion(err.response?.data?.detail || 'No se pudo marcar el aviso como leído.');
+        }
+    };
 
     const handleLogout = () => { logout(); navigate('/login'); };
 
@@ -99,13 +133,13 @@ const Navbar = () => {
                         <Link to={getMensajesRuta()}
                             className="relative p-2 rounded-lg text-gray-300 hover:bg-white/10
                 hover:text-white transition-colors"
-                            aria-label="Mensajes">
+                            aria-label={esTalento() ? 'Avisos de intermediación' : 'Mensajes'}>
                             <MessageSquare className="w-5 h-5" />
-                            <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full
+                            {noLeidas > 0 && <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full
                 text-white text-[9px] font-black flex items-center justify-center"
                                 style={{ backgroundColor: '#4198B4' }}>
-                                2
-                            </span>
+                                {noLeidas > 99 ? '99+' : noLeidas}
+                            </span>}
                         </Link>
 
                         {/* Notificaciones */}
@@ -117,7 +151,7 @@ const Navbar = () => {
                                 aria-label={`Notificaciones — ${noLeidas} sin leer`}
                                 aria-expanded={notifAbierto}>
                                 <Bell className="w-5 h-5" />
-                                {noLeidas > 0 && (
+                                {noLeidas > 0 && !esTalento() && (
                                     <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full
                     bg-red-500 text-white text-[9px] font-black flex items-center justify-center">
                                         {noLeidas}
@@ -142,8 +176,22 @@ const Navbar = () => {
                                         )}
                                     </div>
 
+                                    {errorOperacion && (
+                                        <p role="alert" className="border-b border-red-100 bg-red-50 px-5 py-2 text-xs text-red-700">
+                                            {errorOperacion}
+                                        </p>
+                                    )}
+                                    {esTalento() && errorCargaAvisos && (
+                                        <p role="alert" className="border-b border-red-100 bg-red-50 px-5 py-2 text-xs text-red-700">
+                                            {errorCargaAvisos}
+                                        </p>
+                                    )}
                                     <div className="max-h-96 overflow-y-auto divide-y divide-slate-50">
-                                        {notificaciones.map((notif) => {
+                                        {notificaciones.length === 0 ? (
+                                            <p className="p-6 text-center text-sm text-slate-500">
+                                                {esTalento() ? 'No tienes avisos de intermediación.' : 'No hay notificaciones.'}
+                                            </p>
+                                        ) : notificaciones.map((notif) => {
                                             const colores = coloresTipo[notif.tipo];
                                             const Icon = notif.icon;
                                             return (
@@ -163,7 +211,10 @@ const Navbar = () => {
                                                                 <span className="text-[10px] text-slate-400">{notif.tiempo}</span>
                                                                 {notif.accion && (
                                                                     <Link to={notif.accion.to}
-                                                                        onClick={() => { marcarLeida(notif.id); setNotifAbierto(false); }}
+                                                                        onClick={event => {
+                                                                            if (esTalento()) abrirAviso(event, notif);
+                                                                            else { marcarLeida(notif.id); setNotifAbierto(false); }
+                                                                        }}
                                                                         className="text-[10px] font-bold hover:underline"
                                                                         style={{ color: '#4198B4' }}>
                                                                         {notif.accion.label} →
@@ -178,11 +229,11 @@ const Navbar = () => {
                                     </div>
 
                                     <div className="px-5 py-3 border-t border-slate-100 text-center">
-                                        <button onClick={() => setNotifAbierto(false)}
+                                        <Link to={getMensajesRuta()} onClick={() => setNotifAbierto(false)}
                                             className="text-xs font-semibold hover:underline"
                                             style={{ color: '#4198B4' }}>
-                                            Ver todas las notificaciones
-                                        </button>
+                                            {esTalento() ? 'Ver todos los avisos' : 'Ver todas las notificaciones'}
+                                        </Link>
                                     </div>
                                 </div>
                             )}

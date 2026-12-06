@@ -64,7 +64,7 @@ public sealed record EmpresaTitularDto(
     string? Beneficios,
     string RolEnEmpresa);
 
-/// <summary>Campos personales que el titular corrige tras reautenticarse.</summary>
+/// <summary>Campos personales que el titular autenticado puede corregir en su cuenta.</summary>
 public sealed record ActualizarDatosTitularDto
 {
     [Required, Run]
@@ -84,9 +84,6 @@ public sealed record ActualizarDatosTitularDto
 
     [Range(1, int.MaxValue)]
     public int ComunaId { get; init; }
-
-    [Required, StringLength(128, MinimumLength = 8)]
-    public required string PasswordActual { get; init; }
 }
 
 /// <summary>Solicitud recibida para anonimizar la cuenta y sus datos vinculables.</summary>

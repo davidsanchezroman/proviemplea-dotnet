@@ -37,6 +37,7 @@ public sealed class VitrinaApiTests : IDisposable
             var perfilId = int.Parse(a[^6..]);
             var perfil = db.PerfilesLaborales.Single(p => p.Id == perfilId);
             perfil.ResumenLaboral = "Desarrolladora con experiencia en servicios web";
+            perfil.PortafolioUrl = "https://portfolio.example.invalid/private";
             db.IdiomasPerfil.Single(i => i.PerfilLaboralId == perfilId).Nivel = "Avanzado";
             var perfilTecnico = db.PerfilesLaborales.Single(p => p.Usuario.Email == "tito@test.cl");
             db.IdiomasPerfil.Single(i => i.PerfilLaboralId == perfilTecnico.Id).Nivel = "Básico";
@@ -194,6 +195,7 @@ public sealed class VitrinaApiTests : IDisposable
         foreach (var pii in new[] { "Ana Rojas", "Tito", "Carla", "@test.cl", "usuarioId", "run", "950000", "600000", "email", "telefono",
                      "Instituto Reservado", "Empresa Reservada", "Implementación de servicios", "Curso de SQL avanzado" })
             Assert.DoesNotContain(pii, texto, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("portfolio.example.invalid", texto, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("$800.000 - $1.199.999", texto);   // solo el rango
         var primero = (await Json(await empresa.GetAsync(Ruta))).GetProperty("resultados")
             .EnumerateArray().Single(t => t.GetProperty("codigoTalento").GetString() == _analista);

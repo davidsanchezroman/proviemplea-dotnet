@@ -164,6 +164,27 @@ public sealed class PerfilApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Portafolio_heredado_no_se_expone_ni_se_borra_al_editar()
+    {
+        var cliente = await VecinoAsync();
+
+        Assert.Equal(HttpStatusCode.Created, (await cliente.PutAsJsonAsync(Ruta, Perfil())).StatusCode);
+        _app.EnBd(db =>
+        {
+            db.PerfilesLaborales.Single().PortafolioUrl = "https://portfolio.example.invalid/proyectos";
+            db.SaveChanges();
+        });
+
+        var actualizado = await cliente.PutAsJsonAsync(Ruta, Perfil(carrera: "Analista de datos"));
+        Assert.Equal(HttpStatusCode.OK, actualizado.StatusCode);
+        Assert.False((await actualizado.Content.ReadFromJsonAsync<JsonElement>())
+            .TryGetProperty("portafolioUrl", out _));
+        _app.EnBd(db => Assert.Equal(
+            "https://portfolio.example.invalid/proyectos",
+            db.PerfilesLaborales.Single().PortafolioUrl));
+    }
+
+    [Fact]
     public async Task Nivel_educacional_fuera_de_la_lista_se_rechaza()
     {
         var cliente = await VecinoAsync();

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import SolicitarIntermediacionModal from '../../components/empresa/SolicitarIntermediacionModal';
 import { empresaService, vitrinaService } from '../../services/api';
 import { ArrowLeft, Award, Briefcase, CheckCircle, Clock, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
 
@@ -21,7 +22,7 @@ const DetalleTalento = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
-    const [solicitando, setSolicitando] = useState(false);
+    const [solicitando, setSolicitando] = useState(false); // abre el modal de intermediación
 
     useEffect(() => {
         const carga = esCvCompleto ? empresaService.getCvCiego(solicitudId) : vitrinaService.getTalento(id);
@@ -30,21 +31,6 @@ const DetalleTalento = () => {
             .catch(err => setError(mensajeDeError(err, 'Talento no encontrado en la vitrina.')))
             .finally(() => setLoading(false));
     }, [id, solicitudId, esCvCompleto]);
-
-    const handleSolicitar = async () => {
-        setSolicitando(true);
-        setError('');
-        setMensaje('');
-        try {
-            const respuesta = await empresaService.solicitarTalentos([talento.codigoTalento]);
-            const solicitud = respuesta.data?.[0];
-            setMensaje(`Solicitud ${solicitud?.id ? `#${solicitud.id} ` : ''}registrada en estado "${solicitud?.estado || 'Pendiente OMIL'}". La OMIL revisará la solicitud.`);
-        } catch (err) {
-            setError(mensajeDeError(err, 'No fue posible registrar la solicitud a la OMIL.'));
-        } finally {
-            setSolicitando(false);
-        }
-    };
 
     if (loading) {
         return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="flex h-96 items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div></div>;
@@ -78,14 +64,25 @@ const DetalleTalento = () => {
                                 <p className="text-sm text-[#0F243E]">
                                     Empleadores, descripción de funciones y cursos se entregan cuando la OMIL autoriza tu solicitud.
                                 </p>
-                                <button onClick={handleSolicitar} disabled={solicitando}
+                                <button onClick={() => { setError(''); setMensaje(''); setSolicitando(true); }}
                                     className="rounded-xl px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
                                     style={{ backgroundColor: '#4198B4' }}>
-                                    {solicitando ? 'Enviando…' : 'Solicitar a OMIL'}
+                                    Solicitar a OMIL
                                 </button>
                             </div>
                         )}
                         {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}</div>}
+                        {solicitando && (
+                            <SolicitarIntermediacionModal
+                                talento={talento}
+                                onClose={() => setSolicitando(false)}
+                                onCreated={(solicitud) => {
+                                    setSolicitando(false);
+                                    setMensaje(`Solicitud ${solicitud?.id ? `#${solicitud.id} ` : ''}enviada a la OMIL. Puedes seguirla en Seguimiento.`);
+                                }}
+                                onDuplicate={() => setMensaje('Ya tienes una solicitud activa por este talento.')}
+                            />
+                        )}
                         {mensaje && <div role="status" className="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{mensaje}</div>}
 
                         <div className="bg-[#0F243E] rounded-2xl p-6 text-white">

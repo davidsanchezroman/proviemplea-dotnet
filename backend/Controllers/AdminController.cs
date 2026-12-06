@@ -47,7 +47,7 @@ public class AdminController : ControllerBase
     [HttpGet("vecinos")]
     [ProducesResponseType(typeof(PaginaDto<VecinoAdminDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaDto<VecinoAdminDto>>> ListarVecinos(
-        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada")] string estado = "Pendiente",
+        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos")] string estado = "Pendiente",
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
@@ -72,7 +72,7 @@ public class AdminController : ControllerBase
     [HttpGet("empresas")]
     [ProducesResponseType(typeof(PaginaDto<EmpresaAdminDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaDto<EmpresaAdminDto>>> ListarEmpresas(
-        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada")] string estado = "Pendiente",
+        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos")] string estado = "Pendiente",
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
@@ -127,46 +127,17 @@ public class AdminController : ControllerBase
             : Problem(resultado.Mensaje, statusCode: StatusCodes.Status404NotFound);
     }
 
-    /// <summary>
-    /// Seguimiento de solicitudes de talento (RF_08), por estado y de la más antigua a la más
-    /// reciente. Sin datos personales: el talento se identifica por su código.
-    /// </summary>
+    /// <summary>Solicitudes nuevas pendientes de gestión OMIL.</summary>
     [HttpGet("solicitudes-talento")]
-    [ProducesResponseType(typeof(PaginaDto<SolicitudTalentoAdminDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<PaginaDto<SolicitudTalentoAdminDto>>> ListarSolicitudesTalento(
-        [FromQuery, AllowedValues(null, EstadosSolicitudTalento.PendienteOmil, EstadosSolicitudTalento.Autorizada,
-            EstadosSolicitudTalento.Entrevista, EstadosSolicitudTalento.Contratado,
-            EstadosSolicitudTalento.NoSeleccionado, EstadosSolicitudTalento.Cerrada)] string? estado = null,
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
-        CancellationToken ct = default) =>
-        Ok(await _solicitudesTalento.ListarAsync(estado, pagina, tamanoPagina, ct: ct));
+    [ProducesResponseType(typeof(IReadOnlyList<SolicitudTalentoAdminDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult> ListarSolicitudesTalento(CancellationToken ct) =>
+        Ok(await _solicitudesTalento.ListarPendientesAsync(ct));
 
-    /// <summary>Detalle de una solicitud de talento con su historial de etapas.</summary>
-    [HttpGet("solicitudes-talento/{id:int}")]
-    [ProducesResponseType(typeof(SolicitudTalentoDetalleAdminDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult> ObtenerSolicitudTalento(int id, CancellationToken ct) =>
-        this.Responder(await _solicitudesTalento.ObtenerAsync(id, ct), Ok);
-
-    /// <summary>Autoriza a la empresa solicitante a recibir el CV ciego mediante la intermediación OMIL.</summary>
+    /// <summary>Inicia la gestión OMIL y habilita el acceso al CV ciego anónimo, sin liberar PII.</summary>
     [HttpPatch("solicitudes-talento/{id:int}/autorizar")]
     [ProducesResponseType(typeof(SolicitudTalentoAutorizadaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> AutorizarSolicitudTalento(int id, CancellationToken ct) =>
         this.Responder(await _solicitudesTalento.AutorizarAsync(User.Id(), id, ct), Ok);
-
-    /// <summary>
-    /// Registra la etapa del proceso de selección (Entrevista, Contratado, No seleccionado o
-    /// Cerrada). Al contratar, el talento sale de la vitrina y se cierran sus otras solicitudes.
-    /// </summary>
-    [HttpPatch("solicitudes-talento/{id:int}/etapa")]
-    [ProducesResponseType(typeof(SolicitudTalentoEtapaDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
-    public async Task<ActionResult> CambiarEtapaSolicitudTalento(
-        int id, [FromBody] CambiarEtapaSolicitudDto dto, CancellationToken ct) =>
-        this.Responder(await _solicitudesTalento.CambiarEtapaAsync(User.Id(), id, dto, ct), Ok);
 }

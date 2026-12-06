@@ -1,410 +1,237 @@
-// =============================================
-// PROVIEMPLEA - MENSAJES TALENTO
-// archivo: src/pages/talento/Mensajes.jsx
-// descripción: Bandeja de comunicación oficial
-// entre vecino/a y OMIL Municipal. Diseño
-// institucional con lista de conversaciones
-// y detalle del mensaje seleccionado.
-// =============================================
-
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Bell, Building2, CheckCheck, Clock3, Inbox, Loader2, Search } from 'lucide-react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import {
-    Search, Filter, MessageSquare, CheckCheck,
-    Clock, AlertTriangle, FileText, Info,
-    ChevronRight, Send, Paperclip, X
-} from 'lucide-react';
+import { useNotificaciones } from '../../context/NotificacionesContext';
+import { notificacionesTalentoService } from '../../services/api';
+import { formatearFechaRelativa } from '../../utils/formatters';
 
-// Aqui se implementará la lógica de carga de mensajes desde el backend usando el mensajesService
-//import { mensajesService } from '../../services/api';
-/*const [mensajes, setMensajes] = useState([]);
-const [loading, setLoading] = useState(true);
-
-useEffect(() => {
-  const cargar = async () => {
-    try {
-      const res = await mensajesService.getConversaciones();
-      setMensajes(res.data.data || []);
-    } catch {
-      setMensajes([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-  cargar();
-}, []); */
-
-// Mensajes de ejemplo
-const mensajesEjemplo = [
-    {
-        id: 1,
-        remitente: 'OMIL Providencia',
-        asunto: 'Validación de residencia',
-        preview: 'Tu certificado fue recibido y está en revisión.',
-        fecha: 'Hoy 09:15',
-        leido: false,
-        tipo: 'validacion',
-        mensajes: [
-            {
-                id: 1, emisor: 'OMIL Providencia', fecha: 'Hoy 09:15', esOmil: true,
-                texto: 'Estimado/a vecino/a, hemos recibido tu certificado de residencia y se encuentra actualmente en proceso de revisión por nuestro equipo. Te notificaremos el resultado en un plazo de 24 a 48 horas hábiles. Gracias por tu paciencia.'
-            }
-        ]
-    },
-    {
-        id: 2,
-        remitente: 'OMIL Providencia',
-        asunto: 'Documento observado',
-        preview: 'Necesitamos que vuelvas a subir tu certificado con mejor resolución.',
-        fecha: 'Ayer 14:30',
-        leido: false,
-        tipo: 'documentos',
-        mensajes: [
-            {
-                id: 1, emisor: 'OMIL Providencia', fecha: 'Ayer 14:30', esOmil: true,
-                texto: 'El certificado de residencia que subiste no tiene la resolución mínima requerida para su validación. Por favor sube nuevamente el documento con mayor claridad. El archivo debe ser PDF o imagen JPG/PNG de al menos 300 DPI.'
-            }
-        ]
-    },
-    {
-        id: 3,
-        remitente: 'OMIL Providencia',
-        asunto: 'Solicitud de intermediación OMIL',
-        preview: 'Una empresa solicitó a la OMIL revisar tu perfil laboral.',
-        fecha: 'Hace 2 días',
-        leido: true,
-        tipo: 'solicitudes',
-        mensajes: [
-            {
-                id: 1, emisor: 'OMIL Providencia', fecha: 'Hace 2 días', esOmil: true,
-                texto: 'Una empresa solicitó a la OMIL revisar tu perfil laboral. El equipo OMIL gestiona la solicitud y el contacto; la plataforma no entrega tu nombre, correo ni teléfono a la empresa.'
-            },
-            {
-                id: 2, emisor: 'Tú', fecha: 'Hace 2 días', esOmil: false,
-                texto: 'Gracias. La OMIL puede contactarme para coordinar los siguientes pasos.'
-            },
-            {
-                id: 3, emisor: 'OMIL Providencia', fecha: 'Hace 1 día', esOmil: true,
-                texto: 'La OMIL continuará la intermediación y te informará sobre los próximos pasos.'
-            }
-        ]
-    },
-    {
-        id: 4,
-        remitente: 'Sistema ProviEmplea',
-        asunto: 'Perfil incompleto',
-        preview: 'Agrega tus competencias técnicas para mejorar tu visibilidad.',
-        fecha: 'Hace 3 días',
-        leido: true,
-        tipo: 'informacion',
-        mensajes: [
-            {
-                id: 1, emisor: 'Sistema ProviEmplea', fecha: 'Hace 3 días', esOmil: true,
-                texto: 'Tu perfil tiene un 60% de completitud. Para aumentar tus posibilidades de ser contactado por empresas, te recomendamos agregar tus competencias técnicas, experiencia laboral y nivel de idiomas. Los perfiles completos tienen 3 veces más visibilidad en la vitrina.'
-            }
-        ]
-    },
-];
-
-
-const tipoIcono = {
-    validacion: { icon: CheckCheck, color: '#22C55E', bg: 'bg-green-100' },
-    documentos: { icon: FileText, color: '#EF4444', bg: 'bg-red-100' },
-    solicitudes: { icon: MessageSquare, color: '#4198B4', bg: 'bg-sky-100' },
-    informacion: { icon: Info, color: '#6366f1', bg: 'bg-indigo-100' },
-    procesos: { icon: Clock, color: '#F59E0B', bg: 'bg-yellow-100' },
+const fechaCompleta = (fecha) => {
+    if (!fecha) return '—';
+    const valor = new Date(fecha);
+    return Number.isNaN(valor.getTime())
+        ? fecha
+        : valor.toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
 };
 
-const filtros = [
-    { value: 'todos', label: 'Todos' },
-    { value: 'validacion', label: 'Validación' },
-    { value: 'solicitudes', label: 'Solicitudes' },
-    { value: 'procesos', label: 'Procesos' },
-    { value: 'documentos', label: 'Documentos' },
-    { value: 'informacion', label: 'Información' },
-];
-
 const Mensajes = () => {
-    const [mensajes, setMensajes] = useState(mensajesEjemplo);
-    const [seleccionado, setSeleccionado] = useState(mensajesEjemplo[0]);
+    const [avisos, setAvisos] = useState([]);
+    const [seleccionadoId, setSeleccionadoId] = useState(null);
     const [busqueda, setBusqueda] = useState('');
-    const [filtroActivo, setFiltroActivo] = useState('todos');
-    const [respuesta, setRespuesta] = useState('');
-    const [vistaMovil, setVistaMovil] = useState('lista');
+    const [soloNoLeidos, setSoloNoLeidos] = useState(false);
+    const [cargando, setCargando] = useState(true);
+    const [error, setError] = useState('');
+    const [errorLectura, setErrorLectura] = useState('');
+    const { marcarLeida, refrescar } = useNotificaciones();
 
-    const noLeidos = mensajes.filter(m => !m.leido).length;
+    useEffect(() => {
+        let activo = true;
+        notificacionesTalentoService.listarTodas()
+            .then(respuesta => {
+                if (!activo) return;
+                const items = respuesta.data.notificaciones?.resultados || [];
+                setAvisos(items);
+                setSeleccionadoId(items[0]?.id ?? null);
+            })
+            .catch(err => {
+                if (activo) setError(err.response?.data?.detail || 'No se pudieron cargar tus avisos.');
+            })
+            .finally(() => {
+                if (activo) setCargando(false);
+            });
+        return () => { activo = false; };
+    }, []);
 
-    const mensajesFiltrados = mensajes.filter(m => {
-        const coincideBusqueda = m.asunto.toLowerCase().includes(busqueda.toLowerCase()) ||
-            m.remitente.toLowerCase().includes(busqueda.toLowerCase());
-        const coincideFiltro = filtroActivo === 'todos' || m.tipo === filtroActivo;
-        return coincideBusqueda && coincideFiltro;
-    });
+    const avisosFiltrados = useMemo(() => {
+        const termino = busqueda.trim().toLocaleLowerCase('es-CL');
+        return avisos.filter(aviso => {
+            const texto = [aviso.titulo, aviso.mensaje, aviso.razonSocialEmpresa, aviso.cargoReferencia]
+                .filter(Boolean).join(' ').toLocaleLowerCase('es-CL');
+            return (!soloNoLeidos || !aviso.leida) && (!termino || texto.includes(termino));
+        });
+    }, [avisos, busqueda, soloNoLeidos]);
 
-    const seleccionar = (mensaje) => {
-        setSeleccionado(mensaje);
-        setMensajes(prev => prev.map(m => m.id === mensaje.id ? { ...m, leido: true } : m));
-        setVistaMovil('detalle');
+    const seleccionado = avisos.find(aviso => aviso.id === seleccionadoId);
+    const cantidadNoLeidos = avisos.filter(aviso => !aviso.leida).length;
+
+    const abrirAviso = async (aviso) => {
+        setSeleccionadoId(aviso.id);
+        setErrorLectura('');
+        if (aviso.leida) return;
+        try {
+            await marcarLeida(aviso.id);
+            setAvisos(prev => prev.map(item => item.id === aviso.id ? { ...item, leida: true } : item));
+        } catch (err) {
+            setErrorLectura(err.response?.data?.detail || 'No se pudo actualizar el estado de lectura.');
+        }
     };
 
-    const enviarRespuesta = () => {
-        if (!respuesta.trim()) return;
-        const nuevoMensaje = {
-            id: Date.now(), emisor: 'Tú',
-            fecha: 'Ahora', esOmil: false, texto: respuesta,
-        };
-        setMensajes(prev => prev.map(m =>
-            m.id === seleccionado.id
-                ? { ...m, mensajes: [...m.mensajes, nuevoMensaje] }
-                : m
-        ));
-        setSeleccionado(prev => ({
-            ...prev, mensajes: [...prev.mensajes, nuevoMensaje]
-        }));
-        setRespuesta('');
+    const marcarTodosLeidos = async () => {
+        setErrorLectura('');
+        const pendientes = avisos.filter(aviso => !aviso.leida);
+        try {
+            const resultados = await Promise.allSettled(pendientes.map(aviso =>
+                notificacionesTalentoService.marcarLeida(aviso.id)
+            ));
+            const fallo = resultados.find(resultado => resultado.status === 'rejected');
+            if (fallo) throw fallo.reason;
+            setAvisos(prev => prev.map(aviso => ({ ...aviso, leida: true })));
+            await refrescar();
+        } catch (err) {
+            setErrorLectura(err.response?.data?.detail || 'No se pudieron marcar todos los avisos como leídos.');
+            try {
+                const respuesta = await notificacionesTalentoService.listarTodas();
+                setAvisos(respuesta.data.notificaciones?.resultados || []);
+            } catch (errorCarga) {
+                const detalle = err.response?.data?.detail || 'No se pudieron marcar todos los avisos como leídos.';
+                const errorActualizacion = errorCarga.response?.data?.detail || 'Tampoco se pudo actualizar la bandeja.';
+                setErrorLectura(`${detalle} ${errorActualizacion}`);
+            }
+        }
     };
 
-    //al implementar el servicio real, reemplazar la función enviarRespuesta por una llamada al endpoint de respuesta del mensajesService, y actualizar el estado con la respuesta del backend para asegurar que el mensaje se guarde correctamente en la base de datos y se refleje en la conversación.
-    /*const enviarRespuesta = async () => {
-      if (!respuesta.trim()) return;
-      try {
-        const res = await mensajesService.responder(seleccionado.id, respuesta);
-        const nuevoMsg = res.data.data;
-        setMensajes(prev => prev.map(m =>
-          m.id === seleccionado.id
-            ? { ...m, mensajes: [...m.mensajes, nuevoMsg] }
-            : m
-        ));
-        setSeleccionado(prev => ({
-          ...prev, mensajes: [...prev.mensajes, nuevoMsg]
-        }));
-        setRespuesta('');
-      } catch {
-        alert('Error al enviar mensaje.');
-      }
-    };*/
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
             <Navbar />
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="flex-1 min-w-0">
-
-                        {/* Header */}
-                        <div className="flex items-center justify-between mb-6">
+                    <main className="min-w-0 flex-1 space-y-6">
+                        <header className="flex flex-wrap items-end justify-between gap-4">
                             <div>
-                                <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
-                                    Mensajes
-                                </h1>
-                                <p className="text-slate-500 text-sm mt-1">
-                                    {noLeidos > 0 ? `${noLeidos} mensaje${noLeidos > 1 ? 's' : ''} sin leer` : 'Todo al día'}
+                                <h1 className="text-2xl font-black text-[#0F243E]">Avisos de intermediación</h1>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    Actualizaciones de estado y mensajes que la OMIL comparte sobre tus procesos.
                                 </p>
                             </div>
-                        </div>
-
-                        {/* Panel principal */}
-                        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm
-              overflow-hidden flex" style={{ height: '70vh' }}>
-
-                            {/* Lista de conversaciones */}
-                            <div className={`w-full lg:w-80 border-r border-slate-100 flex flex-col
-                shrink-0 ${vistaMovil === 'detalle' ? 'hidden lg:flex' : 'flex'}`}>
-
-                                {/* Buscador */}
-                                <div className="p-4 border-b border-slate-100">
-                                    <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2
-                      w-4 h-4 text-slate-400" />
-                                        <input
-                                            type="search"
-                                            value={busqueda}
-                                            onChange={e => setBusqueda(e.target.value)}
-                                            placeholder="Buscar mensajes..."
-                                            className="w-full pl-9 pr-4 py-2 text-sm bg-slate-50 border
-                        border-slate-200 rounded-xl outline-none transition-all
-                        focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20"
-                                        />
-                                    </div>
-                                </div>
-
-                                {/* Filtros */}
-                                <div className="px-4 py-2 border-b border-slate-100 flex gap-1.5 overflow-x-auto">
-                                    {filtros.map(f => (
-                                        <button key={f.value}
-                                            onClick={() => setFiltroActivo(f.value)}
-                                            className="text-xs font-semibold px-3 py-1.5 rounded-lg
-                        whitespace-nowrap transition-all shrink-0"
-                                            style={{
-                                                backgroundColor: filtroActivo === f.value ? '#4198B4' : '#f1f5f9',
-                                                color: filtroActivo === f.value ? 'white' : '#64748b',
-                                            }}>
-                                            {f.label}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                {/* Lista mensajes */}
-                                <div className="flex-1 overflow-y-auto divide-y divide-slate-50">
-                                    {mensajesFiltrados.length === 0 ? (
-                                        <div className="p-8 text-center text-slate-400 text-sm">
-                                            No hay mensajes
-                                        </div>
-                                    ) : (
-                                        mensajesFiltrados.map(mensaje => {
-                                            const tipo = tipoIcono[mensaje.tipo] || tipoIcono.informacion;
-                                            const Icon = tipo.icon;
-                                            return (
-                                                <button key={mensaje.id}
-                                                    onClick={() => seleccionar(mensaje)}
-                                                    className={`w-full p-4 text-left transition-colors hover:bg-slate-50
-                            ${seleccionado?.id === mensaje.id ? 'bg-[#4198B4]/5 border-l-2' : ''}
-                            ${!mensaje.leido ? 'bg-blue-50/30' : ''}`}
-                                                    style={seleccionado?.id === mensaje.id
-                                                        ? { borderLeftColor: '#4198B4' } : {}}>
-                                                    <div className="flex items-start gap-3">
-                                                        <div className={`w-9 h-9 rounded-xl flex items-center
-                              justify-center shrink-0 ${tipo.bg}`}>
-                                                            <Icon className="w-4 h-4" style={{ color: tipo.color }} />
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <div className="flex items-center justify-between gap-2">
-                                                                <p className={`text-sm truncate
-                                  ${!mensaje.leido ? 'font-bold text-slate-800' : 'font-medium text-slate-600'}`}>
-                                                                    {mensaje.remitente}
-                                                                </p>
-                                                                <span className="text-[10px] text-slate-400 shrink-0">
-                                                                    {mensaje.fecha}
-                                                                </span>
-                                                            </div>
-                                                            <p className={`text-xs mt-0.5 truncate
-                                ${!mensaje.leido ? 'font-semibold text-slate-700' : 'text-slate-500'}`}>
-                                                                {mensaje.asunto}
-                                                            </p>
-                                                            <p className="text-xs text-slate-400 truncate mt-0.5">
-                                                                {mensaje.preview}
-                                                            </p>
-                                                        </div>
-                                                        {!mensaje.leido && (
-                                                            <div className="w-2 h-2 rounded-full shrink-0 mt-1"
-                                                                style={{ backgroundColor: '#4198B4' }} />
-                                                        )}
-                                                    </div>
-                                                </button>
-                                            );
-                                        })
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Detalle del mensaje */}
-                            <div className={`flex-1 flex flex-col min-w-0
-                ${vistaMovil === 'lista' ? 'hidden lg:flex' : 'flex'}`}>
-
-                                {seleccionado ? (
-                                    <>
-                                        {/* Header conversación */}
-                                        <div className="px-6 py-4 border-b border-slate-100 flex
-                      items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <button onClick={() => setVistaMovil('lista')}
-                                                    className="lg:hidden text-slate-400 hover:text-slate-600">
-                                                    <X className="w-5 h-5" />
-                                                </button>
-                                                <div>
-                                                    <h2 className="font-bold text-sm" style={{ color: '#0F243E' }}>
-                                                        {seleccionado.asunto}
-                                                    </h2>
-                                                    <p className="text-xs text-slate-500 mt-0.5">
-                                                        {seleccionado.remitente}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <span className="text-xs px-2.5 py-1 rounded-full font-semibold"
-                                                style={{ backgroundColor: '#4198B4', color: 'white' }}>
-                                                {filtros.find(f => f.value === seleccionado.tipo)?.label || 'General'}
-                                            </span>
-                                        </div>
-
-                                        {/* Mensajes */}
-                                        <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                                            {seleccionado.mensajes.map(msg => (
-                                                <div key={msg.id}
-                                                    className={`flex ${msg.esOmil ? 'justify-start' : 'justify-end'}`}>
-                                                    <div className={`max-w-lg rounded-2xl px-5 py-4 space-y-1
-                            ${msg.esOmil
-                                                            ? 'bg-slate-50 border border-slate-100'
-                                                            : 'text-white'}`}
-                                                        style={!msg.esOmil ? { backgroundColor: '#4198B4' } : {}}>
-                                                        <div className="flex items-center justify-between gap-4 mb-2">
-                                                            <p className={`text-xs font-bold
-                                ${msg.esOmil ? 'text-slate-700' : 'text-white/90'}`}>
-                                                                {msg.emisor}
-                                                            </p>
-                                                            <p className={`text-[10px]
-                                ${msg.esOmil ? 'text-slate-400' : 'text-white/70'}`}>
-                                                                {msg.fecha}
-                                                            </p>
-                                                        </div>
-                                                        <p className={`text-sm leading-relaxed
-                              ${msg.esOmil ? 'text-slate-600' : 'text-white'}`}>
-                                                            {msg.texto}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                        {/* Responder */}
-                                        <div className="px-6 py-4 border-t border-slate-100">
-                                            <div className="flex gap-3 items-end">
-                                                <div className="flex-1 relative">
-                                                    <textarea
-                                                        value={respuesta}
-                                                        onChange={e => setRespuesta(e.target.value)}
-                                                        placeholder="Escribe tu respuesta..."
-                                                        rows={2}
-                                                        className="w-full px-4 py-3 text-sm bg-slate-50 border
-                              border-slate-200 rounded-xl outline-none resize-none
-                              transition-all focus:border-[#4198B4]
-                              focus:ring-2 focus:ring-[#4198B4]/20"
-                                                        onKeyDown={e => {
-                                                            if (e.key === 'Enter' && !e.shiftKey) {
-                                                                e.preventDefault();
-                                                                enviarRespuesta();
-                                                            }
-                                                        }}
-                                                    />
-                                                </div>
-                                                <button
-                                                    onClick={enviarRespuesta}
-                                                    disabled={!respuesta.trim()}
-                                                    className="p-3 rounded-xl text-white transition-all
-                            disabled:opacity-50 disabled:cursor-not-allowed
-                            hover:opacity-90"
-                                                    style={{ backgroundColor: '#4198B4' }}
-                                                    aria-label="Enviar respuesta">
-                                                    <Send className="w-4 h-4" />
-                                                </button>
-                                            </div>
-                                            <p className="text-[10px] text-slate-400 mt-2">
-                                                Presiona Enter para enviar o Shift+Enter para nueva línea
-                                            </p>
-                                        </div>
-                                    </>
-                                ) : (
-                                    <div className="flex-1 flex items-center justify-center">
-                                        <div className="text-center">
-                                            <MessageSquare className="w-12 h-12 text-slate-200 mx-auto mb-3" />
-                                            <p className="text-slate-400 text-sm">
-                                                Selecciona un mensaje para leerlo
-                                            </p>
-                                        </div>
-                                    </div>
+                            <div className="flex items-center gap-3">
+                                <span className="rounded-full bg-[#E8F4F7] px-3 py-1.5 text-xs font-bold text-[#287A96]">
+                                    {cantidadNoLeidos} sin leer
+                                </span>
+                                {cantidadNoLeidos > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={marcarTodosLeidos}
+                                        className="inline-flex items-center gap-2 text-sm font-bold text-[#287A96] hover:underline"
+                                    >
+                                        <CheckCheck className="h-4 w-4" /> Marcar todos como leídos
+                                    </button>
                                 )}
                             </div>
-                        </div>
+                        </header>
+
+                        {(error || errorLectura) && (
+                            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                <AlertCircle className="h-5 w-5 shrink-0" />{error || errorLectura}
+                            </div>
+                        )}
+
+                        <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+                            <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 p-4">
+                                <div className="relative min-w-48 flex-1">
+                                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                                    <input
+                                        type="search"
+                                        value={busqueda}
+                                        onChange={event => setBusqueda(event.target.value)}
+                                        placeholder="Buscar avisos"
+                                        aria-label="Buscar avisos"
+                                        className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#4198B4]"
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setSoloNoLeidos(value => !value)}
+                                    aria-pressed={soloNoLeidos}
+                                    className={`rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${soloNoLeidos ? 'bg-[#0F243E] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                >
+                                    Solo sin leer
+                                </button>
+                            </div>
+
+                            {cargando ? (
+                                <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500">
+                                    <Loader2 className="h-5 w-5 animate-spin" /> Cargando avisos…
+                                </div>
+                            ) : avisosFiltrados.length === 0 ? (
+                                <div className="p-12 text-center">
+                                    <Inbox className="mx-auto mb-3 h-10 w-10 text-slate-300" />
+                                    <p className="font-bold text-slate-700">
+                                        {avisos.length ? 'No hay avisos que coincidan con el filtro.' : 'Todavía no tienes avisos.'}
+                                    </p>
+                                    <p className="mt-1 text-sm text-slate-500">
+                                        Las novedades de tus procesos aparecerán aquí.
+                                    </p>
+                                </div>
+                            ) : (
+                                <div className="grid min-w-0 divide-y divide-slate-100 lg:grid-cols-[minmax(18rem,0.8fr)_minmax(0,1.2fr)] lg:divide-x lg:divide-y-0">
+                                    <ul className="max-h-[36rem] overflow-y-auto divide-y divide-slate-100">
+                                        {avisosFiltrados.map(aviso => (
+                                            <li key={aviso.id}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => abrirAviso(aviso)}
+                                                    aria-current={seleccionadoId === aviso.id ? 'true' : undefined}
+                                                    className={`w-full p-4 text-left transition-colors hover:bg-slate-50 ${seleccionadoId === aviso.id ? 'bg-[#E8F4F7]/60' : ''}`}
+                                                >
+                                                    <div className="flex items-start gap-3">
+                                                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E8F4F7] text-[#287A96]">
+                                                            <Bell className="h-4 w-4" />
+                                                        </span>
+                                                        <span className="min-w-0 flex-1">
+                                                            <span className="flex items-start justify-between gap-2">
+                                                                <span className={`text-sm leading-5 ${aviso.leida ? 'font-semibold text-slate-700' : 'font-black text-[#0F243E]'}`}>
+                                                                    {aviso.titulo}
+                                                                </span>
+                                                                {!aviso.leida && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#4198B4]" />}
+                                                            </span>
+                                                            <span className="mt-1 block line-clamp-2 text-xs leading-5 text-slate-500">{aviso.mensaje}</span>
+                                                            <span className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                                                                <span>{aviso.razonSocialEmpresa}</span>
+                                                                <span>{formatearFechaRelativa(aviso.fechaUtc)}</span>
+                                                            </span>
+                                                        </span>
+                                                    </div>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+
+                                    {seleccionado && (
+                                        <article className="min-w-0 p-5 sm:p-7">
+                                            <div className="flex items-start gap-3">
+                                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E8F4F7] text-[#287A96]">
+                                                    <Building2 className="h-5 w-5" />
+                                                </span>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Actualización de tu proceso</p>
+                                                    <h2 className="mt-1 text-lg font-black text-[#0F243E]">{seleccionado.titulo}</h2>
+                                                </div>
+                                            </div>
+                                            <div className="mt-5 rounded-xl bg-slate-50 p-4">
+                                                <p className="whitespace-pre-line text-sm leading-6 text-slate-700">{seleccionado.mensaje}</p>
+                                            </div>
+                                            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+                                                <span>{seleccionado.razonSocialEmpresa}{seleccionado.cargoReferencia ? ` · ${seleccionado.cargoReferencia}` : ''}</span>
+                                                <span className="inline-flex items-center gap-1">
+                                                    <Clock3 className="h-3.5 w-3.5" />{fechaCompleta(seleccionado.fechaUtc)}
+                                                </span>
+                                            </div>
+                                            <Link
+                                                to={`/talento/solicitudes?solicitud=${seleccionado.idSolicitud}`}
+                                                className="mt-6 inline-flex items-center rounded-xl bg-[#0F243E] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#18385e]"
+                                            >
+                                                Ver seguimiento del proceso
+                                            </Link>
+                                            <p className="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
+                                                Este centro es solo de avisos; no es un chat. Para conversar o coordinar, espera el contacto directo de la OMIL.
+                                            </p>
+                                        </article>
+                                    )}
+                                </div>
+                            )}
+                        </section>
                     </main>
                 </div>
             </div>

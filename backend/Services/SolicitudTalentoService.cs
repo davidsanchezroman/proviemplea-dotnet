@@ -10,8 +10,6 @@ namespace ProviEmplea.Services;
 public sealed class SolicitudTalentoService : ISolicitudTalentoService
 {
     private const int MaximoCodigos = 50;
-    public const string MotivoCierrePorContratacion =
-        "Perfil no disponible: proceso finalizado en otra solicitud.";
     private readonly ApplicationDbContext _db;
     private readonly ILogger<SolicitudTalentoService> _logger;
     private readonly TimeProvider _reloj;
@@ -35,24 +33,40 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Prohibido(
                 "Tu empresa aún no ha sido aprobada por la OMIL. Podrás solicitar información cuando sea validada.");
 
-        if (dto.CodigosTalento is null
-            || dto.CodigosTalento.Count is < 1 or > MaximoCodigos
-            || dto.CodigosTalento.Any(string.IsNullOrWhiteSpace))
+        var usaCodigosLegacy = dto.CodigosTalento is not null;
+        var usaSolicitudesDetalladas = dto.Solicitudes is not null;
+        if (usaCodigosLegacy == usaSolicitudesDetalladas)
+            return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Invalido(
+                nameof(dto.CodigosTalento), "Envía una lista de códigos o una lista de solicitudes, no ambas.");
+
+        if (usaSolicitudesDetalladas
+            && (dto.Solicitudes!.Count is < 1 or > MaximoCodigos || dto.Solicitudes.Any(s => s is null)))
+            return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Invalido(
+                nameof(dto.Solicitudes), "Incluye entre 1 y 50 solicitudes válidas.");
+
+        var entradas = usaSolicitudesDetalladas
+            ? dto.Solicitudes!.Select(s => (s.CodigoTalento, s.CargoReferencia, s.MensajeEmpresa)).ToList()
+            : dto.CodigosTalento!.Select(c => (CodigoTalento: c, CargoReferencia: (string?)null, MensajeEmpresa: (string?)null)).ToList();
+        if (entradas.Count is < 1 or > MaximoCodigos || entradas.Any(e => string.IsNullOrWhiteSpace(e.CodigoTalento)))
             return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Invalido(
                 nameof(dto.CodigosTalento), "Incluye entre 1 y 50 códigos de talento válidos.");
 
-        var codigos = dto.CodigosTalento.Select(c => c.Trim()).ToList();
+        entradas = entradas.Select(e => (
+            CodigoTalento: e.CodigoTalento.Trim(),
+            CargoReferencia: TextoOpcional(e.CargoReferencia),
+            MensajeEmpresa: TextoOpcional(e.MensajeEmpresa))).ToList();
+        var codigos = entradas.Select(e => e.CodigoTalento).ToList();
         if (codigos.Distinct(StringComparer.Ordinal).Count() != codigos.Count)
             return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Invalido(
                 nameof(dto.CodigosTalento), "No repitas códigos de talento en la misma solicitud.");
 
-        var perfiles = new List<(string Codigo, int PerfilId)>(codigos.Count);
-        foreach (var codigo in codigos)
+        var perfiles = new List<(string Codigo, int PerfilId, string? CargoReferencia, string? MensajeEmpresa)>(codigos.Count);
+        foreach (var entrada in entradas)
         {
-            if (!CodigoTalento.TryParse(codigo, out var perfilId))
+            if (!CodigoTalento.TryParse(entrada.CodigoTalento, out var perfilId))
                 return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Invalido(
                     nameof(dto.CodigosTalento), "Incluye entre 1 y 50 códigos de talento válidos.");
-            perfiles.Add((codigo, perfilId));
+            perfiles.Add((entrada.CodigoTalento, perfilId, entrada.CargoReferencia, entrada.MensajeEmpresa));
         }
 
         var disponibles = await _db.Vitrina.AsNoTracking()
@@ -64,6 +78,13 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
                 nameof(dto.CodigosTalento), "Uno o más talentos ya no están disponibles en la vitrina.");
 
         var perfilIds = perfiles.Select(p => p.PerfilId).ToList();
+        var usuarioPorPerfil = await _db.PerfilesLaborales.AsNoTracking()
+            .Where(p => perfilIds.Contains(p.Id))
+            .ToDictionaryAsync(p => p.Id, p => p.UsuarioId, ct);
+        if (usuarioPorPerfil.Count != perfilIds.Count)
+            return Resultado<IReadOnlyList<SolicitudTalentoDto>>.Conflicto(
+                "Uno o más perfiles ya no están disponibles para la intermediación.");
+
         var yaSolicitados = await _db.SolicitudesTalento.AsNoTracking()
             .AnyAsync(s => s.EmpresaId == empresa.EmpresaId
                 && s.ProcesoActivo
@@ -77,21 +98,37 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
         {
             EmpresaId = empresa.EmpresaId,
             PerfilLaboralId = p.PerfilId,
-            Estado = EstadosSolicitudTalento.PendienteOmil,
+            CargoReferencia = p.CargoReferencia,
+            MensajeEmpresa = p.MensajeEmpresa,
+            Estado = EstadosSolicitudTalento.NuevaSolicitud,
             ProcesoActivo = true,
             FechaSolicitudUtc = ahora,
-            Historial =
-            [
-                new HistorialEtapaSolicitud
-                {
-                    EstadoNuevo = EstadosSolicitudTalento.PendienteOmil,
-                    ActorUsuarioId = usuarioId,
-                    FechaUtc = ahora,
-                },
-            ],
+            FechaUltimaActualizacionUtc = ahora,
         }).ToList();
 
         _db.SolicitudesTalento.AddRange(solicitudes);
+        foreach (var solicitud in solicitudes)
+        {
+            _db.BitacoraIntermediacion.Add(new BitacoraIntermediacion
+            {
+                Solicitud = solicitud,
+                ActorUsuarioId = usuarioId,
+                ActorRol = Roles.Empresa,
+                TipoAccion = TiposAccionIntermediacion.Creacion,
+                EstadoNuevo = EstadosSolicitudTalento.NuevaSolicitud,
+                Observacion = "Solicitud ingresada por la empresa para intermediación OMIL.",
+                FechaRegistro = ahora,
+            });
+            _db.NotificacionesIntermediacion.Add(new NotificacionIntermediacion
+            {
+                Solicitud = solicitud,
+                UsuarioId = usuarioPorPerfil[solicitud.PerfilLaboralId],
+                Tipo = TiposNotificacionIntermediacion.NuevaSolicitud,
+                Titulo = "Solicitud recibida por la OMIL",
+                Mensaje = "Una empresa solicitó que la OMIL gestione una intermediación asociada a tu CV ciego.",
+                FechaUtc = ahora,
+            });
+        }
         try
         {
             await _db.SaveChangesAsync(ct);
@@ -110,7 +147,9 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             codigoPorPerfil[s.PerfilLaboralId],
             s.Estado,
             s.ProcesoActivo,
-            s.FechaSolicitudUtc)).ToList();
+            s.FechaSolicitudUtc,
+            s.CargoReferencia,
+            s.FechaUltimaActualizacionUtc)).ToList();
 
         _logger.LogInformation(
             "Usuario {UsuarioId} registró {Cantidad} solicitudes de talento para la empresa {EmpresaId}",
@@ -122,18 +161,22 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
     public async Task<Resultado<SolicitudTalentoAutorizadaDto>> AutorizarAsync(
         int adminId, int solicitudId, CancellationToken ct = default)
     {
+        var adminHabilitado = await _db.Usuarios.AnyAsync(u =>
+            u.Id == adminId && u.TipoUsuario == Roles.AdminOmil && u.Activo, ct);
+        if (!adminHabilitado)
+            return Resultado<SolicitudTalentoAutorizadaDto>.Prohibido(
+                "La cuenta OMIL no está habilitada.");
+
         var solicitud = await _db.SolicitudesTalento
             .Include(s => s.PerfilLaboral)
             .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
         if (solicitud is null)
             return Resultado<SolicitudTalentoAutorizadaDto>.NoEncontrado(
                 "No existe una solicitud de talento con ese id.");
-        if (!solicitud.ProcesoActivo || solicitud.Estado != EstadosSolicitudTalento.PendienteOmil)
+        if (!solicitud.ProcesoActivo
+            || solicitud.Estado is not (EstadosSolicitudTalento.NuevaSolicitud or EstadosSolicitudTalento.PendienteOmil))
             return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
                 "La solicitud ya fue resuelta o el proceso ya no está activo.");
-        if (solicitud.PerfilLaboral.FechaContratacionUtc is not null)
-            return Resultado<SolicitudTalentoAutorizadaDto>.Conflicto(
-                "No se puede autorizar la entrega: el talento ya fue contratado. Cierra la solicitud.");
 
         var vecinoHabilitado = await _db.Usuarios.AnyAsync(u =>
             u.Id == solicitud.PerfilLaboral.UsuarioId
@@ -155,14 +198,29 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
                 "No se puede autorizar la entrega: el vecino no tiene consentimiento vigente para mostrar sus datos.");
 
         var ahora = _reloj.GetUtcNow();
-        solicitud.Estado = EstadosSolicitudTalento.Autorizada;
+        var estadoAnterior = solicitud.Estado;
+        solicitud.Estado = EstadosSolicitudTalento.EnGestion;
+        solicitud.IdEjecutivoOmilAsignado ??= adminId;
         solicitud.FechaAutorizacionUtc = ahora;
-        _db.HistorialEtapasSolicitud.Add(new HistorialEtapaSolicitud
+        solicitud.FechaUltimaActualizacionUtc = ahora;
+        _db.BitacoraIntermediacion.Add(new BitacoraIntermediacion
         {
-            SolicitudTalentoId = solicitud.Id,
-            EstadoAnterior = EstadosSolicitudTalento.PendienteOmil,
-            EstadoNuevo = EstadosSolicitudTalento.Autorizada,
+            IdSolicitud = solicitud.Id,
             ActorUsuarioId = adminId,
+            ActorRol = Roles.AdminOmil,
+            TipoAccion = TiposAccionIntermediacion.CambioEstado,
+            EstadoAnterior = estadoAnterior,
+            EstadoNuevo = EstadosSolicitudTalento.EnGestion,
+            Observacion = "Solicitud incorporada a gestión OMIL mediante la ruta compatible.",
+            FechaRegistro = ahora,
+        });
+        _db.NotificacionesIntermediacion.Add(new NotificacionIntermediacion
+        {
+            IdSolicitud = solicitud.Id,
+            UsuarioId = solicitud.PerfilLaboral.UsuarioId,
+            Tipo = TiposNotificacionIntermediacion.CambioEstado,
+            Titulo = "Tu proceso está en gestión",
+            Mensaje = "La OMIL comenzó a gestionar tu solicitud de intermediación.",
             FechaUtc = ahora,
         });
         _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
@@ -189,185 +247,25 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
 
         var codigo = CodigoTalento.Formatear(solicitud.PerfilLaboralId);
         _logger.LogInformation(
-            "Admin {AdminId} autorizó la entrega del CV ciego para la solicitud {SolicitudId}",
+            "Admin {AdminId} inició la gestión OMIL para la solicitud {SolicitudId}",
             adminId, solicitud.Id);
         return Resultado<SolicitudTalentoAutorizadaDto>.Ok(new SolicitudTalentoAutorizadaDto(
             solicitud.Id, codigo, solicitud.Estado, solicitud.ProcesoActivo, ahora));
     }
 
-    public async Task<Resultado<SolicitudTalentoEtapaDto>> CambiarEtapaAsync(
-        int adminId, int solicitudId, CambiarEtapaSolicitudDto dto, CancellationToken ct = default)
-    {
-        var solicitud = await _db.SolicitudesTalento
-            .Include(s => s.PerfilLaboral)
-            .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
-        if (solicitud is null)
-            return Resultado<SolicitudTalentoEtapaDto>.NoEncontrado(
-                "No existe una solicitud de talento con ese id.");
-
-        var anterior = solicitud.Estado;
-        var nuevo = dto.Estado;
-        if (!TransicionesSolicitudTalento.EsValida(anterior, nuevo))
-            return Resultado<SolicitudTalentoEtapaDto>.Conflicto(
-                $"No se puede pasar de \"{anterior}\" a \"{nuevo}\".");
-
-        var motivo = string.IsNullOrWhiteSpace(dto.Motivo) ? null : dto.Motivo.Trim();
-        if (TransicionesSolicitudTalento.RequiereMotivo(nuevo) && (motivo is null || motivo.Length < 10))
-            return Resultado<SolicitudTalentoEtapaDto>.Invalido(
-                nameof(dto.Motivo), "Indica el motivo (al menos 10 caracteres).");
-
-        var ahora = _reloj.GetUtcNow();
-        var cerradas = 0;
-        // La OMIL registra un hecho ya ocurrido: no se revalida al vecino (eso se hizo al autorizar).
-        // Una solicitud creada justo entre esta lectura y el guardado quedaría activa sobre un perfil
-        // contratado; no puede autorizarse (409 en AutorizarAsync) y la OMIL la cierra desde el listado.
-        if (nuevo == EstadosSolicitudTalento.Contratado)
-        {
-            if (solicitud.PerfilLaboral.FechaContratacionUtc is not null)
-                return Resultado<SolicitudTalentoEtapaDto>.Conflicto(
-                    "El talento ya figura como contratado en otro proceso.");
-
-            solicitud.PerfilLaboral.FechaContratacionUtc = ahora;
-            var otras = await _db.SolicitudesTalento
-                .Where(s => s.PerfilLaboralId == solicitud.PerfilLaboralId
-                    && s.Id != solicitud.Id && s.ProcesoActivo)
-                .ToListAsync(ct);
-            foreach (var otra in otras)
-            {
-                _db.HistorialEtapasSolicitud.Add(new HistorialEtapaSolicitud
-                {
-                    SolicitudTalentoId = otra.Id,
-                    EstadoAnterior = otra.Estado,
-                    EstadoNuevo = EstadosSolicitudTalento.Cerrada,
-                    ActorUsuarioId = adminId,
-                    Motivo = MotivoCierrePorContratacion,
-                    FechaUtc = ahora,
-                });
-                otra.Estado = EstadosSolicitudTalento.Cerrada;
-                otra.ProcesoActivo = false;
-            }
-            cerradas = otras.Count;
-        }
-
-        solicitud.Estado = nuevo;
-        solicitud.ProcesoActivo = !TransicionesSolicitudTalento.EsFinal(nuevo);
-        _db.HistorialEtapasSolicitud.Add(new HistorialEtapaSolicitud
-        {
-            SolicitudTalentoId = solicitud.Id,
-            EstadoAnterior = anterior,
-            EstadoNuevo = nuevo,
-            ActorUsuarioId = adminId,
-            Motivo = motivo,
-            FechaUtc = ahora,
-        });
-
-        try
-        {
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            _logger.LogWarning(ex, "Cambio de etapa concurrente de la solicitud {SolicitudId}", solicitudId);
-            return Resultado<SolicitudTalentoEtapaDto>.Conflicto(
-                "La solicitud fue modificada por otro administrador. Actualiza su estado e inténtalo nuevamente.");
-        }
-
-        _logger.LogInformation(
-            "Admin {AdminId} cambió la solicitud {SolicitudId} de {Anterior} a {Nuevo}; cerradas por contratación: {Cerradas}",
-            adminId, solicitud.Id, anterior, nuevo, cerradas);
-        return Resultado<SolicitudTalentoEtapaDto>.Ok(new SolicitudTalentoEtapaDto(
-            solicitud.Id, CodigoTalento.Formatear(solicitud.PerfilLaboralId), solicitud.Estado,
-            solicitud.ProcesoActivo, ahora, cerradas));
-    }
-
-    public async Task<Resultado<PaginaDto<SolicitudTalentoAdminDto>>> ListarDeEmpresaAsync(
-        int usuarioId, string? estado, int pagina, int tamanoPagina, CancellationToken ct = default)
-    {
-        var empresaId = await _db.UsuariosEmpresa.AsNoTracking()
-            .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo
-                && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada)
-            .Select(m => (int?)m.EmpresaId)
-            .SingleOrDefaultAsync(ct);
-        if (empresaId is null)
-            return Resultado<PaginaDto<SolicitudTalentoAdminDto>>.Prohibido(
-                "Tu empresa aún no ha sido aprobada por la OMIL.");
-
-        return Resultado<PaginaDto<SolicitudTalentoAdminDto>>.Ok(
-            await ListarAsync(estado, pagina, tamanoPagina, empresaId, ct));
-    }
-
-    public async Task<PaginaDto<SolicitudTalentoAdminDto>> ListarAsync(
-        string? estado, int pagina, int tamanoPagina, int? empresaId = null, CancellationToken ct = default)
-    {
-        var consulta = _db.SolicitudesTalento.AsNoTracking();
-        if (empresaId is not null)
-            consulta = consulta.Where(s => s.EmpresaId == empresaId);
-        if (!string.IsNullOrEmpty(estado))
-            consulta = consulta.Where(s => s.Estado == estado);
-
-        var total = await consulta.CountAsync(ct);
-        // La OMIL atiende por orden de llegada; la empresa ve primero sus solicitudes más recientes.
-        consulta = empresaId is null
-            ? consulta.OrderBy(s => s.FechaSolicitudUtc).ThenBy(s => s.Id)
-            : consulta.OrderByDescending(s => s.FechaSolicitudUtc).ThenByDescending(s => s.Id);
-        var filas = await consulta
-            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
-            .Select(s => new
-            {
+    public async Task<IReadOnlyList<SolicitudTalentoAdminDto>> ListarPendientesAsync(CancellationToken ct = default) =>
+        await _db.SolicitudesTalento.AsNoTracking()
+            .Where(s => s.ProcesoActivo
+                && (s.Estado == EstadosSolicitudTalento.NuevaSolicitud
+                    || s.Estado == EstadosSolicitudTalento.PendienteOmil))
+            .OrderBy(s => s.FechaSolicitudUtc).ThenBy(s => s.Id)
+            .Select(s => new SolicitudTalentoAdminDto(
                 s.Id,
-                s.PerfilLaboralId,
-                s.EmpresaId,
+                CodigoTalento.Formatear(s.PerfilLaboralId),
                 s.Empresa.RazonSocial,
                 s.Estado,
-                s.ProcesoActivo,
-                s.FechaSolicitudUtc,
-                s.FechaAutorizacionUtc,
-                UltimoCambio = s.Historial.Max(h => (DateTimeOffset?)h.FechaUtc),
-            })
+                s.FechaSolicitudUtc))
             .ToListAsync(ct);
-
-        var resultados = filas.Select(f => new SolicitudTalentoAdminDto(
-            f.Id, CodigoTalento.Formatear(f.PerfilLaboralId), f.EmpresaId, f.RazonSocial, f.Estado,
-            f.ProcesoActivo, f.FechaSolicitudUtc, f.FechaAutorizacionUtc,
-            f.UltimoCambio ?? f.FechaSolicitudUtc)).ToList();
-        return new PaginaDto<SolicitudTalentoAdminDto>(
-            pagina, tamanoPagina, total, (int)Math.Ceiling(total / (double)tamanoPagina), resultados);
-    }
-
-    public async Task<Resultado<SolicitudTalentoDetalleAdminDto>> ObtenerAsync(
-        int solicitudId, CancellationToken ct = default)
-    {
-        var fila = await _db.SolicitudesTalento.AsNoTracking()
-            .Where(s => s.Id == solicitudId)
-            .Select(s => new
-            {
-                s.Id,
-                s.PerfilLaboralId,
-                s.EmpresaId,
-                s.Empresa.RazonSocial,
-                s.Estado,
-                s.ProcesoActivo,
-                s.FechaSolicitudUtc,
-                s.FechaAutorizacionUtc,
-            })
-            .SingleOrDefaultAsync(ct);
-        if (fila is null)
-            return Resultado<SolicitudTalentoDetalleAdminDto>.NoEncontrado(
-                "No existe una solicitud de talento con ese id.");
-
-        var historial = await _db.HistorialEtapasSolicitud.AsNoTracking()
-            .Where(h => h.SolicitudTalentoId == solicitudId)
-            .OrderBy(h => h.FechaUtc).ThenBy(h => h.Id)
-            .Select(h => new EtapaSolicitudDto(h.EstadoAnterior, h.EstadoNuevo, h.Motivo, h.FechaUtc))
-            .ToListAsync(ct);
-
-        var solicitud = new SolicitudTalentoAdminDto(
-            fila.Id, CodigoTalento.Formatear(fila.PerfilLaboralId), fila.EmpresaId,
-            fila.RazonSocial, fila.Estado, fila.ProcesoActivo, fila.FechaSolicitudUtc,
-            fila.FechaAutorizacionUtc,
-            historial.Count > 0 ? historial[^1].FechaUtc : fila.FechaSolicitudUtc);
-        return Resultado<SolicitudTalentoDetalleAdminDto>.Ok(new SolicitudTalentoDetalleAdminDto(solicitud, historial));
-    }
 
     public async Task<Resultado<TalentoDto>> ObtenerCvCiegoAsync(
         int usuarioId, int solicitudId, CancellationToken ct = default)
@@ -407,13 +305,11 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
         if (solicitud is null)
             return Resultado<TalentoDto>.NoEncontrado(
                 "No existe una solicitud de talento de esta empresa con ese id.");
-        // Solo en "Autorizada": desde la entrevista la intermediación la lleva la OMIL.
-        if (!solicitud.ProcesoActivo)
+        if (!solicitud.ProcesoActivo
+            || (solicitud.Estado != EstadosSolicitudTalento.EnGestion
+                && solicitud.Estado != EstadosSolicitudTalento.DerivadoEmpresa))
             return Resultado<TalentoDto>.Prohibido(
-                "El proceso de esta solicitud ya finalizó; el CV ciego ya no está disponible.");
-        if (solicitud.Estado != EstadosSolicitudTalento.Autorizada)
-            return Resultado<TalentoDto>.Prohibido(
-                "La OMIL no tiene autorizada la entrega del CV ciego para esta solicitud en su etapa actual.");
+                "La OMIL aún no ha autorizado la entrega del CV ciego para esta solicitud.");
         if (!solicitud.Activo || solicitud.TipoUsuario != Roles.Vecino
             || solicitud.EstadoValidacion != EstadosValidacion.Aprobada)
             return Resultado<TalentoDto>.Prohibido(
@@ -448,4 +344,7 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
 
         return Resultado<TalentoDto>.Ok(TalentoVitrinaMapper.ADto(cvCiego));
     }
+
+    private static string? TextoOpcional(string? texto) =>
+        string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
 }

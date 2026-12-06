@@ -89,9 +89,61 @@ export const talentoService = {
     addCurso: (datos) => api.post('/vecinos/me/perfil/cursos', datos),
     updateCurso: (id, datos) => api.put(`/vecinos/me/perfil/cursos/${id}`, datos),
     deleteCurso: (id) => api.delete(`/vecinos/me/perfil/cursos/${id}`),
-    getMisSolicitudes: () => Promise.resolve({ data: [] }),
+    getMisSolicitudes: ({ pagina = 1, tamanoPagina = 50 } = {}) =>
+        api.get('/vecinos/me/intermediaciones', { params: { pagina, tamanoPagina } }),
+    getTodasMisSolicitudes: async () => {
+        const primera = await api.get('/vecinos/me/intermediaciones', {
+            params: { pagina: 1, tamanoPagina: 50 },
+        });
+        const paginasRestantes = Array.from(
+            { length: Math.max(0, (primera.data.totalPaginas || 1) - 1) },
+            (_, indice) => api.get('/vecinos/me/intermediaciones', {
+                params: { pagina: indice + 2, tamanoPagina: 50 },
+            })
+        );
+        const restantes = await Promise.all(paginasRestantes);
+        return {
+            data: {
+                ...primera.data,
+                resultados: [
+                    ...(primera.data.resultados || []),
+                    ...restantes.flatMap(respuesta => respuesta.data.resultados || []),
+                ],
+            },
+        };
+    },
+    getDetalleIntermediacion: (id) => api.get(`/vecinos/me/intermediaciones/${id}`),
     getEstadisticas: () => Promise.resolve({ data: [] }),
-    getHistorial: () => Promise.resolve({ data: [] }),
+};
+
+export const notificacionesTalentoService = {
+    listar: ({ pagina = 1, tamanoPagina = 20 } = {}) =>
+        api.get('/vecinos/me/notificaciones', { params: { pagina, tamanoPagina } }),
+    listarTodas: async () => {
+        const primera = await api.get('/vecinos/me/notificaciones', {
+            params: { pagina: 1, tamanoPagina: 50 },
+        });
+        const paginasRestantes = Array.from(
+            { length: Math.max(0, (primera.data.notificaciones?.totalPaginas || 1) - 1) },
+            (_, indice) => api.get('/vecinos/me/notificaciones', {
+                params: { pagina: indice + 2, tamanoPagina: 50 },
+            })
+        );
+        const restantes = await Promise.all(paginasRestantes);
+        return {
+            data: {
+                ...primera.data,
+                notificaciones: {
+                    ...primera.data.notificaciones,
+                    resultados: [
+                        ...(primera.data.notificaciones?.resultados || []),
+                        ...restantes.flatMap(respuesta => respuesta.data.notificaciones?.resultados || []),
+                    ],
+                },
+            },
+        };
+    },
+    marcarLeida: (id) => api.patch(`/vecinos/me/notificaciones/${id}/leida`),
 };
 
 export const vitrinaService = {
@@ -121,10 +173,39 @@ export const empresaService = {
     getUsuarios: () => api.get('/empresas/me/usuarios'),
     addUsuario: (datos) => api.post('/empresas/me/usuarios', datos),
     deleteUsuario: (id) => api.delete(`/empresas/me/usuarios/${id}`),
-    solicitarTalentos: (codigosTalento) =>
-        api.post('/empresas/me/solicitudes-talento', { codigosTalento }),
-    getSolicitudes: (params) => api.get('/empresas/me/solicitudes-talento', { params }),
     getCvCiego: (solicitudId) => api.get(`/empresas/me/solicitudes-talento/${solicitudId}/cv-ciego`),
+    crearIntermediacion: (solicitudes) =>
+        api.post('/empresa/intermediaciones', { solicitudes }),
+    getIntermediaciones: ({ pagina = 1, tamanoPagina = 50 } = {}) =>
+        api.get('/empresa/intermediaciones', { params: { pagina, tamanoPagina } }),
+    getTodasIntermediaciones: async () => {
+        const primera = await api.get('/empresa/intermediaciones', {
+            params: { pagina: 1, tamanoPagina: 50 },
+        });
+        const paginasRestantes = Array.from(
+            { length: Math.max(0, (primera.data.totalPaginas || 1) - 1) },
+            (_, indice) => api.get('/empresa/intermediaciones', {
+                params: { pagina: indice + 2, tamanoPagina: 50 },
+            })
+        );
+        const restantes = await Promise.all(paginasRestantes);
+        return {
+            data: {
+                ...primera.data,
+                resultados: [
+                    ...(primera.data.resultados || []),
+                    ...restantes.flatMap(respuesta => respuesta.data.resultados || []),
+                ],
+            },
+        };
+    },
+};
+
+export const intermediacionOmilService = {
+    listar: (filtros = {}) => api.get('/omil/intermediaciones', { params: filtros }),
+    detalle: (id) => api.get(`/omil/intermediaciones/${id}`),
+    cambiarEstado: (id, datos) => api.patch(`/omil/intermediaciones/${id}/estado`, datos),
+    agregarBitacora: (id, datos) => api.post(`/omil/intermediaciones/${id}/bitacora`, datos),
 };
 
 export const solicitudService = {
@@ -151,12 +232,6 @@ export const adminService = {
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
-    // Seguimiento OMIL paginado (PB_16): se piden solo las pendientes de autorizar.
-    getSolicitudesTalentoPendientes: (pagina = 1) =>
-        api.get('/admin/solicitudes-talento', { params: { estado: 'Pendiente OMIL', pagina, tamanoPagina: 50 } }),
-    autorizarSolicitudTalento: (id) =>
-        api.patch(`/admin/solicitudes-talento/${id}/autorizar`),
-    getSolicitudes: () => Promise.resolve({ data: [] }),
     getEstadisticas: async () => {
         const [talentosAprobados, talentosPendientes, empresasAprobadas, empresasPendientes] =
             await Promise.all([

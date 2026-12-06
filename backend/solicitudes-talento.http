@@ -2,6 +2,7 @@
 @token = reemplazar-por-el-token-del-login
 @adminToken = reemplazar-por-el-token-admin-omil
 @solicitudId = reemplazar-por-el-id-recibido-al-crear
+@omilToken = reemplazar-por-el-token-admin-omil
 
 ### Registrar solicitudes de información para la OMIL
 POST {{baseUrl}}/api/empresas/me/solicitudes-talento
@@ -33,51 +34,69 @@ Authorization: Bearer {{adminToken}}
 GET {{baseUrl}}/api/empresas/me/solicitudes-talento/{{solicitudId}}/cv-ciego
 Authorization: Bearer {{token}}
 
-### Registrar una etapa del proceso (solo AdminOMIL): Entrevista, Contratado, No seleccionado o Cerrada
-PATCH {{baseUrl}}/api/admin/solicitudes-talento/{{solicitudId}}/etapa
-Authorization: Bearer {{adminToken}}
+### Crear intermediaciones con datos asociados por talento
+POST {{baseUrl}}/api/empresa/intermediaciones
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "estado": "Entrevista"
+  "solicitudes": [
+    {
+      "codigoTalento": "TAL-000001",
+      "cargoReferencia": "Analista de sistemas",
+      "mensajeEmpresa": "Solicitamos apoyo OMIL para coordinar una entrevista."
+    },
+    {
+      "codigoTalento": "TAL-000002",
+      "cargoReferencia": "Desarrollador backend",
+      "mensajeEmpresa": "Buscamos experiencia con servicios web."
+    }
+  ]
 }
 
-### Cerrar o marcar "No seleccionado" exige un motivo de al menos 10 caracteres
-PATCH {{baseUrl}}/api/admin/solicitudes-talento/{{solicitudId}}/etapa
-Authorization: Bearer {{adminToken}}
+### Listar intermediaciones propias sin datos personales
+GET {{baseUrl}}/api/empresa/intermediaciones?pagina=1&tamanoPagina=20
+Authorization: Bearer {{token}}
+
+### Bandeja OMIL con KPIs y filtros
+GET {{baseUrl}}/api/omil/intermediaciones?estado=NuevaSolicitud&soloInclusionLey21015=false&pagina=1&tamanoPagina=20
+Authorization: Bearer {{omilToken}}
+
+### Buscar por código, nombre, RUN, empresa o cargo (solo OMIL)
+GET {{baseUrl}}/api/omil/intermediaciones?busqueda=TAL-000001
+Authorization: Bearer {{omilToken}}
+
+### Consultar detalle 360°; registra el acceso a PII
+GET {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}
+Authorization: Bearer {{omilToken}}
+
+### Iniciar gestión OMIL
+PATCH {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}/estado
+Authorization: Bearer {{omilToken}}
 Content-Type: application/json
 
 {
-  "estado": "No seleccionado",
-  "motivo": "La empresa eligió a otra persona para el cargo."
+  "estado": "EnGestion",
+  "observacion": "Se asigna el caso y se inicia contacto con el talento."
 }
 
-### Contratar: el talento sale de la vitrina y se cierran sus otras solicitudes activas
-PATCH {{baseUrl}}/api/admin/solicitudes-talento/{{solicitudId}}/etapa
-Authorization: Bearer {{adminToken}}
+### Agregar una nota de seguimiento
+POST {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}/bitacora
+Authorization: Bearer {{omilToken}}
 Content-Type: application/json
 
 {
-  "estado": "Contratado"
+  "tipoAccion": "Llamada",
+  "observacion": "Se contactó al talento y confirmó interés en conocer la oferta."
 }
 
-### Seguimiento OMIL: solicitudes por estado (los estados con espacio van codificados, %20)
-GET {{baseUrl}}/api/admin/solicitudes-talento?estado=Pendiente%20OMIL&pagina=1&tamanoPagina=20
-Authorization: Bearer {{adminToken}}
-
-### Detalle con historial de etapas
-GET {{baseUrl}}/api/admin/solicitudes-talento/{{solicitudId}}
-Authorization: Bearer {{adminToken}}
-
-### Estadísticas de empleabilidad (solo AdminOMIL)
-GET {{baseUrl}}/api/admin/estadisticas
-Authorization: Bearer {{adminToken}}
-
-### El vecino contratado vuelve a publicarse en la vitrina (token de vecino)
-PATCH {{baseUrl}}/api/vecinos/me/perfil/disponibilidad
-Authorization: Bearer {{vecinoToken}}
+### Cerrar sin colocación; el motivo es obligatorio
+PATCH {{baseUrl}}/api/omil/intermediaciones/{{solicitudId}}/estado
+Authorization: Bearer {{omilToken}}
 Content-Type: application/json
 
 {
-  "disponible": true
+  "estado": "CerradoSinColocacion",
+  "observacion": "El proceso se cierra sin contratación.",
+  "motivoCierre": "La persona no está disponible para el cargo."
 }

@@ -8,8 +8,8 @@ using ProviEmplea.Services;
 namespace ProviEmplea.Api.Tests.Services;
 
 /// <summary>
-/// Reglas de SolicitudTalentoService que no se ven por HTTP (PB_16): dos administradores
-/// cambiando la misma solicitud a la vez, y la regla de 1 a 50 códigos por lote (PB_12).
+/// Reglas de solicitudes que no se ven por HTTP: dos administradores cambiando la misma
+/// solicitud a la vez (IntermediacionService, PB_16) y la regla de 1 a 50 códigos por lote (PB_12).
 /// </summary>
 public sealed class SolicitudTalentoServiceTests
 {
@@ -25,24 +25,24 @@ public sealed class SolicitudTalentoServiceTests
         using var ctx2 = new ContextoPruebas(_opciones);
         // ctx2 carga la solicitud antes de que ctx1 guarde su cambio.
         _ = await ctx2.SolicitudesTalento.Include(s => s.PerfilLaboral).SingleAsync(s => s.Id == solicitudId);
-        var servicio1 = Servicio(ctx1);
-        var servicio2 = Servicio(ctx2);
+        var servicio1 = Intermediacion(ctx1);
+        var servicio2 = Intermediacion(ctx2);
 
-        var primero = await servicio1.CambiarEtapaAsync(adminId, solicitudId,
-            new CambiarEtapaSolicitudDto { Estado = EstadosSolicitudTalento.Entrevista });
-        var segundo = await servicio2.CambiarEtapaAsync(adminId, solicitudId,
-            new CambiarEtapaSolicitudDto { Estado = EstadosSolicitudTalento.NoSeleccionado, Motivo = "La empresa eligió a otra persona." });
+        var primero = await servicio1.CambiarEstadoAsync(adminId, solicitudId,
+            Estado(EstadosSolicitudTalento.DerivadoEmpresa));
+        var segundo = await servicio2.CambiarEstadoAsync(adminId, solicitudId,
+            Estado(EstadosSolicitudTalento.CerradoSinColocacion, "La empresa eligió a otra persona."));
 
         Assert.True(primero.Exito);
         Assert.Equal(TipoError.Conflicto, segundo.Error);
         using var verificacion = new ContextoPruebas(_opciones);
-        Assert.Equal(EstadosSolicitudTalento.Entrevista, verificacion.SolicitudesTalento.Single().Estado);
+        Assert.Equal(EstadosSolicitudTalento.DerivadoEmpresa, verificacion.SolicitudesTalento.Single().Estado);
     }
 
     [Fact]
-    public async Task Contratar_un_perfil_ya_contratado_es_conflicto()
+    public async Task Colocar_un_perfil_ya_colocado_es_conflicto()
     {
-        var (solicitudId, adminId) = SembrarSolicitudAutorizada();
+        var (solicitudId, adminId) = SembrarSolicitudAutorizada(EstadosSolicitudTalento.DerivadoEmpresa);
         using (var db = new ContextoPruebas(_opciones))
         {
             db.PerfilesLaborales.Single().FechaContratacionUtc = DateTimeOffset.UtcNow.AddDays(-1);
@@ -50,18 +50,18 @@ public sealed class SolicitudTalentoServiceTests
         }
         using var ctx = new ContextoPruebas(_opciones);
 
-        var resultado = await Servicio(ctx).CambiarEtapaAsync(adminId, solicitudId,
-            new CambiarEtapaSolicitudDto { Estado = EstadosSolicitudTalento.Contratado });
+        var resultado = await Intermediacion(ctx).CambiarEstadoAsync(adminId, solicitudId,
+            Estado(EstadosSolicitudTalento.Colocado));
 
         Assert.Equal(TipoError.Conflicto, resultado.Error);
         using var verificacion = new ContextoPruebas(_opciones);
-        Assert.Equal(EstadosSolicitudTalento.Autorizada, verificacion.SolicitudesTalento.Single().Estado);
+        Assert.Equal(EstadosSolicitudTalento.DerivadoEmpresa, verificacion.SolicitudesTalento.Single().Estado);
     }
 
     [Fact]
-    public async Task Contratar_mientras_otra_solicitud_se_autoriza_deja_una_sola_operacion()
+    public async Task Colocar_mientras_otra_solicitud_se_autoriza_deja_una_sola_operacion()
     {
-        var (solicitudId, adminId) = SembrarSolicitudAutorizada();
+        var (solicitudId, adminId) = SembrarSolicitudAutorizada(EstadosSolicitudTalento.DerivadoEmpresa);
         int pendienteId;
         using (var db = new ContextoPruebas(_opciones))
         {
@@ -82,15 +82,15 @@ public sealed class SolicitudTalentoServiceTests
         // Ambos leen el estado inicial antes de que cualquiera guarde.
         _ = await ctxAutoriza.SolicitudesTalento.Include(s => s.PerfilLaboral).SingleAsync(s => s.Id == pendienteId);
         _ = await ctxContrata.SolicitudesTalento.ToListAsync();
-        var contratacion = await Servicio(ctxContrata).CambiarEtapaAsync(adminId, solicitudId,
-            new CambiarEtapaSolicitudDto { Estado = EstadosSolicitudTalento.Contratado });
+        var contratacion = await Intermediacion(ctxContrata).CambiarEstadoAsync(adminId, solicitudId,
+            Estado(EstadosSolicitudTalento.Colocado));
 
         var autorizacion = await Servicio(ctxAutoriza).AutorizarAsync(adminId, pendienteId);
 
         Assert.True(contratacion.Exito);
         Assert.Equal(TipoError.Conflicto, autorizacion.Error);
         using var verificacion = new ContextoPruebas(_opciones);
-        Assert.Equal(EstadosSolicitudTalento.Cerrada, verificacion.SolicitudesTalento.Single(s => s.Id == pendienteId).Estado);
+        Assert.Equal(EstadosSolicitudTalento.CerradoSinColocacion, verificacion.SolicitudesTalento.Single(s => s.Id == pendienteId).Estado);
     }
 
     [Theory]
@@ -112,11 +112,12 @@ public sealed class SolicitudTalentoServiceTests
         var resultado = await Servicio(ctx).CrearAsync(usuarioEmpresa, new CrearSolicitudesTalentoDto { CodigosTalento = codigos });
 
         Assert.Equal(TipoError.Validacion, resultado.Error);
-        Assert.Contains("entre 1 y 50", resultado.Mensaje);
+        // Sin lista, el servicio pide elegir entre códigos y solicitudes detalladas (/api/empresa/intermediaciones).
+        Assert.Contains(cantidad is null ? "lista de códigos" : "entre 1 y 50", resultado.Mensaje);
         Assert.Empty(ctx.SolicitudesTalento);
     }
 
-    private (int SolicitudId, int AdminId) SembrarSolicitudAutorizada()
+    private (int SolicitudId, int AdminId) SembrarSolicitudAutorizada(string estado = EstadosSolicitudTalento.EnGestion)
     {
         using var db = new ContextoPruebas(_opciones);
         var rubro = DatosPrueba.SembrarRubros(db);
@@ -128,7 +129,7 @@ public sealed class SolicitudTalentoServiceTests
         {
             EmpresaId = empresaId,
             PerfilLaboralId = perfilId,
-            Estado = EstadosSolicitudTalento.Autorizada,
+            Estado = estado,
         };
         db.SolicitudesTalento.Add(solicitud);
         db.SaveChanges();
@@ -137,4 +138,10 @@ public sealed class SolicitudTalentoServiceTests
 
     private static SolicitudTalentoService Servicio(ContextoPruebas db) =>
         new(db, NullLogger<SolicitudTalentoService>.Instance, TimeProvider.System);
+
+    private static IntermediacionService Intermediacion(ContextoPruebas db) =>
+        new(db, Servicio(db), TimeProvider.System, NullLogger<IntermediacionService>.Instance);
+
+    private static CambiarEstadoIntermediacionDto Estado(string estado, string? motivoCierre = null) =>
+        new() { Estado = estado, Observacion = $"Cambio a {estado} en la prueba.", MotivoCierre = motivoCierre };
 }

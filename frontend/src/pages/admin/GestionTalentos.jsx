@@ -26,19 +26,27 @@ const estadoColors = {
 const GestionTalentos = () => {
     const [talentos, setTalentos] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [errorCarga, setErrorCarga] = useState('');
     const [busqueda, setBusqueda] = useState('');
-    const [filtroEstado, setFiltroEstado] = useState('');
+    const [filtroEstado, setFiltroEstado] = useState('Todos');
+    const [pagina, setPagina] = useState(1);
+    const [totalPaginas, setTotalPaginas] = useState(1);
+    const [totalResultados, setTotalResultados] = useState(0);
     const [validando, setValidando] = useState(null);
 
-    useEffect(() => { cargar(); }, []);
+    useEffect(() => { cargar({ estado: 'Todos', pagina: 1, tamanoPagina: 50 }); }, []);
 
     const cargar = async (params = {}) => {
         setLoading(true);
+        setErrorCarga('');
         try {
             const res = await adminService.getUsuarios(params);
             setTalentos(res.data.resultados || []);
-        } catch {
-            setTalentos([]);
+            setPagina(res.data.pagina || 1);
+            setTotalPaginas(res.data.totalPaginas || 1);
+            setTotalResultados(res.data.totalResultados || 0);
+        } catch (err) {
+            setErrorCarga(err.response?.data?.detail || 'No fue posible cargar los talentos.');
         } finally {
             setLoading(false);
         }
@@ -60,7 +68,7 @@ const GestionTalentos = () => {
 
     const talentosFiltrados = talentos.filter(t => {
         const coincideBusqueda = (t.email || t.nombreCompleto || '').toLowerCase().includes(busqueda.toLowerCase());
-        const coincideEstado = !filtroEstado || t.estadoValidacion === filtroEstado;
+        const coincideEstado = filtroEstado === 'Todos' || t.estadoValidacion === filtroEstado;
         return coincideBusqueda && coincideEstado;
     });
 
@@ -96,15 +104,11 @@ const GestionTalentos = () => {
                             <select value={filtroEstado}
                                 onChange={e => {
                                     setFiltroEstado(e.target.value);
-                                    if (e.target.value) {
-                                        cargar({ estado: e.target.value, tamanoPagina: 50 });
-                                    } else {
-                                        cargar({ tamanoPagina: 50 });
-                                    }
+                                    cargar({ estado: e.target.value, pagina: 1, tamanoPagina: 50 });
                                 }}
                                 className="px-3 py-2.5 text-sm border border-slate-200 rounded-xl
                   outline-none text-slate-600 focus:border-[#4198B4]">
-                                <option value="">Todos los estados</option>
+                                <option value="Todos">Todos los estados</option>
                                 <option value="Pendiente">Pendiente</option>
                                 <option value="Aprobada">Aprobada</option>
                                 <option value="Rechazada">Rechazada</option>
@@ -118,6 +122,15 @@ const GestionTalentos = () => {
                                     {[1, 2, 3, 4, 5].map(i => (
                                         <div key={i} className="h-14 bg-slate-50 rounded-xl animate-pulse" />
                                     ))}
+                                </div>
+                            ) : errorCarga ? (
+                                <div className="p-16 text-center space-y-3">
+                                    <p className="text-red-600 text-sm">{errorCarga}</p>
+                                    <button
+                                        onClick={() => cargar({ estado: filtroEstado, pagina, tamanoPagina: 50 })}
+                                        className="text-sm font-bold text-[#4198B4] hover:underline">
+                                        Reintentar
+                                    </button>
                                 </div>
                             ) : talentosFiltrados.length === 0 ? (
                                 <div className="p-16 text-center">
@@ -202,6 +215,25 @@ const GestionTalentos = () => {
                                 </table>
                             )}
                         </div>
+                        {!loading && !errorCarga && totalResultados > 50 && (
+                            <div className="flex items-center justify-between text-sm text-slate-500">
+                                <span>{totalResultados} talentos · Página {pagina} de {totalPaginas}</span>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        onClick={() => cargar({ estado: filtroEstado, pagina: pagina - 1, tamanoPagina: 50 })}
+                                        disabled={pagina <= 1}
+                                        className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">
+                                        Anterior
+                                    </button>
+                                    <button
+                                        onClick={() => cargar({ estado: filtroEstado, pagina: pagina + 1, tamanoPagina: 50 })}
+                                        disabled={pagina >= totalPaginas}
+                                        className="flex items-center gap-1 rounded-lg border border-slate-200 px-3 py-2 disabled:opacity-40">
+                                        Siguiente <ChevronRight className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </main>
                 </div>
             </div>

@@ -11,7 +11,8 @@ import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { empresaService, vitrinaService } from '../../services/api';
-import { Search, Filter, Eye, Users, Briefcase, CheckCircle, Loader2 } from 'lucide-react';
+import SolicitarIntermediacionModal from '../../components/empresa/SolicitarIntermediacionModal';
+import { Search, Eye, Users, Briefcase } from 'lucide-react';
 
 const FILTROS_INICIALES = {
     nivelEducacional: '',
@@ -33,15 +34,37 @@ const VitrinaTalentos = () => {
     const [talentos, setTalentos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [busqueda, setBusqueda] = useState('');
+    const [solicitudesActivas, setSolicitudesActivas] = useState(new Set());
+    const [cargandoSolicitudes, setCargandoSolicitudes] = useState(true);
+    const [errorSolicitudes, setErrorSolicitudes] = useState('');
+    const [talentoSeleccionado, setTalentoSeleccionado] = useState(null);
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
-    const [solicitando, setSolicitando] = useState(null);
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
     const navigate = useNavigate();
 
     useEffect(() => {
         cargar();
+        cargarSolicitudesActivas();
     }, []);
+
+    const cargarSolicitudesActivas = async () => {
+        setCargandoSolicitudes(true);
+        setErrorSolicitudes('');
+        try {
+            const respuesta = await empresaService.getTodasIntermediaciones();
+            const solicitudes = respuesta.data.resultados || [];
+            setSolicitudesActivas(new Set(
+                solicitudes
+                    .filter(item => !['Colocado', 'CerradoSinColocacion'].includes(item.estado))
+                    .map(item => item.codigoTalento)
+            ));
+        } catch (err) {
+            setErrorSolicitudes(err.response?.data?.detail || 'No se pudo verificar el estado de tus solicitudes.');
+        } finally {
+            setCargandoSolicitudes(false);
+        }
+    };
 
     const cargar = async (params = {}) => {
         setLoading(true);
@@ -70,21 +93,16 @@ const VitrinaTalentos = () => {
         });
     };
 
-    const handleSolicitar = async (codigoTalento) => {
-        setSolicitando(codigoTalento);
+    const marcarSolicitudActiva = (codigoTalento) => {
+        setSolicitudesActivas(prev => new Set([...prev, codigoTalento]));
+    };
+
+    const handleSolicitudCreada = (solicitud) => {
+        if (solicitud?.codigoTalento) marcarSolicitudActiva(solicitud.codigoTalento);
         setError('');
-        setMensaje('');
-        try {
-            const respuesta = await empresaService.solicitarTalentos([codigoTalento]);
-            const solicitud = Array.isArray(respuesta.data) ? respuesta.data[0] : respuesta.data;
-            setMensaje(`Solicitud ${solicitud?.id ? `#${solicitud.id} ` : ''}para ${codigoTalento} registrada en estado "${solicitud?.estado || 'Pendiente OMIL'}". La OMIL revisará la solicitud.`);
-        } catch (err) {
-            const data = err.response?.data;
-            const errores = data?.errors && Object.values(data.errors).flat();
-            setError(data?.detail || data?.title || errores?.[0] || 'No fue posible registrar la solicitud a la OMIL.');
-        } finally {
-            setSolicitando(null);
-        }
+        setMensaje(`La solicitud ${solicitud?.id ? `#${solicitud.id} ` : ''}quedó enviada a la OMIL. El equipo municipal coordinará el contacto.`);
+        setTalentoSeleccionado(null);
+        cargarSolicitudesActivas();
     };
 
     return (
@@ -232,6 +250,11 @@ const VitrinaTalentos = () => {
                                 {mensaje}
                             </div>
                         )}
+                        {errorSolicitudes && (
+                            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                {errorSolicitudes} Puedes enviar una solicitud; el servidor impedirá duplicados activos.
+                            </div>
+                        )}
 
                         {/* Grid de talentos */}
                         {loading ? (
@@ -336,17 +359,23 @@ const VitrinaTalentos = () => {
                                                 Ver perfil
                                             </button>
                                             <button
-                                                onClick={() => handleSolicitar(talento.codigoTalento)}
-                                                disabled={solicitando === talento.codigoTalento}
+                                                onClick={() => setTalentoSeleccionado(talento)}
+                                                disabled={cargandoSolicitudes || solicitudesActivas.has(talento.codigoTalento)}
                                                 className="flex-1 py-2 text-xs font-bold rounded-xl text-white
                           transition-opacity hover:opacity-90 disabled:opacity-60
                           flex items-center justify-center gap-1"
-                                                style={{ backgroundColor: '#0F243E' }}>
-                                                {solicitando === talento.codigoTalento
-                                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                    : 'Solicitar a OMIL'}
+                                                style={{ backgroundColor: solicitudesActivas.has(talento.codigoTalento) ? '#64748b' : '#0F243E' }}>
+                                                {solicitudesActivas.has(talento.codigoTalento)
+                                                    ? 'Solicitud enviada'
+                                                    : 'Solicitar intermediación OMIL'}
                                             </button>
                                         </div>
+                                        <SolicitarIntermediacionModal
+                                            talento={talentoSeleccionado}
+                                            onClose={() => setTalentoSeleccionado(null)}
+                                            onCreated={handleSolicitudCreada}
+                                            onDuplicate={marcarSolicitudActiva}
+                                        />
                                     </div>
                                 ))}
                             </div>

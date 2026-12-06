@@ -126,9 +126,8 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
                 return Resultado<SolicitudAnonimizacionDto>.Conflicto(
                     "La cuenta tiene postulaciones activas. Deben cerrarse o contar con una base de conservación aprobada antes de anonimizar.");
 
-            // Una empresa en proceso con el vecino (Pendiente OMIL, Autorizada o Entrevista) perdería
+            // Una empresa en proceso con el vecino (NuevaSolicitud, EnGestion o DerivadoEmpresa) perdería
             // la trazabilidad: la OMIL debe finalizar esas solicitudes antes de anonimizar.
-            // ProcesoActivo equivale a esos tres estados (CK_SolicitudesTalento_ProcesoActivo, V16).
             var tieneSolicitudTalentoActiva = await _db.SolicitudesTalento.AnyAsync(s =>
                 s.PerfilLaboral.UsuarioId == usuario.Id && s.ProcesoActivo, ct);
             if (tieneSolicitudTalentoActiva)
@@ -157,6 +156,7 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
                 _db.CursosComplementarios.RemoveRange(cursos);
                 perfil.CarreraOcupacion = "Perfil anonimizado";
                 perfil.ResumenLaboral = null;
+                perfil.PortafolioUrl = null;
                 perfil.NivelEducacional = "Básica";
                 perfil.AnosExperiencia = 0;
                 perfil.PretensionRenta = null;

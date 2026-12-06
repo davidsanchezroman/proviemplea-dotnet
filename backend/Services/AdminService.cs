@@ -26,7 +26,9 @@ public class AdminService : IAdminService
     public async Task<PaginaDto<VecinoAdminDto>> ListarVecinosAsync(int adminId, string estado, int pagina, int tamanoPagina, CancellationToken ct = default)
     {
         var consulta = _db.Usuarios.AsNoTracking()
-            .Where(u => u.TipoUsuario == Roles.Vecino && u.EstadoValidacion == estado);
+            .Where(u => u.TipoUsuario == Roles.Vecino);
+        if (estado != "Todos")
+            consulta = consulta.Where(u => u.EstadoValidacion == estado);
         var total = await consulta.CountAsync(ct);
         var filas = await consulta
             .OrderBy(u => u.FechaRegistro).ThenBy(u => u.Id)   // los más antiguos primero: se atienden por orden de llegada
@@ -77,7 +79,9 @@ public class AdminService : IAdminService
 
     public async Task<PaginaDto<EmpresaAdminDto>> ListarEmpresasAsync(int adminId, string estado, int pagina, int tamanoPagina, CancellationToken ct = default)
     {
-        var consulta = _db.Empresas.AsNoTracking().Where(e => e.EstadoValidacion == estado);
+        var consulta = _db.Empresas.AsNoTracking();
+        if (estado != "Todos")
+            consulta = consulta.Where(e => e.EstadoValidacion == estado);
         var total = await consulta.CountAsync(ct);
         var filas = await consulta
             .OrderBy(e => e.FechaRegistro).ThenBy(e => e.Id)
