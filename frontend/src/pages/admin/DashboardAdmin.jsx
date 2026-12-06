@@ -45,13 +45,16 @@ const DashboardAdmin = () => {
         cargar();
     }, []);
 
+    const porEstado = estadisticas?.solicitudesPorEstado ?? {};
+    const solicitudesActivas = ['NuevaSolicitud', 'EnGestion', 'DerivadoEmpresa']
+        .reduce((suma, estado) => suma + (porEstado[estado] ?? 0), 0);
     const kpis = [
-        { label: 'Total talentos', valor: estadisticas?.total_talentos ?? 0, icon: Users, color: '#4198B4' },
-        { label: 'Empresas activas', valor: estadisticas?.total_empresas ?? 0, icon: Building2, color: '#6366f1' },
-        { label: 'Solicitudes activas', valor: estadisticas?.solicitudes_activas ?? 0, icon: Briefcase, color: '#22C55E' },
-        { label: 'Pendientes validación', valor: estadisticas?.pendientes_validacion ?? 0, icon: Clock, color: '#F59E0B' },
-        { label: 'Contratados', valor: estadisticas?.contratados ?? 0, icon: CheckCircle, color: '#22C55E' },
-        { label: 'Procesos activos', valor: estadisticas?.procesos_activos ?? 0, icon: BarChart3, color: '#EF4444' },
+        { label: 'Vecinos aprobados', valor: estadisticas?.vecinosAprobados ?? 0, icon: Users, color: '#4198B4' },
+        { label: 'Empresas aprobadas', valor: estadisticas?.empresasAprobadas ?? 0, icon: Building2, color: '#6366f1' },
+        { label: 'Solicitudes activas', valor: solicitudesActivas, icon: Briefcase, color: '#22C55E' },
+        { label: 'Pendientes validación', valor: estadisticas?.pendientesValidacion ?? 0, icon: Clock, color: '#F59E0B' },
+        { label: 'Colocados', valor: estadisticas?.contratados ?? 0, icon: CheckCircle, color: '#22C55E' },
+        { label: 'Talentos en vitrina', valor: estadisticas?.talentosEnVitrina ?? 0, icon: BarChart3, color: '#EF4444' },
     ];
 
     const accesosRapidos = [

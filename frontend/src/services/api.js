@@ -232,22 +232,18 @@ export const adminService = {
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
+    // Métricas reales de GET /admin/estadisticas (RF_08) más las cuentas por validar,
+    // que esa ruta no incluye.
     getEstadisticas: async () => {
-        const [talentosAprobados, talentosPendientes, empresasAprobadas, empresasPendientes] =
-            await Promise.all([
-                api.get('/admin/vecinos', { params: { estado: 'Aprobada', pagina: 1, tamanoPagina: 1 } }),
-                api.get('/admin/vecinos', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
-                api.get('/admin/empresas', { params: { estado: 'Aprobada', pagina: 1, tamanoPagina: 1 } }),
-                api.get('/admin/empresas', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
-            ]);
+        const [estadisticas, vecinosPendientes, empresasPendientes] = await Promise.all([
+            api.get('/admin/estadisticas'),
+            api.get('/admin/vecinos', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
+            api.get('/admin/empresas', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
+        ]);
         return {
             data: {
-                total_talentos: talentosAprobados.data.totalResultados,
-                total_empresas: empresasAprobadas.data.totalResultados,
-                solicitudes_activas: 0,
-                pendientes_validacion: talentosPendientes.data.totalResultados + empresasPendientes.data.totalResultados,
-                contratados: 0,
-                procesos_activos: 0,
+                ...estadisticas.data,
+                pendientesValidacion: vecinosPendientes.data.totalResultados + empresasPendientes.data.totalResultados,
             },
         };
     },

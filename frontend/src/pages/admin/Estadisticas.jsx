@@ -1,45 +1,56 @@
 // =============================================
 // PROVIEMPLEA - ESTADÍSTICAS ADMIN
 // archivo: src/pages/admin/Estadisticas.jsx
-// descripción: Dashboard de estadísticas y
-// analíticas del sistema para la OMIL.
+// descripción: Métricas de empleabilidad de la OMIL
+// (GET /api/admin/estadisticas, RF_08).
 // =============================================
 
 import { useState, useEffect } from 'react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { adminService } from '../../services/api';
+import { ESTADOS_INTERMEDIACION } from '../../constants/api';
 import {
     Users, Building2, Briefcase, CheckCircle,
-    TrendingUp, BarChart3, PieChart, Clock
+    TrendingUp, BarChart3, PieChart, Clock, Eye, Timer
 } from 'lucide-react';
+
+const COLORES_ESTADO = {
+    NuevaSolicitud: '#3B82F6',
+    EnGestion: '#F59E0B',
+    DerivadoEmpresa: '#8B5CF6',
+    Colocado: '#22C55E',
+    CerradoSinColocacion: '#94a3b8',
+};
+
+const porcentaje = (parte, total) => (total ? Math.round((parte / total) * 100) : 0);
 
 const Estadisticas = () => {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
     useEffect(() => {
-        const cargar = async () => {
-            try {
-                const res = await adminService.getEstadisticas();
-                setStats(res.data.data);
-            } catch {
-                setStats(null);
-            } finally {
-                setLoading(false);
-            }
-        };
-        cargar();
+        adminService.getEstadisticas()
+            .then(res => setStats(res.data))
+            .catch(() => setError('No se pudieron cargar las estadísticas. Intenta nuevamente.'))
+            .finally(() => setLoading(false));
     }, []);
 
+    const total = stats?.solicitudesTotales ?? 0;
+    const tasa = stats?.tasaContratacion;
+    const dias = stats?.diasPromedioSolicitudAContratacion;
     const kpis = [
-        { label: 'Total talentos', valor: stats?.total_talentos ?? 0, icon: Users, color: '#4198B4', desc: 'Vecinos registrados' },
-        { label: 'Empresas activas', valor: stats?.total_empresas ?? 0, icon: Building2, color: '#6366f1', desc: 'Empresas socias' },
-        { label: 'Solicitudes totales', valor: stats?.total_solicitudes ?? 0, icon: Briefcase, color: '#22C55E', desc: 'Procesos iniciados' },
-        { label: 'Contratados', valor: stats?.contratados ?? 0, icon: CheckCircle, color: '#F59E0B', desc: 'Colocaciones exitosas' },
-        { label: 'Pendientes validación', valor: stats?.pendientes_validacion ?? 0, icon: Clock, color: '#EF4444', desc: 'En espera de revisión' },
-        { label: 'Tasa de éxito', valor: stats?.total_solicitudes ? `${Math.round((stats?.contratados / stats?.total_solicitudes) * 100)}%` : '0%', icon: TrendingUp, color: '#0F243E', desc: 'Solicitudes exitosas' },
+        { label: 'Vecinos aprobados', valor: stats?.vecinosAprobados ?? 0, icon: Users, color: '#4198B4', desc: 'Cuentas validadas por la OMIL' },
+        { label: 'Talentos en vitrina', valor: stats?.talentosEnVitrina ?? 0, icon: Eye, color: '#0EA5E9', desc: 'Visibles para las empresas' },
+        { label: 'Empresas aprobadas', valor: stats?.empresasAprobadas ?? 0, icon: Building2, color: '#6366f1', desc: 'Empresas validadas' },
+        { label: 'Pendientes validación', valor: stats?.pendientesValidacion ?? 0, icon: Clock, color: '#EF4444', desc: 'Vecinos y empresas en revisión' },
+        { label: 'Solicitudes totales', valor: total, icon: Briefcase, color: '#22C55E', desc: 'Procesos de intermediación' },
+        { label: 'Colocados', valor: stats?.contratados ?? 0, icon: CheckCircle, color: '#F59E0B', desc: 'Solicitudes en estado Colocada' },
+        { label: 'Tasa de colocación', valor: tasa == null ? 'Sin datos' : `${Math.round(tasa * 1000) / 10}%`, icon: TrendingUp, color: '#0F243E', desc: 'Colocados sobre procesos finalizados' },
+        { label: 'Días a la colocación', valor: dias == null ? 'Sin datos' : dias, icon: Timer, color: '#4198B4', desc: 'Promedio desde la solicitud' },
     ];
+    const contratadosLey = stats?.contratadosLey21015;
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -54,14 +65,20 @@ const Estadisticas = () => {
                                 Estadísticas del sistema
                             </h1>
                             <p className="text-slate-500 text-sm mt-1">
-                                Analíticas y reportes de ProviEmplea.
+                                Métricas de empleabilidad de ProviEmplea.
                             </p>
                         </div>
 
+                        {error && (
+                            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                {error}
+                            </div>
+                        )}
+
                         {/* KPIs */}
-                        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                            {kpis.map((kpi, idx) => (
-                                <div key={idx} className="bg-white rounded-2xl border border-slate-100
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            {kpis.map((kpi) => (
+                                <div key={kpi.label} className="bg-white rounded-2xl border border-slate-100
                   shadow-sm p-5">
                                     <div className="flex items-center justify-between mb-3">
                                         <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
@@ -71,7 +88,7 @@ const Estadisticas = () => {
                                         </div>
                                     </div>
                                     <p className="text-3xl font-black" style={{ color: '#0F243E' }}>
-                                        {loading ? '—' : kpi.valor}
+                                        {loading || error ? '—' : kpi.valor}
                                     </p>
                                     <p className="text-xs text-slate-400 mt-1">{kpi.desc}</p>
                                 </div>
@@ -85,49 +102,42 @@ const Estadisticas = () => {
                                 <BarChart3 className="w-4 h-4" style={{ color: '#4198B4' }} />
                                 Distribución de solicitudes por estado
                             </h2>
-                            <div className="space-y-3">
-                                {[
-                                    { label: 'Solicitado', color: '#3B82F6', porcentaje: 30 },
-                                    { label: 'Contactado', color: '#F59E0B', porcentaje: 25 },
-                                    { label: 'Entrevista', color: '#8B5CF6', porcentaje: 20 },
-                                    { label: 'Seleccionado', color: '#22C55E', porcentaje: 15 },
-                                    { label: 'No seleccionado', color: '#EF4444', porcentaje: 7 },
-                                    { label: 'Cerrado', color: '#94a3b8', porcentaje: 3 },
-                                ].map((item) => (
-                                    <div key={item.label}>
-                                        <div className="flex items-center justify-between mb-1">
-                                            <p className="text-xs font-semibold text-slate-600">{item.label}</p>
-                                            <p className="text-xs text-slate-400">{item.porcentaje}%</p>
-                                        </div>
-                                        <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                            <div className="h-full rounded-full transition-all duration-700"
-                                                style={{ width: `${item.porcentaje}%`, backgroundColor: item.color }} />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
+                            <ul className="space-y-3">
+                                {Object.entries(ESTADOS_INTERMEDIACION).map(([estado, { label }]) => {
+                                    const cantidad = stats?.solicitudesPorEstado?.[estado] ?? 0;
+                                    const pct = porcentaje(cantidad, total);
+                                    return (
+                                        <li key={estado} data-estado={estado}>
+                                            <div className="flex items-center justify-between mb-1">
+                                                <p className="text-xs font-semibold text-slate-600">{label}</p>
+                                                <p className="text-xs text-slate-400">{cantidad} ({pct}%)</p>
+                                            </div>
+                                            <div aria-hidden="true" className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                                                <div className="h-full rounded-full transition-all duration-700"
+                                                    style={{ width: `${pct}%`, backgroundColor: COLORES_ESTADO[estado] }} />
+                                            </div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
                         </div>
 
-                        {/* Info Ley 21.015 */}
+                        {/* Ley 21.015 */}
                         <div className="bg-purple-50 rounded-2xl border border-purple-100 p-6">
                             <h2 className="font-bold text-sm mb-4 flex items-center gap-2 text-purple-800">
                                 <PieChart className="w-4 h-4" />
                                 Inclusión Laboral — Ley 21.015
                             </h2>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                                {[
-                                    { label: 'Talentos Ley 21.015', valor: stats?.talentos_ley21015 ?? 0 },
-                                    { label: 'Contratados Ley 21.015', valor: stats?.contratados_ley21015 ?? 0 },
-                                    { label: 'Empresas inclusivas', valor: stats?.empresas_inclusivas ?? 0 },
-                                ].map(({ label, valor }) => (
-                                    <div key={label} className="bg-white rounded-xl p-4 border border-purple-100">
-                                        <p className="text-2xl font-black text-purple-700">
-                                            {loading ? '—' : valor}
-                                        </p>
-                                        <p className="text-xs text-purple-600 mt-1">{label}</p>
-                                    </div>
-                                ))}
+                            <div className="bg-white rounded-xl p-4 border border-purple-100 max-w-xs">
+                                <p className="text-2xl font-black text-purple-700">
+                                    {loading || error ? '—' : contratadosLey ?? '1 a 4'}
+                                </p>
+                                <p className="text-xs text-purple-600 mt-1">Colocados con Ley 21.015</p>
                             </div>
+                            <p className="text-xs text-purple-700 mt-3">
+                                Solo cuenta a quienes autorizaron el uso de este dato. Las cifras de 1 a 4 se
+                                muestran como rango para no permitir identificar a las personas.
+                            </p>
                         </div>
 
                     </main>
