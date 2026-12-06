@@ -177,6 +177,8 @@ public sealed partial class AuditoriaPiiApiTests : IDisposable
         using var empresa = await _app.ClienteAutenticadoAsync(EmailEmpresa, Clave);
         var creada = await empresa.PostAsJsonAsync("/api/empresas/me/solicitudes-talento", new { codigosTalento = new[] { _codigo } });
         Assert.Equal(HttpStatusCode.Created, creada.StatusCode);
+        // La única escritura de la empresa sobre el vecino: su respuesta tampoco trae datos personales.
+        Assert.True(SinDatosPersonales(await creada.Content.ReadAsStringAsync()), "POST de solicitud entrega PII");
         var id = (await creada.Content.ReadFromJsonAsync<JsonElement>())[0].GetProperty("id").GetInt32();
 
         using var admin = await _app.ClienteAutenticadoAsync(EmailAdmin, Clave);
