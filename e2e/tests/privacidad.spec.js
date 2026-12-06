@@ -2,7 +2,7 @@
 // la vitrina, pantalla del titular y resolución de anonimizaciones por la OMIL.
 // Los vecinos que se crean usan correos @e2e.invalid y se rechazan al terminar.
 import { test, expect } from '@playwright/test';
-import { api, loginApi, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
+import { api, estadoAlmacenado, FRONT, loginApi, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
 
 // Estas pruebas inician sesión con vecinos nuevos: si chocan con el límite de 10 logins por
 // minuto, loginApi espera 61 s y reintenta, así que necesitan más que los 30 s por defecto.
@@ -83,6 +83,37 @@ test.describe('Anonimización (panel OMIL)', () => {
       expect(deNuevo.token).toBeTruthy();
     } finally {
       await rechazarCuenta(vecino.id); // limpieza aunque falle una verificación
+    }
+  });
+});
+
+test.describe('Cambio de contraseña', () => {
+  test('E2E-52 el titular cambia su contraseña y vuelve a ingresar con la nueva', async ({ browser }) => {
+    test.setTimeout(CON_LOGIN);
+    const vecino = await registrarVecinoE2E('2');
+    try {
+      const contexto = await browser.newContext({ storageState: estadoAlmacenado(await loginApi(vecino.email, vecino.password)) });
+      const page = await contexto.newPage();
+      await page.goto(`${FRONT}/cuenta/privacidad`);
+      const seccion = page.getByRole('region', { name: 'Cambiar contraseña' });
+      const nueva = 'OtraClaveE2E2026!';
+
+      // La actual errónea la rechaza la API y el error queda junto al campo.
+      await seccion.getByLabel('Contraseña actual').fill('NoEsMiClave2026!');
+      await seccion.getByLabel(/Contraseña nueva/).fill(nueva);
+      await seccion.getByLabel('Repite la contraseña nueva').fill(nueva);
+      await seccion.getByRole('button', { name: 'Cambiar contraseña' }).click();
+      await expect(seccion.locator('#clave-contrasenaActual-error')).toBeVisible();
+
+      await seccion.getByLabel('Contraseña actual').fill(vecino.password);
+      await seccion.getByRole('button', { name: 'Cambiar contraseña' }).click();
+      await expect(seccion.getByRole('status')).toHaveText(/Tu contraseña fue cambiada/);
+      await contexto.close();
+
+      await expect(loginApi(vecino.email, vecino.password)).rejects.toThrow(/HTTP 401/);
+      expect((await loginApi(vecino.email, nueva)).token).toBeTruthy();
+    } finally {
+      await rechazarCuenta(vecino.id);
     }
   });
 });
