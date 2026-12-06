@@ -26,7 +26,7 @@ const Navbar = () => {
     const [notifAbierto, setNotifAbierto] = useState(false);
     const [submenuAbierto, setSubmenuAbierto] = useState(false);
     const [errorOperacion, setErrorOperacion] = useState('');
-    const { usuario, logout, esTalento, esEmpresa, esAdmin } = useAuth();
+    const { logout, esTalento, esEmpresa, esAdmin, sesionPorVencer } = useAuth();
     const {
         notificaciones: avisosTalento,
         noLeidas: noLeidasTalento,
@@ -228,11 +228,11 @@ const Navbar = () => {
                                 <div className="w-8 h-8 rounded-full flex items-center justify-center
                   text-white font-bold text-sm"
                                     style={{ backgroundColor: '#4198B4' }}>
-                                    {usuario?.correo?.charAt(0).toUpperCase()}
+                                    {getRolLabel().charAt(0)}
                                 </div>
                                 <div className="text-left hidden sm:block">
                                     <p className="text-xs font-semibold text-white leading-none">
-                                        {usuario?.correo?.split('@')[0]}
+                                        Mi cuenta
                                     </p>
                                     <p className="text-[10px] mt-0.5" style={{ color: '#4198B4' }}>
                                         {getRolLabel()}
@@ -245,8 +245,7 @@ const Navbar = () => {
                                 <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl
                   shadow-lg border border-slate-100 py-1 z-50">
                                     <div className="px-4 py-3 border-b border-slate-100">
-                                        <p className="text-xs font-bold text-slate-800 truncate">{usuario?.correo}</p>
-                                        <div className="flex items-center gap-1.5 mt-1">
+                                        <div className="flex items-center gap-1.5">
                                             <Shield className="w-3 h-3" style={{ color: '#4198B4' }} />
                                             <p className="text-xs" style={{ color: '#4198B4' }}>{getRolLabel()}</p>
                                         </div>
@@ -280,6 +279,11 @@ const Navbar = () => {
             </div>
             {/* Widget Accesibilidad */}
             <AccesibilidadWidget />
+            {sesionPorVencer && (
+                <div role="alert" className="bg-amber-100 text-amber-900 text-sm text-center px-4 py-2">
+                    Tu sesión vence en menos de 5 minutos. Guarda tus cambios: luego tendrás que volver a ingresar.
+                </div>
+            )}
         </nav>
     );
 };
