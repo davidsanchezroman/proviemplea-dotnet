@@ -8,6 +8,9 @@ import { empresaService } from '../../services/api';
 import { mapearErrorApi } from '../../utils/intermediacion';
 import { formatearFecha, formatearFechaRelativa } from '../../utils/formatters';
 
+// La API entrega el CV ciego solo mientras la OMIL gestiona o derivó el caso.
+const ESTADOS_CON_CV = ['EnGestion', 'DerivadoEmpresa'];
+
 const TAMANO_PAGINA = 20;
 
 const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
@@ -113,6 +116,14 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                                                         {' · '}Actualizada {formatearFechaRelativa(solicitud.fechaUltimaActualizacion)}
                                                     </p>
                                                 </div>
+                                                {ESTADOS_CON_CV.includes(solicitud.estado) && (
+                                                    <Link
+                                                        to={`/empresa/solicitudes/${solicitud.id}/cv-ciego`}
+                                                        className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#4198B4] px-3 py-2 text-sm font-bold text-[#287A96] hover:bg-[#E8F4F7]"
+                                                    >
+                                                        Ver CV ciego <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                                    </Link>
+                                                )}
                                             </article>
                                         );
                                     })}
