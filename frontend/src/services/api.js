@@ -217,13 +217,6 @@ export const intermediacionOmilService = {
     agregarBitacora: (id, datos) => api.post(`/omil/intermediaciones/${id}/bitacora`, datos),
 };
 
-export const solicitudService = {
-    crear: () => Promise.reject(new Error('Las postulaciones todavía no están disponibles en la API.')),
-    getDetalle: (id) => Promise.resolve({ data: null }),
-    updateEstado: (id, datos) => Promise.resolve({ data: null }),
-    updateNotas: (id, datos) => Promise.resolve({ data: null }),
-};
-
 export const adminService = {
     getUsuarios: ({ estado = 'Pendiente', pagina = 1, tamanoPagina = 20 } = {}) =>
         api.get('/admin/vecinos', { params: { estado, pagina, tamanoPagina } }),
