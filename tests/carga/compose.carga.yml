@@ -1,0 +1,20 @@
+# Stack aislado de PB_19 (carga y escaneo): otra base, otros contenedores y otros puertos, para
+# que la auditoría que escribe cada búsqueda (BL-47) y los ataques del escaneo no toquen la base
+# de la demo. Se usa junto con docker-compose.yml (ver run-carga.sh); sin frontend.
+services:
+  sqlserver:
+    container_name: proviemplea-carga-db
+    restart: "no"
+    ports: !override
+      - "1533:1433"
+  db-init:
+    container_name: proviemplea-carga-db-init
+    environment:
+      - DB_HOST=proviemplea-carga-db
+  backend:
+    container_name: proviemplea-carga-backend
+    restart: "no"
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=proviemplea-carga-db,1433;Database=ProviEmpleaDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;
+    ports: !override
+      - "5100:8080"
