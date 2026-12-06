@@ -1,19 +1,15 @@
-// Mensajes de la empresa (datos simulados en el frontend; RF_09 sin API todavía).
-// Antes fallaba por `setseleccionado` (BL-02); se mantiene como prueba de regresión.
+// Mensajería de la empresa: sin API todavía (RF_09, BL-04). Desde el 06/12 la pantalla simulada
+// se retiró para no mostrar conversaciones inventadas; la ruta lleva al dashboard.
 import { test, expect } from '@playwright/test';
 import { sesion } from '../soporte.js';
 
 test.use({ storageState: sesion('empresa') });
 
-test('E2E-17 responder un mensaje no rompe la página y la respuesta aparece', async ({ page }) => {
-  const errores = [];
-  page.on('pageerror', (e) => errores.push(e.message));
-
+test('E2E-17 la empresa no ve mensajes ni avisos simulados', async ({ page }) => {
   await page.goto('/empresa/mensajes');
-  await page.getByText('CV ciego autorizado por OMIL').first().click();
-  await page.getByPlaceholder('Escribe tu respuesta...').fill('Gracias, quedamos atentos.');
-  await page.getByPlaceholder('Escribe tu respuesta...').press('Enter');
-  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(/\/empresa\/dashboard$/);
+  await expect(page.getByRole('link', { name: 'Mensajes' })).toHaveCount(0);
 
-  expect(errores, errores.join('\n')).toEqual([]);
+  await page.getByRole('button', { name: /Notificaciones/ }).click();
+  await expect(page.getByText('No hay notificaciones.')).toBeVisible();
 });
