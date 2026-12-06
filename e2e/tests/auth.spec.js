@@ -1,9 +1,18 @@
 // Inicio de sesión por la interfaz y protección de rutas por rol (RF_01, RF_03, RF_06).
 // Cada login por UI consume un intento del límite de 10/min de la API.
+import fs from 'node:fs';
 import { test, expect } from '@playwright/test';
 import {
   DEMO_PASSWORD, EMPRESA_APROBADA, VECINO_APROBADO, credencialesAdmin, sesion,
 } from '../soporte.js';
+
+// Sesión guardada del vecino con otra hora de vencimiento (sin login: no gasta intentos).
+function sesionQueVence(enMs) {
+  const estado = JSON.parse(fs.readFileSync(sesion('vecino'), 'utf8'));
+  const item = estado.origins[0].localStorage.find((i) => i.name === 'usuario');
+  item.value = JSON.stringify({ ...JSON.parse(item.value), expiraEnUtc: new Date(Date.now() + enMs).toISOString() });
+  return estado;
+}
 
 async function ingresar(page, email, password) {
   await page.goto('/login');
@@ -57,7 +66,7 @@ test.describe('Inicio de sesión', () => {
     const usuario = await page.evaluate(() => localStorage.getItem('usuario'));
     expect(usuario).not.toContain('@');
     expect(Object.keys(JSON.parse(usuario)).sort())
-      .toEqual(['estadoValidacion', 'id_rol', 'id_usuario', 'tipoUsuario']);
+      .toEqual(['estadoValidacion', 'expiraEnUtc', 'id_rol', 'id_usuario', 'tipoUsuario']);
   });
 });
 
@@ -72,5 +81,24 @@ test.describe('Protección de rutas por rol', () => {
   test('E2E-11 un vecino no puede abrir la vitrina de empresas', async ({ page }) => {
     await page.goto('/empresa/vitrina');
     await expect(page).toHaveURL(/\/talento\/dashboard$/);
+  });
+});
+
+test.describe('Vencimiento de la sesión', () => {
+  test('E2E-54 la sesión avisa antes de vencer y al vencer vuelve al login', async ({ browser }) => {
+    const porVencer = await browser.newContext({ storageState: sesionQueVence(4 * 60_000) });
+    const page = await porVencer.newPage();
+    await page.goto('/talento/dashboard');
+    await expect(page.getByRole('alert').filter({ hasText: 'Tu sesión vence en menos de 5 minutos' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Mi cuenta/ })).toBeVisible();   // sin correo: la sesión no guarda PII
+    await porVencer.close();
+
+    const vencida = await browser.newContext({ storageState: sesionQueVence(-1_000) });
+    const otra = await vencida.newPage();
+    await otra.goto('/talento/dashboard');
+    await expect(otra).toHaveURL(/\/login\?sesion=expirada$/);
+    await expect(otra.getByRole('status')).toHaveText(/Tu sesión expiró/);
+    expect(await otra.evaluate(() => localStorage.getItem('token'))).toBeNull();
+    await vencida.close();
   });
 });
