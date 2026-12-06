@@ -4,7 +4,7 @@
 // rechaza al terminar. Deja una colocación ficticia en la BD local (cuenta en las métricas).
 // Las pruebas dependen entre sí: ejecutar el archivo completo, no una sola con --grep.
 import { test, expect } from '@playwright/test';
-import { api, loginApi, PATRONES_PII, registrarVecinoE2E, tokenDe } from '../soporte.js';
+import { api, estadoAlmacenado, FRONT, loginApi, PATRONES_PII, registrarVecinoE2E, tokenDe } from '../soporte.js';
 
 // Inician sesión con un vecino nuevo: loginApi espera 61 s si choca con el límite de logins.
 const CON_LOGIN = 150_000;
@@ -13,6 +13,7 @@ const MOTIVO_CIERRE = 'La empresa cerró el proceso de prueba E2E.';
 
 test.describe.serial('Etapas de solicitudes de talento', () => {
   let vecino;
+  let sesionVecino;
   let tokenVecino;
   let codigo;
   let carrera;
@@ -37,7 +38,8 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     vecino = await registrarVecinoE2E('6');
     // DetectorPii rechaza dígitos y palabras del nombre ("Vecino Prueba E2E"): la carrera usa letras.
     carrera = `Ocupacion etapas ${[...vecino.sufijo].map((d) => 'abcdefghij'[d]).join('')}`;
-    ({ token: tokenVecino } = await loginApi(vecino.email, vecino.password));
+    sesionVecino = await loginApi(vecino.email, vecino.password);
+    tokenVecino = sesionVecino.token;
     const perfil = await api(tokenVecino, 'PUT', '/vecinos/me/perfil', {
       carreraOcupacion: carrera, nivelEducacional: 'Técnica', anosExperiencia: 3, competencias: ['SQL'], idiomas: [],
     });
@@ -76,15 +78,29 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     expect((await api(empresa(), 'POST', '/empresas/me/solicitudes-talento', { codigosTalento: [codigo] })).status).toBe(400);
   });
 
-  test('E2E-35 el vecino vuelve a publicarse y una nueva solicitud se cierra con motivo', async () => {
+  test('E2E-50 el vecino colocado ve el aviso y vuelve a publicarse desde su panel', async ({ browser }) => {
     const perfil = await api(tokenVecino, 'GET', '/vecinos/me/perfil');
     expect(perfil.body.disponible).toBe(false);
+    // La contratación solo la registra la OMIL: el vecino no puede marcarse no disponible.
     expect((await api(tokenVecino, 'PATCH', '/vecinos/me/perfil/disponibilidad', { disponible: false })).status).toBe(400);
 
-    const disponible = await api(tokenVecino, 'PATCH', '/vecinos/me/perfil/disponibilidad', { disponible: true });
-    expect(disponible.status).toBe(200);
-    expect(await enVitrina()).toBe(1);
+    const contexto = await browser.newContext({ storageState: estadoAlmacenado(sesionVecino) });
+    const page = await contexto.newPage();
+    await page.goto(`${FRONT}/talento/dashboard`);
+    const aviso = page.getByRole('status').filter({ hasText: 'Registramos tu contratación' });
+    await expect(aviso).toBeVisible();
+    await aviso.getByRole('button', { name: 'Volver a publicar mi perfil' }).click();
+    await expect(aviso).toBeHidden();
+    await page.goto(`${FRONT}/talento/perfil`);
+    await expect(page.getByText(carrera).first()).toBeVisible();   // perfil ya cargado
+    await expect(page.getByText('Registramos tu contratación')).toHaveCount(0);
+    await contexto.close();
 
+    expect((await api(tokenVecino, 'GET', '/vecinos/me/perfil')).body.disponible).toBe(true);
+    expect(await enVitrina()).toBe(1);
+  });
+
+  test('E2E-35 tras volver a publicarse, una nueva solicitud se cierra con motivo', async () => {
     segunda = await solicitar();
     expect((await estado(segunda, 'CerradoSinColocacion')).status).toBe(400);   // cerrar exige motivo
     expect((await estado(segunda, 'DerivadoEmpresa')).status).toBe(409);        // falta pasar por EnGestion
