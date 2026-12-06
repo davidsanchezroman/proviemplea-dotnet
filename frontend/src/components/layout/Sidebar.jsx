@@ -14,7 +14,7 @@ import {
     Home, User, Inbox, Clock, Bell,
     Download, Settings, HelpCircle,
     Eye, Users, Building2, Send, ShieldCheck,
-    BarChart3, LayoutDashboard, Shield, GraduationCap,
+    BarChart3, LayoutDashboard, Shield, GraduationCap, UserCog,
 } from 'lucide-react';
 
 const linksTalento = [
@@ -36,6 +36,7 @@ const linksEmpresa = [
     { to: '/empresa/seguimiento', label: 'Seguimiento', icon: Users },
     { to: '/empresa/historial', label: 'Historial', icon: Clock },
     { to: '/empresa/perfil', label: 'Mi Empresa', icon: Building2 },
+    { to: '/empresa/equipo', label: 'Equipo', icon: UserCog },
     { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
 ];
 

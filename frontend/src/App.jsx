@@ -49,6 +49,7 @@ const Ayuda = lazy(() => import('./pages/talento/Ayuda'));
 // Empresa
 const DashboardEmpresa = lazy(() => import('./pages/empresa/DashboardEmpresa'));
 const PerfilEmpresa = lazy(() => import('./pages/empresa/PerfilEmpresa'));
+const EquipoEmpresa = lazy(() => import('./pages/empresa/EquipoEmpresa'));
 const VitrinaTalentos = lazy(() => import('./pages/empresa/VitrinaTalentos'));
 const DetalleTalento = lazy(() => import('./pages/empresa/DetalleTalento'));
 const SeguimientoCandidatos = lazy(() => import('./pages/empresa/SeguimientoCandidatos'));
@@ -114,6 +115,8 @@ function App() {
               <PrivateRoute roles={[ROLES.EMPRESA]}><DashboardEmpresa /></PrivateRoute>} />
             <Route path="/empresa/perfil" element={
               <PrivateRoute roles={[ROLES.EMPRESA]}><PerfilEmpresa /></PrivateRoute>} />
+            <Route path="/empresa/equipo" element={
+              <PrivateRoute roles={[ROLES.EMPRESA]}><EquipoEmpresa /></PrivateRoute>} />
             <Route path="/empresa/vitrina" element={
               <PrivateRoute roles={[ROLES.EMPRESA]}><VitrinaTalentos /></PrivateRoute>} />
             <Route path="/empresa/talento/:id" element={

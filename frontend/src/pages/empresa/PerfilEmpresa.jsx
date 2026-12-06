@@ -6,6 +6,7 @@
 // =============================================
 
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { empresaService, catalogoService } from '../../services/api';
@@ -247,11 +248,12 @@ const PerfilEmpresa = () => {
                                     Usuarios de la empresa
                                 </h3>
                             </div>
-                            <div className="text-center py-8">
-                                <p className="text-sm text-slate-400">
-                                    Gestión de usuarios disponible próximamente.
-                                </p>
-                            </div>
+                            <p className="text-sm text-slate-500">
+                                Agrega reclutadores de tu empresa o desactiva sus accesos.{' '}
+                                <Link to="/empresa/equipo" className="font-bold text-[#4198B4] hover:underline">
+                                    Gestionar equipo
+                                </Link>
+                            </p>
                         </div>
 
                     </main>
