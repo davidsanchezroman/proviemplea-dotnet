@@ -61,7 +61,6 @@ const GestionTalentos = lazy(() => import('./pages/admin/GestionTalentos'));
 const DetalleTalentoAdmin = lazy(() => import('./pages/admin/DetalleTalentoAdmin'));
 const GestionEmpresas = lazy(() => import('./pages/admin/GestionEmpresas'));
 const DetalleEmpresa = lazy(() => import('./pages/admin/DetalleEmpresa'));
-const EnvioTalentos = lazy(() => import('./pages/admin/EnvioTalentos'));
 const SeguimientoProcesos = lazy(() => import('./pages/admin/SeguimientoProcesos'));
 const Estadisticas = lazy(() => import('./pages/admin/Estadisticas'));
 const Exportacion = lazy(() => import('./pages/admin/Exportacion'));
@@ -143,8 +142,9 @@ function App() {
               <PrivateRoute roles={[ROLES.ADMIN]}><DetalleEmpresa /></PrivateRoute>} />
             <Route path="/admin/solicitudes" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><Navigate to="/admin/seguimiento" replace /></PrivateRoute>} />
+            {/* El envío manual de talentos nunca tuvo API: la empresa solicita y la OMIL gestiona en Seguimiento. */}
             <Route path="/admin/envio-talentos" element={
-              <PrivateRoute roles={[ROLES.ADMIN]}><EnvioTalentos /></PrivateRoute>} />
+              <PrivateRoute roles={[ROLES.ADMIN]}><Navigate to="/admin/seguimiento" replace /></PrivateRoute>} />
             <Route path="/admin/seguimiento" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><SeguimientoProcesos /></PrivateRoute>} />
             <Route path="/admin/estadisticas" element={
