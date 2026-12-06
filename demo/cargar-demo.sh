@@ -15,6 +15,8 @@
 #   - Andes Servicios Demo SpA aprobada (rrhh@andesdemo.cl) y Clínica Los Aromos PENDIENTE (rrhh@losaromos.cl)
 #   - Cuentas de la reunión con la OMIL (clave Reunion2026!): Ana Reunión, vecina aprobada
 #     (ana.reunion@demo.cl), y Empresa Reunion Demo SpA aprobada (rrhh@reunion.cl)
+#   - Un caso de intermediación "En gestión": Empresa Reunion Demo SpA solicita a Ana Reunión y la
+#     OMIL lo autoriza, para mostrar "Ver CV ciego" (empresa) y "Mis solicitudes" (vecina)
 # Contraseña de los demás usuarios demo: Demo2026!
 set -uo pipefail
 
@@ -163,6 +165,24 @@ empresa() { # rutCuerpo razon email nombreAdmin runCuerpo tipo estado
 empresa 77123456 "Andes Servicios Demo SpA"    rrhh@andesdemo.cl  "Ana Representante" 15987654 Mediana  Aprobada
 empresa 76987654 "Clínica Los Aromos SpA"      rrhh@losaromos.cl  "Carlos Vidal"      16543210 Grande   Pendiente
 CLAVE="Reunion2026!" empresa 78345612 "Empresa Reunion Demo SpA" rrhh@reunion.cl "Paula Reunión" 17345612 Pequeña Aprobada
+
+echo "== Intermediación"
+# Empresa Reunion Demo SpA solicita a Ana Reunión y la OMIL lo deja En gestión (todo por la API,
+# cada paso queda en la bitácora). Si ya hay un caso activo, la API responde 409 y se omite.
+CLAVE="Reunion2026!"
+if sesion_ana=$(login ana.reunion@demo.cl) && sesion_emp=$(login rrhh@reunion.cl); then
+  codigo_ana=$(campo "$(curl -s -H "Authorization: Bearer $(campo "$sesion_ana" token)" "$API/api/vecinos/me/perfil")" codigoTalento)
+  r=$(json POST "{\"solicitudes\":[{\"codigoTalento\":\"$codigo_ana\",\"cargoReferencia\":\"Analista de integración\",\"mensajeEmpresa\":\"Buscamos apoyo para integrar nuestros sistemas de ventas.\"}]}"       /api/empresa/intermediaciones "$(campo "$sesion_emp" token)")
+  case "$(codigo "$r")" in
+    201) id=$(campo "$(cuerpo "$r")" id); echo "  + solicitud #$id ($codigo_ana)"
+         r=$(json PATCH '' "/api/admin/solicitudes-talento/$id/autorizar" "$TOKEN_ADMIN"); echo "    OMIL -> EnGestion: HTTP $(codigo "$r")";;
+    409) echo "  = ya existía un caso activo para $codigo_ana";;
+    *)   echo "  ! error creando la solicitud: $(cuerpo "$r")";;
+  esac
+else
+  echo "  ! no se pudo iniciar sesión con las cuentas de la reunión"
+fi
+CLAVE="Demo2026!"
 
 echo "== Resumen"
 r=$(curl -s -H "Authorization: Bearer $TOKEN_ADMIN" "$API/api/admin/vecinos?estado=Pendiente"); echo "  vecinos pendientes: $(campo "$r" totalResultados)"
