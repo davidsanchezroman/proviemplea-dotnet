@@ -1,7 +1,7 @@
 // Portal del vecino aprobado (RF_01, RF_02). Solo lectura: el intento con PII
 // lo rechaza la API (400), así que el perfil de demo no cambia.
 import { test, expect } from '@playwright/test';
-import { API, sesion } from '../soporte.js';
+import { API, api, sesion, tokenDe } from '../soporte.js';
 
 test.use({ storageState: sesion('vecino') });
 
@@ -57,5 +57,23 @@ test.describe('Portal del vecino', () => {
     }
     // Camila tiene los cinco datos del CV ciego completos.
     await expect(page.getByText('100%')).toBeVisible();
+  });
+
+  test('E2E-55 los indicadores del panel coinciden con las solicitudes del vecino en la API', async ({ page }) => {
+    // ponytail: compara solo la primera página (50); el panel suma todas. Basta con los datos de demo.
+    const r = await api(tokenDe('vecino'), 'GET', '/vecinos/me/intermediaciones?pagina=1&tamanoPagina=50');
+    expect(r.status).toBe(200);
+    const solicitudes = r.body.resultados;
+    const esperado = {
+      'Empresas interesadas': new Set(solicitudes.map((s) => s.razonSocialEmpresa)).size,
+      'Procesos activos': solicitudes.filter((s) => s.procesoActivo).length,
+      'Derivadas a empresa': solicitudes.filter((s) => s.estado === 'DerivadoEmpresa').length,
+      'Total solicitudes': r.body.totalResultados,
+    };
+    await page.goto('/talento/dashboard');
+    for (const [indicador, valor] of Object.entries(esperado)) {
+      await expect(page.getByText(indicador, { exact: true }).locator('..').locator('..')).toContainText(String(valor));
+    }
+    await expect(page.getByText('Veces visto mi CV')).toHaveCount(0);   // no había un dato real detrás
   });
 });
