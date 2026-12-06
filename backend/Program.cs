@@ -120,6 +120,14 @@ builder.Services.AddSwaggerGen(c =>
 
 var app = builder.Build();
 
+// El navegador no debe adivinar el tipo de contenido (p. ej. un comprobante servido como PDF).
+// Hallazgo del escaneo ZAP de PB_19 (alerta 10021).
+app.Use((contexto, siguiente) =>
+{
+    contexto.Response.Headers.XContentTypeOptions = "nosniff";
+    return siguiente();
+});
+
 // 7. Habilitar Middleware en Desarrollo (Swagger)
 if (app.Environment.IsDevelopment())
 {
