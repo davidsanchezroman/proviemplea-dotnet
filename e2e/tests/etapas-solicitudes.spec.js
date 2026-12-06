@@ -95,7 +95,7 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     const detalle = await api(admin(), 'GET', `/omil/intermediaciones/${contratada}`);
     expect(detalle.status).toBe(200);
     expect(detalle.body.estado).toBe('Colocado');
-    expect(detalle.body.cvCiego).toBeNull();   // ya no está en la vitrina
+    // E2E-35 lo volvió a publicar, así que el detalle trae CV; el caso sin CV lo cubre xUnit.
     expect(detalle.body.bitacora.map((b) => b.estadoNuevo))
       .toEqual(['NuevaSolicitud', 'EnGestion', 'DerivadoEmpresa', 'Colocado']);
 

@@ -68,11 +68,11 @@ test.describe('Vitrina de talentos (empresa aprobada)', () => {
     expect(Date.now() - inicio).toBeLessThan(1200);
   });
 
-  test('E2E-21 "Solicitar a OMIL" está habilitado (PB_12) y no abre alertas', async ({ page }) => {
+  test('E2E-21 "Solicitar intermediación OMIL" está habilitado (PB_12) y no abre alertas', async ({ page }) => {
     const dialogos = [];
     page.on('dialog', (d) => { dialogos.push(d.message()); d.dismiss(); });
     await page.goto('/empresa/vitrina');
-    const boton = page.getByRole('button', { name: 'Solicitar a OMIL' }).first();
+    const boton = page.getByRole('button', { name: 'Solicitar intermediación OMIL' }).first();
     await expect(boton).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Solicitar (próximamente)' })).toHaveCount(0);
     expect(dialogos).toEqual([]);

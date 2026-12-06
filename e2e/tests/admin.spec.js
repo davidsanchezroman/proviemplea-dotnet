@@ -56,6 +56,8 @@ test.describe('Panel OMIL', () => {
   test('E2E-24 "Rechazar" desde el listado lleva a la ficha para indicar el motivo', async ({ page }) => {
     const { id } = await registrarVecinoPrueba();
     await page.goto('/admin/talentos');
+    // El listado muestra todos los estados: se filtra por Pendiente para no depender de la paginación.
+    await page.locator('select').first().selectOption('Pendiente');
     const fila = page.locator('tr', { hasText: `ID: ${id}` });
     await fila.getByRole('link', { name: 'Rechazar' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/talentos/${id}$`));
