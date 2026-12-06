@@ -10,6 +10,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { talentoService } from '../../services/api';
+import { resumenSolicitudesVecino } from '../../utils/intermediacion';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import AvisoColocado from '../../components/talento/AvisoColocado';
@@ -20,33 +21,22 @@ import {
 
 const DashboardTalento = () => {
     const { usuario } = useAuth();
-    const [estadisticas, setEstadisticas] = useState(null);
+    const [resumen, setResumen] = useState(resumenSolicitudesVecino());
+    const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const cargar = async () => {
-            try {
-                const res = await talentoService.getEstadisticas();
-                setEstadisticas(res.data.data);
-            } catch {
-                setEstadisticas({
-                    empresas_interesadas: 0,
-                    procesos_activos: 0,
-                    perfil_visto: 0,
-                    solicitudes_total: 0,
-                });
-            } finally {
-                setLoading(false);
-            }
-        };
-        cargar();
+        talentoService.getTodasMisSolicitudes()
+            .then((res) => setResumen(resumenSolicitudesVecino(res.data.resultados)))
+            .catch(() => setError('No fue posible cargar tus solicitudes; los indicadores pueden estar incompletos.'))
+            .finally(() => setLoading(false));
     }, []);
 
     const kpis = [
-        { label: 'Empresas interesadas', valor: estadisticas?.empresas_interesadas ?? 0, icon: Eye, color: '#4198B4' },
-        { label: 'Procesos activos', valor: estadisticas?.procesos_activos ?? 0, icon: Briefcase, color: '#6366f1' },
-        { label: 'Veces visto mi CV', valor: estadisticas?.perfil_visto ?? 0, icon: User, color: '#22C55E' },
-        { label: 'Total solicitudes', valor: estadisticas?.solicitudes_total ?? 0, icon: FileText, color: '#F59E0B' },
+        { label: 'Empresas interesadas', valor: resumen.empresasInteresadas, icon: Eye, color: '#4198B4' },
+        { label: 'Procesos activos', valor: resumen.procesosActivos, icon: Briefcase, color: '#6366f1' },
+        { label: 'Derivadas a empresa', valor: resumen.derivadas, icon: User, color: '#22C55E' },
+        { label: 'Total solicitudes', valor: resumen.total, icon: FileText, color: '#F59E0B' },
     ];
 
     return (
@@ -102,6 +92,8 @@ const DashboardTalento = () => {
                         )}
 
                         <AvisoColocado />
+
+                        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
                         {/* KPIs */}
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
