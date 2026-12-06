@@ -52,7 +52,6 @@ const VitrinaTalentos = lazy(() => import('./pages/empresa/VitrinaTalentos'));
 const DetalleTalento = lazy(() => import('./pages/empresa/DetalleTalento'));
 const SeguimientoCandidatos = lazy(() => import('./pages/empresa/SeguimientoCandidatos'));
 const HistorialSolicitudes = lazy(() => import('./pages/empresa/HistorialSolicitudes'));
-const MensajesEmpresa = lazy(() => import('./pages/empresa/MensajesEmpresa'));
 
 // Admin
 const DashboardAdmin = lazy(() => import('./pages/admin/DashboardAdmin'));
@@ -64,7 +63,6 @@ const EnvioTalentos = lazy(() => import('./pages/admin/EnvioTalentos'));
 const SeguimientoProcesos = lazy(() => import('./pages/admin/SeguimientoProcesos'));
 const Estadisticas = lazy(() => import('./pages/admin/Estadisticas'));
 const Exportacion = lazy(() => import('./pages/admin/Exportacion'));
-const MensajesAdmin = lazy(() => import('./pages/admin/MensajesAdmin'));
 const SolicitudesAnonimizacion = lazy(() => import('./pages/admin/SolicitudesAnonimizacion'));
 
 function App() {
@@ -125,7 +123,7 @@ function App() {
             <Route path="/empresa/historial" element={
               <PrivateRoute roles={[ROLES.EMPRESA]}><HistorialSolicitudes /></PrivateRoute>} />
             <Route path="/empresa/mensajes" element={
-              <PrivateRoute roles={[ROLES.EMPRESA]}><MensajesEmpresa /></PrivateRoute>} />
+              <PrivateRoute roles={[ROLES.EMPRESA]}><Navigate to="/empresa/dashboard" replace /></PrivateRoute>} />
 
             {/* Admin */}
             <Route path="/admin/dashboard" element={
@@ -149,7 +147,7 @@ function App() {
             <Route path="/admin/exportacion" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><Exportacion /></PrivateRoute>} />
             <Route path="/admin/mensajes" element={
-              <PrivateRoute roles={[ROLES.ADMIN]}><MensajesAdmin /></PrivateRoute>} />
+              <PrivateRoute roles={[ROLES.ADMIN]}><Navigate to="/admin/dashboard" replace /></PrivateRoute>} />
             <Route path="/admin/anonimizaciones" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><SolicitudesAnonimizacion /></PrivateRoute>} />
 

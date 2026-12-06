@@ -11,20 +11,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { Bell, MessageSquare, LogOut, ChevronDown, Shield, User, Settings, CheckCircle, AlertTriangle, Building2, Clock } from 'lucide-react';
+import { Bell, MessageSquare, LogOut, ChevronDown, Shield, Settings, Building2, Clock } from 'lucide-react';
 import AccesibilidadWidget from '../ui/AccesibilidadWidget';
-
-const notificacionesEmpresa = [
-    { id: 1, leida: false, tipo: 'success', titulo: 'Solicitud aprobada', desc: 'Tu solicitud para talento PVD-2026-154 fue aprobada por la OMIL.', tiempo: 'Hace 1 hora', accion: { label: 'Ver seguimiento', to: '/empresa/seguimiento' }, icon: CheckCircle },
-    { id: 2, leida: false, tipo: 'info', titulo: 'Nuevos talentos disponibles', desc: 'Se incorporaron 15 nuevos talentos a la vitrina esta semana.', tiempo: 'Hoy', accion: { label: 'Ver vitrina', to: '/empresa/vitrina' }, icon: User },
-    { id: 3, leida: true, tipo: 'primary', titulo: 'Proceso actualizado', desc: 'El talento PVD-2026-089 avanzó a etapa Entrevista.', tiempo: 'Hace 2 días', accion: { label: 'Ver proceso', to: '/empresa/seguimiento' }, icon: Clock },
-];
-
-const notificacionesAdmin = [
-    { id: 1, leida: false, tipo: 'warning', titulo: '5 usuarios pendientes', desc: 'Hay 5 vecinos esperando validación de residencia.', tiempo: 'Hace 1 hora', accion: { label: 'Validar ahora', to: '/admin/talentos' }, icon: AlertTriangle },
-    { id: 2, leida: false, tipo: 'info', titulo: 'Nueva solicitud empresa', desc: 'Una empresa solicitó contacto con un talento.', tiempo: 'Hace 3 horas', accion: { label: 'Ver solicitud', to: '/admin/solicitudes' }, icon: Building2 },
-    { id: 3, leida: true, tipo: 'success', titulo: 'Proceso cerrado', desc: 'El proceso con talento PVD-2026-032 fue marcado como contratado.', tiempo: 'Ayer', accion: { label: 'Ver estadísticas', to: '/admin/estadisticas' }, icon: CheckCircle },
-];
 
 const coloresTipo = {
     warning: { bg: 'bg-yellow-100', text: 'text-yellow-600', dot: 'bg-yellow-400' },
@@ -47,13 +35,9 @@ const Navbar = () => {
     } = useNotificaciones();
     const navigate = useNavigate();
 
-    const getNotificaciones = () => {
-        if (esEmpresa()) return notificacionesEmpresa;
-        if (esAdmin()) return notificacionesAdmin;
-        return [];
-    };
-
-    const [notificacionesLocales, setNotificacionesLocales] = useState(getNotificaciones);
+    // Empresa y OMIL aún no tienen avisos en la API (BL-04): se muestra la bandeja vacía
+    // en vez de datos de ejemplo.
+    const [notificacionesLocales, setNotificacionesLocales] = useState([]);
 
     const notificaciones = esTalento()
         ? avisosTalento.map(aviso => ({
@@ -102,13 +86,6 @@ const Navbar = () => {
         return '';
     };
 
-    const getMensajesRuta = () => {
-        if (esTalento()) return '/talento/mensajes';
-        if (esEmpresa()) return '/empresa/mensajes';
-        if (esAdmin()) return '/admin/mensajes';
-        return '/';
-    };
-
     const getConfigRuta = () => {
         if (esEmpresa()) return '/empresa/perfil';
         if (esAdmin()) return '/admin/dashboard';
@@ -129,8 +106,8 @@ const Navbar = () => {
 
                     <div className="flex items-center gap-2">
 
-                        {/* Mensajes */}
-                        <Link to={getMensajesRuta()}
+                        {/* Avisos del vecino (empresa y OMIL aún no tienen mensajería, BL-04) */}
+                        {esTalento() && <Link to="/talento/mensajes"
                             className="relative p-2 rounded-lg text-gray-300 hover:bg-white/10
                 hover:text-white transition-colors"
                             aria-label={esTalento() ? 'Avisos de intermediación' : 'Mensajes'}>
@@ -140,7 +117,7 @@ const Navbar = () => {
                                 style={{ backgroundColor: '#4198B4' }}>
                                 {noLeidas > 99 ? '99+' : noLeidas}
                             </span>}
-                        </Link>
+                        </Link>}
 
                         {/* Notificaciones */}
                         <div className="relative">
@@ -228,13 +205,13 @@ const Navbar = () => {
                                         })}
                                     </div>
 
-                                    <div className="px-5 py-3 border-t border-slate-100 text-center">
-                                        <Link to={getMensajesRuta()} onClick={() => setNotifAbierto(false)}
+                                    {esTalento() && <div className="px-5 py-3 border-t border-slate-100 text-center">
+                                        <Link to="/talento/mensajes" onClick={() => setNotifAbierto(false)}
                                             className="text-xs font-semibold hover:underline"
                                             style={{ color: '#4198B4' }}>
                                             {esTalento() ? 'Ver todos los avisos' : 'Ver todas las notificaciones'}
                                         </Link>
-                                    </div>
+                                    </div>}
                                 </div>
                             )}
                         </div>

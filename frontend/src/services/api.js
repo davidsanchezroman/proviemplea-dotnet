@@ -154,9 +154,6 @@ export const vitrinaService = {
 
 export const archivoService = {
     getMisArchivos: () => Promise.resolve({ data: [] }),
-    subirArchivo: (formData) => api.post('/comprobantes', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-    }),
     eliminarArchivo: (id) => Promise.resolve({ data: null }),
 };
 

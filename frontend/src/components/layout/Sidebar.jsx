@@ -12,7 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import {
     Home, User, Inbox, Clock, Bell,
-    Download, MessageSquare, Settings, HelpCircle,
+    Download, Settings, HelpCircle,
     Eye, Users, Building2, Send, ShieldCheck,
     BarChart3, LayoutDashboard, Shield, GraduationCap,
 } from 'lucide-react';
@@ -37,7 +37,6 @@ const linksEmpresa = [
     { to: '/empresa/historial', label: 'Historial', icon: Clock },
     { to: '/empresa/perfil', label: 'Mi Empresa', icon: Building2 },
     { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
-    { to: '/empresa/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 1 },
 ];
 
 const linksAdmin = [
@@ -50,7 +49,6 @@ const linksAdmin = [
     { to: '/admin/exportacion', label: 'Exportación', icon: Download },
     { to: '/admin/anonimizaciones', label: 'Anonimización', icon: Shield },
     { to: '/cuenta/privacidad', label: 'Privacidad y datos', icon: Shield },
-    { to: '/admin/mensajes', label: 'Mensajes', icon: MessageSquare, badge: 3 },
 ];
 
 const Sidebar = () => {
