@@ -20,3 +20,17 @@ public record LoginRespuestaDto(
     int UsuarioId,
     string TipoUsuario,
     string EstadoValidacion);
+
+/// <summary>Cambio de contraseña de la cuenta autenticada (PUT /api/usuarios/me/contrasena).</summary>
+public class CambiarContrasenaDto
+{
+    [Required(ErrorMessage = "La contraseña actual es obligatoria.")]
+    [StringLength(128, ErrorMessage = "La contraseña actual no es correcta.")]
+    [DataType(DataType.Password)]
+    public string ContrasenaActual { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "La contraseña nueva es obligatoria.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "La contraseña debe tener entre 8 y 128 caracteres.")]
+    [DataType(DataType.Password)]
+    public string ContrasenaNueva { get; set; } = string.Empty;
+}

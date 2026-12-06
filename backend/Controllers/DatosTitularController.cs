@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ProviEmplea.Auth;
 using ProviEmplea.DTOs;
 using ProviEmplea.Services;
@@ -46,6 +47,19 @@ public sealed class DatosTitularController : ControllerBase
         var resultado = await _anonimizacion.SolicitarAsync(User.Id(), RolActual(), ct);
         return Responder(resultado, solicitud => AcceptedAtAction(nameof(Obtener), solicitud));
     }
+
+    /// <summary>Cambia la contraseña de la cuenta autenticada; exige la actual.</summary>
+    /// <response code="204">Contraseña cambiada.</response>
+    /// <response code="400">Contraseña actual incorrecta o nueva inválida.</response>
+    /// <response code="429">Demasiados intentos; reintentar en un minuto.</response>
+    [HttpPut("contrasena")]
+    [EnableRateLimiting(AuthController.PoliticaLimiteLogin)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult> CambiarContrasena([FromBody] CambiarContrasenaDto dto, CancellationToken ct) =>
+        Responder(await _datos.CambiarContrasenaAsync(User.Id(), dto, ct), _ => NoContent());
 
     private string RolActual() => User.FindFirst(TokenService.ClaimRol)?.Value ?? "Desconocido";
 

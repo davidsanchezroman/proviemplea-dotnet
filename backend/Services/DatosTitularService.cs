@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
@@ -10,13 +11,37 @@ public sealed class DatosTitularService : IDatosTitularService
 {
     private readonly ApplicationDbContext _db;
     private readonly TimeProvider _reloj;
+    private readonly IPasswordHasher<Usuario> _hasher;
 
     public DatosTitularService(
         ApplicationDbContext db,
-        TimeProvider reloj)
+        TimeProvider reloj,
+        IPasswordHasher<Usuario> hasher)
     {
         _db = db;
         _reloj = reloj;
+        _hasher = hasher;
+    }
+
+    /// <summary>
+    /// Cambia la contraseña de la cuenta autenticada tras verificar la actual. Sirve a los tres roles,
+    /// incluido el reclutador que recibió una contraseña inicial de su administrador.
+    /// ponytail: el token vigente no se revoca (no hay lista de revocación); expira a los 60 minutos.
+    /// </summary>
+    public async Task<Resultado<bool>> CambiarContrasenaAsync(int usuarioId, CambiarContrasenaDto dto, CancellationToken ct = default)
+    {
+        var usuario = await _db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId, ct);
+        if (usuario is null) return Resultado<bool>.NoEncontrado("No se encontró la cuenta.");
+        if (!usuario.Activo) return Resultado<bool>.Prohibido("La cuenta está bloqueada para cambios.");
+        if (AuthService.VerificarClave(_hasher, usuario, dto.ContrasenaActual) == PasswordVerificationResult.Failed)
+            return Resultado<bool>.Invalido(nameof(dto.ContrasenaActual), "La contraseña actual no es correcta.");
+        if (dto.ContrasenaNueva == dto.ContrasenaActual)
+            return Resultado<bool>.Invalido(nameof(dto.ContrasenaNueva), "La contraseña nueva debe ser distinta de la actual.");
+
+        usuario.PasswordHash = _hasher.HashPassword(usuario, dto.ContrasenaNueva);
+        AgregarAuditoria(usuarioId, usuario.TipoUsuario, "Modificacion", "Credenciales", usuarioId.ToString(), "GestionCuenta");
+        await _db.SaveChangesAsync(ct);
+        return Resultado<bool>.Ok(true);
     }
 
     public async Task<Resultado<DatosTitularDto>> ObtenerAsync(int usuarioId, CancellationToken ct = default)
