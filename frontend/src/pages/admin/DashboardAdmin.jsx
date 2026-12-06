@@ -16,7 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import {
     Users, Building2, Briefcase, BarChart3,
     CheckCircle, Clock, AlertTriangle, ArrowRight,
-    Send, ShieldCheck, Download
+    ShieldCheck, Download
 } from 'lucide-react';
 import { formatearFechaRelativa } from '../../utils/formatters';
 
@@ -61,7 +61,6 @@ const DashboardAdmin = () => {
         { titulo: 'Gestión Talentos', desc: 'Ver y validar perfiles de vecinos', icon: Users, to: '/admin/talentos', color: '#4198B4' },
         { titulo: 'Gestión Empresas', desc: 'Ver empresas registradas', icon: Building2, to: '/admin/empresas', color: '#6366f1' },
         { titulo: 'Solicitudes', desc: 'Gestionar procesos de contacto', icon: Briefcase, to: '/admin/solicitudes', color: '#22C55E' },
-        { titulo: 'Envío Talentos', desc: 'Enviar perfiles a empresas', icon: Send, to: '/admin/envio-talentos', color: '#F59E0B' },
         { titulo: 'Seguimiento', desc: 'Monitor de procesos activos', icon: ShieldCheck, to: '/admin/seguimiento', color: '#EF4444' },
         { titulo: 'Estadísticas', desc: 'Reportes y analíticas del sistema', icon: BarChart3, to: '/admin/estadisticas', color: '#0F243E' },
         { titulo: 'Exportación', desc: 'Descargar reportes en Excel', icon: Download, to: '/admin/exportacion', color: '#4198B4' },
