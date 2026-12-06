@@ -469,3 +469,6 @@ e2e/playwright-report/
 e2e/test-results/
 # Sesiones guardadas por global-setup: contienen tokens JWT
 e2e/.sesiones/
+
+# Resultados de la prueba de carga y del escaneo (PB_19)
+tests/carga/resultados/
