@@ -5,6 +5,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import PoliticaAviso from '../../components/privacy/PoliticaAviso';
 import DatosPersonalesForm from '../../components/privacy/DatosPersonalesForm';
 import { privacidadService } from '../../services/api';
+import { formatearFecha } from '../../utils/formatters';
 import { useAuth } from '../../context/AuthContext';
 import {
     AlertCircle, CheckCircle, Download, FileText, Loader2, LockKeyhole,
