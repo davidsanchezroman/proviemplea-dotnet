@@ -64,7 +64,7 @@ const DashboardTalento = () => {
                                     Bienvenido/a 👋
                                 </h1>
                                 <p className="text-slate-500 text-sm mt-1">
-                                    {usuario?.correo} — Panel de vecino/a
+                                    Panel de vecino/a
                                 </p>
                             </div>
                             <Link to="/talento/perfil"
