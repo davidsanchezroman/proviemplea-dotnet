@@ -1,6 +1,7 @@
 // Registro de vecinos por el formulario real (PB_08, RF_01): validación del comprobante en la
 // API, cuenta Pendiente y comprobante que la OMIL recupera sin alteraciones. El vecino creado
 // usa un correo @e2e.invalid y se rechaza al terminar. Prefijo de RUN reservado: 7.
+// E2E-51: rechazado, sube un comprobante nuevo desde el login y vuelve a Pendiente.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -91,5 +92,33 @@ test.describe.serial('Registro de vecino (formulario)', () => {
     const empresa = await fetch(`${API}/admin/comprobantes/${comprobante.id}/archivo`,
       { headers: { Authorization: `Bearer ${tokenDe('empresa')}` } });
     expect(empresa.status).toBe(403);
+  });
+
+  test('E2E-51 el vecino rechazado sube un comprobante nuevo desde el login', async ({ page }) => {
+    expect(vecinoId, 'E2E-51 depende del vecino creado en E2E-37').toBeDefined();
+    const admin = tokenDe('admin');
+    const motivo = 'El comprobante no muestra el domicilio completo.';
+    expect((await api(admin, 'PATCH', `/admin/vecinos/${vecinoId}/estado`, { estado: 'Rechazada', motivo })).status).toBe(200);
+
+    await page.goto('/login');
+    await page.getByLabel('Correo electrónico').fill(email);
+    await page.getByLabel('Contraseña', { exact: true }).fill('ClaveE2E2026!');
+    await page.getByRole('button', { name: /Iniciar sesión|Ingresar/ }).click();
+    const aviso = page.getByRole('alert').filter({ hasText: motivo });
+    await expect(aviso).toBeVisible();
+    await aviso.getByRole('link', { name: 'Subir nuevo comprobante' }).click();
+
+    await expect(page).toHaveURL(/\/comprobante$/);
+    await expect(page.getByLabel('Correo electrónico')).toHaveValue(email);   // viene del login
+    await page.getByLabel('Contraseña').fill('ClaveE2E2026!');
+    await page.getByLabel(/Comprobante de residencia/).setInputFiles(PDF_DEMO);
+    const envio = page.waitForResponse((r) => r.url().endsWith('/api/vecinos/comprobante'));
+    await page.getByRole('button', { name: 'Enviar comprobante' }).click();
+    expect((await envio).status()).toBe(200);
+    await expect(page.getByRole('heading', { name: 'Comprobante recibido' })).toBeVisible();
+
+    const detalle = await api(admin, 'GET', `/admin/vecinos/${vecinoId}`);
+    expect(detalle.body.vecino.estadoValidacion).toBe('Pendiente');
+    expect(detalle.body.comprobantes).toHaveLength(2);   // se conserva el anterior
   });
 });
