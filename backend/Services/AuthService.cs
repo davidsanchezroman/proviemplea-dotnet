@@ -40,16 +40,10 @@ public class AuthService : IAuthService
         var email = dto.Email.Trim().ToLowerInvariant();
         var usuario = await _db.Usuarios.SingleOrDefaultAsync(u => u.Email == email, ct);
 
-        if (usuario?.PasswordHash is null || !usuario.Activo)
+        var verificacion = VerificarClave(_hasher, usuario, dto.Password);
+        if (verificacion == PasswordVerificationResult.Failed || usuario is null)
         {
-            _hasher.VerifyHashedPassword(new Usuario(), HashFicticio, dto.Password);
-            return ResultadoLogin.Falla(ErrorLogin.CredencialesInvalidas, MensajeCredencialesInvalidas);
-        }
-
-        var verificacion = _hasher.VerifyHashedPassword(usuario, usuario.PasswordHash, dto.Password);
-        if (verificacion == PasswordVerificationResult.Failed)
-        {
-            _logger.LogWarning("Login fallido para el usuario {UsuarioId}", usuario.Id);
+            if (usuario is not null) _logger.LogWarning("Login fallido para el usuario {UsuarioId}", usuario.Id);
             return ResultadoLogin.Falla(ErrorLogin.CredencialesInvalidas, MensajeCredencialesInvalidas);
         }
 
@@ -73,6 +67,20 @@ public class AuthService : IAuthService
         await _db.SaveChangesAsync(ct);
         var (token, expira) = _tokens.Emitir(usuario);
         return ResultadoLogin.Ok(new LoginRespuestaDto(token, expira, usuario.Id, usuario.TipoUsuario, usuario.EstadoValidacion));
+    }
+
+    /// <summary>
+    /// Verifica la contraseña de una cuenta activa. Si la cuenta no existe, está inactiva o
+    /// anonimizada, verifica contra un hash ficticio y falla: la respuesta tarda lo mismo.
+    /// </summary>
+    internal static PasswordVerificationResult VerificarClave(IPasswordHasher<Usuario> hasher, Usuario? usuario, string clave)
+    {
+        if (usuario?.PasswordHash is null || !usuario.Activo)
+        {
+            hasher.VerifyHashedPassword(new Usuario(), HashFicticio, clave);
+            return PasswordVerificationResult.Failed;
+        }
+        return hasher.VerifyHashedPassword(usuario, usuario.PasswordHash, clave);
     }
 
     /// <summary>Último motivo registrado por la OMIL (de la cuenta del vecino o de la empresa del usuario).</summary>

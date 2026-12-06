@@ -43,3 +43,19 @@ public class RegistroVecinoDto
     [Required(ErrorMessage = "Debe adjuntar el comprobante de residencia.")]
     public IFormFile Comprobante { get; set; } = null!;
 }
+
+/// <summary>Comprobante nuevo de un vecino rechazado, que se identifica con su correo y contraseña.</summary>
+public class NuevoComprobanteDto
+{
+    [Required(ErrorMessage = "El correo es obligatorio.")]
+    [EmailAddress(ErrorMessage = "El correo no es válido.")]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "La contraseña es obligatoria.")]
+    [DataType(DataType.Password)]
+    public string Password { get; set; } = string.Empty;
+
+    /// <summary>Comprobante de residencia: PDF, PNG o JPG de hasta 5 MB.</summary>
+    [Required(ErrorMessage = "Debe adjuntar el comprobante de residencia.")]
+    public IFormFile Comprobante { get; set; } = null!;
+}

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using ProviEmplea.Auth;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
 using ProviEmplea.Models;
@@ -53,14 +54,9 @@ public class VecinoService : IVecinoService
             return ResultadoRegistro.Falla(ErrorRegistro.ComunaInexistente, "La comuna indicada no existe.");
 
         var archivo = dto.Comprobante;
-        if (archivo.Length == 0 || archivo.Length > _opciones.TamanoMaximoBytes)
-            return ResultadoRegistro.Falla(ErrorRegistro.ArchivoInvalido,
-                $"El comprobante debe pesar entre 1 byte y {_opciones.TamanoMaximoBytes / (1024 * 1024)} MB.");
-
-        var tipo = await _almacenamiento.DetectarTipoAsync(archivo, ct);
+        var (tipo, errorArchivo) = await ValidarComprobanteAsync(archivo, ct);
         if (tipo is null)
-            return ResultadoRegistro.Falla(ErrorRegistro.ArchivoInvalido,
-                "El comprobante debe ser un PDF, PNG o JPG válido.");
+            return ResultadoRegistro.Falla(ErrorRegistro.ArchivoInvalido, errorArchivo!);
 
         // Mensaje genérico: no revelar si el RUN o el correo ya están registrados.
         if (await _db.Usuarios.AnyAsync(u => u.Run == run || u.Email == email, ct))
@@ -80,13 +76,7 @@ public class VecinoService : IVecinoService
             EstadoValidacion = EstadosValidacion.Pendiente,
         };
         usuario.PasswordHash = _hasher.HashPassword(usuario, dto.Password);
-        usuario.ComprobantesResidencia.Add(new ComprobanteResidencia
-        {
-            NombreArchivoOriginal = Path.GetFileName(archivo.FileName),
-            RutaAlmacenamiento = nombreGuardado,
-            TipoContenido = tipo.ContentType,
-            TamanoBytes = (int)archivo.Length,
-        });
+        usuario.ComprobantesResidencia.Add(NuevoComprobante(archivo, tipo, nombreGuardado));
         usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
             usuario, TiposConsentimiento.DatosPersonales, true, "RegistroVecino", _privacidad, _reloj.GetUtcNow()));
 
@@ -116,4 +106,72 @@ public class VecinoService : IVecinoService
             usuario.EstadoValidacion,
             "Registro recibido. La OMIL validará tu comprobante de residencia."));
     }
+
+    /// <summary>
+    /// Un vecino rechazado (que no puede iniciar sesión) adjunta un comprobante nuevo con su correo
+    /// y contraseña. Se conservan los anteriores y la cuenta vuelve a Pendiente para que la OMIL la
+    /// revise otra vez. Mismo mensaje que el login ante credenciales inválidas.
+    /// </summary>
+    public async Task<ResultadoRegistro> SubirComprobanteTrasRechazoAsync(NuevoComprobanteDto dto, CancellationToken ct = default)
+    {
+        var email = dto.Email.Trim().ToLowerInvariant();
+        var usuario = await _db.Usuarios.SingleOrDefaultAsync(u => u.Email == email && u.TipoUsuario == Roles.Vecino, ct);
+        if (AuthService.VerificarClave(_hasher, usuario, dto.Password) == PasswordVerificationResult.Failed)
+            return ResultadoRegistro.Falla(ErrorRegistro.CredencialesInvalidas, AuthService.MensajeCredencialesInvalidas);
+
+        if (usuario!.EstadoValidacion != EstadosValidacion.Rechazada)
+            return ResultadoRegistro.Falla(ErrorRegistro.CuentaNoRechazada,
+                "Tu cuenta no está rechazada: inicia sesión para ver su estado.");
+
+        var (tipo, errorArchivo) = await ValidarComprobanteAsync(dto.Comprobante, ct);
+        if (tipo is null)
+            return ResultadoRegistro.Falla(ErrorRegistro.ArchivoInvalido, errorArchivo!);
+
+        // ponytail: sin control de concurrencia; si la OMIL decide en el mismo instante, gana la
+        // última escritura. Para blindarlo, actualizar el estado con WHERE EstadoValidacion = 'Rechazada'.
+        var nombreGuardado = await _almacenamiento.GuardarAsync(dto.Comprobante, tipo, ct);
+        usuario.ComprobantesResidencia.Add(NuevoComprobante(dto.Comprobante, tipo, nombreGuardado));
+        usuario.EstadoValidacion = EstadosValidacion.Pendiente;
+        _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+        {
+            ActorUsuarioId = usuario.Id,
+            ActorRol = Roles.Vecino,
+            Accion = "Rectificacion",
+            Recurso = "Comprobante",
+            RecursoId = usuario.Id.ToString(),
+            Finalidad = "ValidacionResidencia",
+            FechaUtc = _reloj.GetUtcNow().UtcDateTime,
+        });
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            _almacenamiento.Eliminar(nombreGuardado);
+            throw;
+        }
+
+        _logger.LogInformation("Vecino {UsuarioId} subió un comprobante nuevo tras el rechazo", usuario.Id);
+        return ResultadoRegistro.Ok(new RegistroVecinoRespuestaDto(usuario.Id, usuario.Email, usuario.EstadoValidacion,
+            "Comprobante recibido. La OMIL revisará tu cuenta nuevamente."));
+    }
+
+    /// <summary>Tamaño y tipo real (por sus primeros bytes) del comprobante; mensaje de error si no sirve.</summary>
+    private async Task<(TipoArchivo? Tipo, string? Error)> ValidarComprobanteAsync(IFormFile archivo, CancellationToken ct)
+    {
+        if (archivo.Length == 0 || archivo.Length > _opciones.TamanoMaximoBytes)
+            return (null, $"El comprobante debe pesar entre 1 byte y {_opciones.TamanoMaximoBytes / (1024 * 1024)} MB.");
+
+        var tipo = await _almacenamiento.DetectarTipoAsync(archivo, ct);
+        return tipo is null ? (null, "El comprobante debe ser un PDF, PNG o JPG válido.") : (tipo, null);
+    }
+
+    private static ComprobanteResidencia NuevoComprobante(IFormFile archivo, TipoArchivo tipo, string nombreGuardado) => new()
+    {
+        NombreArchivoOriginal = Path.GetFileName(archivo.FileName),
+        RutaAlmacenamiento = nombreGuardado,
+        TipoContenido = tipo.ContentType,
+        TamanoBytes = (int)archivo.Length,
+    };
 }

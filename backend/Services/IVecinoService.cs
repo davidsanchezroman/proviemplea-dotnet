@@ -5,6 +5,7 @@ namespace ProviEmplea.Services;
 public interface IVecinoService
 {
     Task<ResultadoRegistro> RegistrarAsync(RegistroVecinoDto dto, CancellationToken ct = default);
+    Task<ResultadoRegistro> SubirComprobanteTrasRechazoAsync(NuevoComprobanteDto dto, CancellationToken ct = default);
 }
 
 public enum ErrorRegistro
@@ -12,7 +13,9 @@ public enum ErrorRegistro
     ComunaInexistente,
     ArchivoInvalido,
     CuentaExistente,
-    ConsentimientoRequerido
+    ConsentimientoRequerido,
+    CredencialesInvalidas,
+    CuentaNoRechazada
 }
 
 public record ResultadoRegistro(RegistroVecinoRespuestaDto? Vecino, ErrorRegistro? Error, string? Mensaje)
