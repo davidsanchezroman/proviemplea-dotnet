@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import PoliticaAviso from '../../components/privacy/PoliticaAviso';
@@ -18,7 +18,6 @@ const errorApi = (error, alternativa) =>
 
 const PrivacidadCuenta = () => {
     const { esTalento, logout } = useAuth();
-    const navigate = useNavigate();
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
@@ -139,8 +138,10 @@ const PrivacidadCuenta = () => {
             await privacidadService.solicitarAnonimizacion();
             // La cuenta queda desactivada y su token deja de servir (401): se cierra la sesión aquí,
             // con aviso en el login, en vez de que la próxima petición expulse al titular sin explicación.
+            // Navegación completa, como el interceptor de 401: con navigate() la ruta protegida
+            // redirigía a /login sin el aviso al quedar sin usuario.
             logout();
-            navigate('/login?anonimizacion=solicitada', { replace: true });
+            window.location.replace('/login?anonimizacion=solicitada');
         } catch (err) {
             setError(errorApi(err, 'No fue posible enviar la solicitud de anonimización.'));
         } finally {
