@@ -185,8 +185,13 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
         {
             // Rechazada: la cuenta vuelve a estar activa para que el titular pueda entrar y ver la
             // resolución. El consentimiento revocado al solicitar se mantiene: volver a la vitrina
-            // exige que el titular lo otorgue de nuevo.
-            usuario.Activo = true;
+            // exige que el titular lo otorgue de nuevo. Si mientras tanto su empresa lo dio de baja
+            // (reclutador desactivado), sigue inactivo: el rechazo no deshace esa decisión (BL-100).
+            var recursoId = usuario.Id.ToString();
+            var desactivadoDespues = await _db.AuditoriaAccesoDatos.AnyAsync(a =>
+                a.Accion == "DesactivacionMiembro" && a.RecursoId == recursoId
+                && a.FechaUtc >= solicitud.FechaSolicitudUtc, ct);
+            usuario.Activo = !desactivadoDespues;
         }
 
         solicitud.Estado = dto.Completar
