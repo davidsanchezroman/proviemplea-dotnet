@@ -69,6 +69,20 @@ public sealed class AuthApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 
+    // Entrada: token emitido antes de desactivar la cuenta. Acción: cualquier endpoint autenticado.
+    // Resultado: 401 en el acto, sin esperar el vencimiento del token (BL-99, PB_20 A6).
+    [Fact]
+    public async Task Token_de_cuenta_desactivada_deja_de_servir_de_inmediato()
+    {
+        _app.CrearUsuario("baja@test.cl", Clave, estado: "Aprobada");
+        using var cliente = await _app.ClienteAutenticadoAsync("baja@test.cl", Clave);
+        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/consentimientos/me")).StatusCode);
+
+        _app.EnBd(db => { db.Usuarios.Single(u => u.Email == "baja@test.cl").Activo = false; db.SaveChanges(); });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/consentimientos/me")).StatusCode);
+    }
+
     [Fact]
     public async Task Cuenta_rechazada_con_clave_correcta_responde_403()
     {
