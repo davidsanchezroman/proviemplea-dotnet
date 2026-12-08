@@ -228,7 +228,7 @@ public sealed class PerfilApiTests : IDisposable
             db.SaveChanges();
         });
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await cliente.PutAsJsonAsync(Ruta, Perfil())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.PutAsJsonAsync(Ruta, Perfil())).StatusCode);   // token sin efecto (PB_20 A6)
     }
 
     // --- Disponibilidad (PB_16, RF_08): el vecino contratado vuelve a publicarse ---
@@ -370,7 +370,7 @@ public sealed class PerfilApiTests : IDisposable
 
         var respuesta = await cliente.PatchAsJsonAsync(RutaDisponibilidad, new { disponible = true });
 
-        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);   // token sin efecto (PB_20 A6)
         Assert.Equal(Contratacion, FechaContratacionEnBd());
     }
 }
