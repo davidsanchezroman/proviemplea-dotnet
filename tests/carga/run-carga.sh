@@ -16,7 +16,11 @@ sql() { MSYS_NO_PATHCONV=1 docker exec proviemplea-carga-db /opt/mssql-tools18/b
   -P "$MSSQL_SA_PASSWORD" -C -h -1 -W -Q "SET NOCOUNT ON; $1" | tr -d '\r'; }
 
 echo "== Stack aislado (API en localhost:5100)"
-"${COMPOSE[@]}" up -d --build sqlserver db-init backend
+"${COMPOSE[@]}" up -d --build sqlserver db-init backend || {
+  # El volumen guarda la clave SA con que se creó: tras rotarla en .env, la base no acepta la nueva (BL-105).
+  echo "La base de carga no arrancó. Si se rotó MSSQL_SA_PASSWORD, recrea el volumen (datos desechables):"
+  echo "  docker compose -p proviemplea-carga -f docker-compose.yml -f tests/carga/compose.carga.yml down -v"
+  exit 1; }
 for _ in $(seq 60); do curl -sf localhost:5100/api/health > /dev/null && break; sleep 3; done
 curl -sf localhost:5100/api/health > /dev/null || { echo "La API de carga no respondió."; exit 1; }
 
