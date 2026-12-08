@@ -165,6 +165,24 @@ public sealed class PrivacidadApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Cuenta_desactivada_no_puede_solicitar_anonimizacion_para_reactivarse()
+    {
+        // Token emitido antes de la desactivación (sigue vigente hasta 60 min): el rechazo de la
+        // OMIL no debe servir para reactivar una cuenta dada de baja por otro motivo.
+        using var cliente = await _app.ClienteAutenticadoAsync(Email, Clave);
+        _app.EnBd(db =>
+        {
+            db.Usuarios.Single(u => u.Id == _usuarioId).Activo = false;
+            db.SaveChanges();
+        });
+
+        var respuesta = await cliente.PostAsync("/api/usuarios/me/anonimizacion", content: null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+        _app.EnBd(db => Assert.DoesNotContain(db.SolicitudesAnonimizacion, s => s.UsuarioId == _usuarioId));
+    }
+
+    [Fact]
     public async Task OMIL_completa_solicitud_y_anonimiza_los_identificadores()
     {
         _app.EnBd(db =>
