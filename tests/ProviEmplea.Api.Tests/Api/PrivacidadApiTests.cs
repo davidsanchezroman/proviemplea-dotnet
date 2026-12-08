@@ -270,6 +270,41 @@ public sealed class PrivacidadApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await deNuevo.GetAsync("/api/consentimientos/me")).StatusCode);
     }
 
+    // Entrada: solicitud pendiente y, después, la empresa da de baja a la cuenta. Acción: la OMIL
+    // rechaza. Resultado: la cuenta sigue inactiva; el rechazo no deshace la baja (BL-100, PB_20 A7).
+    [Fact]
+    public async Task Rechazo_no_reactiva_cuenta_dada_de_baja_despues_de_solicitar()
+    {
+        using var titular = await _app.ClienteAutenticadoAsync(Email, Clave);
+        var solicitudResp = await titular.PostAsync("/api/usuarios/me/anonimizacion", content: null);
+        var solicitudId = (await solicitudResp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        _app.EnBd(db =>
+        {
+            // Lo que registra EmpresaService al desactivar a un reclutador.
+            db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+            {
+                ActorUsuarioId = _usuarioId,
+                ActorRol = "Administrador",
+                Accion = "DesactivacionMiembro",
+                Recurso = "Usuario",
+                RecursoId = _usuarioId.ToString(),
+                Finalidad = "AdministracionEmpresa",
+                FechaUtc = DateTime.UtcNow.AddMinutes(1),
+            });
+            DatosPrueba.CrearUsuario(db, "admin-baja@test.cl", Clave, tipo: "AdminOMIL", estado: "Aprobada");
+        });
+        using var admin = await _app.ClienteAutenticadoAsync("admin-baja@test.cl", Clave);
+
+        var respuesta = await admin.PatchAsJsonAsync($"/api/admin/anonimizaciones/{solicitudId}", new
+        {
+            completar = false,
+            motivo = "Existe una obligación legal de conservar los datos.",
+        });
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        _app.EnBd(db => Assert.False(db.Usuarios.Single(u => u.Id == _usuarioId).Activo));
+    }
+
     // --- Anonimización con solicitudes de talento (PB_16) ---
 
     /// <summary>Solicitud de talento de una empresa sobre el perfil del titular, en el estado pedido.</summary>
