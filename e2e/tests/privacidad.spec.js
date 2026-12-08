@@ -117,3 +117,32 @@ test.describe('Cambio de contraseña', () => {
     }
   });
 });
+
+test.describe('Anonimización desde la pantalla del titular', () => {
+  test('E2E-59 al solicitar la anonimización se cierra la sesión y el login lo explica', async ({ browser }) => {
+    test.setTimeout(CON_LOGIN);
+    const vecino = await registrarVecinoE2E('9');
+    try {
+      const contexto = await browser.newContext({ storageState: estadoAlmacenado(await loginApi(vecino.email, vecino.password)) });
+      const page = await contexto.newPage();
+      await page.goto(`${FRONT}/cuenta/privacidad`);
+      page.once('dialog', (dialogo) => dialogo.accept());   // confirmación del navegador
+      await page.getByRole('button', { name: 'Enviar solicitud a la OMIL' }).click();
+
+      // La cuenta queda bloqueada y su token ya no sirve (PB_20 A6): la sesión se cierra con aviso.
+      await expect(page).toHaveURL(/\/login\?anonimizacion=solicitada/);
+      await expect(page.getByRole('status')).toContainText('solicitud de anonimización fue enviada');
+      expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull();
+      await contexto.close();
+    } finally {
+      // Limpieza: la OMIL rechaza la solicitud (reactiva la cuenta) y luego se rechaza al vecino.
+      const pendientes = await api(tokenDe('admin'), 'GET', '/admin/anonimizaciones');
+      const solicitud = (pendientes.body || []).find((s) => s.usuarioId === vecino.id);
+      if (solicitud) {
+        await api(tokenDe('admin'), 'PATCH', `/admin/anonimizaciones/${solicitud.id}`,
+          { completar: false, motivo: 'Solicitud de prueba E2E, se rechaza al terminar.' });
+      }
+      await rechazarCuenta(vecino.id);
+    }
+  });
+});
