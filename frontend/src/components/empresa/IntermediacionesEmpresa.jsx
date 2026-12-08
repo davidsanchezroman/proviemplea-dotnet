@@ -5,7 +5,7 @@ import Navbar from '../layout/Navbar';
 import Sidebar from '../layout/Sidebar';
 import { ESTADOS_INTERMEDIACION } from '../../constants/api';
 import { empresaService } from '../../services/api';
-import { mapearErrorApi } from '../../utils/intermediacion';
+import { esEstadoFinalIntermediacion, mapearErrorApi } from '../../utils/intermediacion';
 import { formatearFecha, formatearFechaRelativa } from '../../utils/formatters';
 
 // La API entrega el CV ciego solo mientras la OMIL gestiona o derivó el caso.
@@ -15,7 +15,7 @@ const TAMANO_PAGINA = 20;
 
 const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
     const [pagina, setPagina] = useState(1);
-    const [datos, setDatos] = useState(null);
+    const [solicitudes, setSolicitudes] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState('');
     const [intento, setIntento] = useState(0);
@@ -27,11 +27,8 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
             setCargando(true);
             setError('');
             try {
-                const respuesta = await empresaService.getIntermediaciones({
-                    pagina,
-                    tamanoPagina: TAMANO_PAGINA,
-                });
-                if (activo) setDatos(respuesta.data);
+                const respuesta = await empresaService.getTodasIntermediaciones();
+                if (activo) setSolicitudes(respuesta.data.resultados || []);
             } catch (err) {
                 if (activo) setError(mapearErrorApi(err, 'No fue posible cargar tus solicitudes de intermediación.'));
             } finally {
@@ -40,10 +37,16 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
         };
         cargar();
         return () => { activo = false; };
-    }, [pagina, intento]);
+    }, [intento]);
 
-    const solicitudes = datos?.resultados || [];
-    const totalPaginas = datos?.totalPaginas || 1;
+    const solicitudesVista = esHistorial
+        ? solicitudes
+        : solicitudes.filter(solicitud => !esEstadoFinalIntermediacion(solicitud.estado));
+    const totalPaginas = Math.max(1, Math.ceil(solicitudesVista.length / TAMANO_PAGINA));
+    const solicitudesPagina = solicitudesVista.slice(
+        (pagina - 1) * TAMANO_PAGINA,
+        pagina * TAMANO_PAGINA,
+    );
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -69,7 +72,7 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                         <section className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
                             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
                                 <h2 className="text-sm font-bold text-[#0F243E]">Mis solicitudes</h2>
-                                <span className="text-xs text-slate-500">{datos?.totalResultados ?? '—'} en total</span>
+                                <span className="text-xs text-slate-500">{solicitudesVista.length} en total</span>
                             </div>
                             {cargando ? (
                                 <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500">
@@ -94,9 +97,20 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                                         Explorar talentos <ArrowRight className="h-4 w-4" />
                                     </Link>
                                 </div>
+                            ) : solicitudesVista.length === 0 ? (
+                                <div className="px-6 py-16 text-center">
+                                    <Inbox className="mx-auto mb-3 h-11 w-11 text-slate-200" />
+                                    <h3 className="font-bold text-slate-700">No tienes procesos activos</h3>
+                                    <p className="mt-1 text-sm text-slate-500">
+                                        Tus procesos finalizados se encuentran en Historial.
+                                    </p>
+                                    <Link to="/empresa/historial" className="mt-4 inline-flex items-center gap-2 font-bold text-[#287A96] hover:underline">
+                                        Ver historial <ArrowRight className="h-4 w-4" />
+                                    </Link>
+                                </div>
                             ) : (
                                 <div className="divide-y divide-slate-100">
-                                    {solicitudes.map(solicitud => {
+                                    {solicitudesPagina.map(solicitud => {
                                         const estado = ESTADOS_INTERMEDIACION[solicitud.estado];
                                         return (
                                             <article key={solicitud.id} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
@@ -131,7 +145,7 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                             )}
                         </section>
 
-                        {!cargando && !error && totalPaginas > 1 && (
+                        {!cargando && !error && solicitudesVista.length > 0 && totalPaginas > 1 && (
                             <nav aria-label="Paginación de mis solicitudes" className="flex items-center justify-between gap-4">
                                 <p className="text-xs text-slate-500">Página {pagina} de {totalPaginas}</p>
                                 <div className="flex gap-2">
