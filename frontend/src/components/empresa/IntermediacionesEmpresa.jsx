@@ -27,6 +27,8 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
             setCargando(true);
             setError('');
             try {
+                // ponytail: trae todo el historial y pagina en el navegador; basta con decenas de
+                // solicitudes por empresa. Si crece a cientos, volver a paginar en la API.
                 const respuesta = await empresaService.getTodasIntermediaciones();
                 if (activo) setSolicitudes(respuesta.data.resultados || []);
             } catch (err) {
@@ -43,9 +45,11 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
         ? solicitudes
         : solicitudes.filter(solicitud => !esEstadoFinalIntermediacion(solicitud.estado));
     const totalPaginas = Math.max(1, Math.ceil(solicitudesVista.length / TAMANO_PAGINA));
+    // Si la lista se achica (recarga, otra vista), no quedar en una página que ya no existe.
+    const paginaActual = Math.min(pagina, totalPaginas);
     const solicitudesPagina = solicitudesVista.slice(
-        (pagina - 1) * TAMANO_PAGINA,
-        pagina * TAMANO_PAGINA,
+        (paginaActual - 1) * TAMANO_PAGINA,
+        paginaActual * TAMANO_PAGINA,
     );
 
     return (
@@ -147,12 +151,12 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
 
                         {!cargando && !error && solicitudesVista.length > 0 && totalPaginas > 1 && (
                             <nav aria-label="Paginación de mis solicitudes" className="flex items-center justify-between gap-4">
-                                <p className="text-xs text-slate-500">Página {pagina} de {totalPaginas}</p>
+                                <p className="text-xs text-slate-500">Página {paginaActual} de {totalPaginas}</p>
                                 <div className="flex gap-2">
-                                    <button type="button" disabled={pagina <= 1} onClick={() => setPagina(actual => actual - 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
+                                    <button type="button" disabled={paginaActual <= 1} onClick={() => setPagina(paginaActual - 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
                                         <ChevronLeft className="h-4 w-4" />Anterior
                                     </button>
-                                    <button type="button" disabled={pagina >= totalPaginas} onClick={() => setPagina(actual => actual + 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
+                                    <button type="button" disabled={paginaActual >= totalPaginas} onClick={() => setPagina(paginaActual + 1)} className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
                                         Siguiente<ChevronRight className="h-4 w-4" />
                                     </button>
                                 </div>
