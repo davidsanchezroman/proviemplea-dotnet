@@ -84,7 +84,8 @@ public sealed class CambioContrasenaApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 
-    // Entrada: cuenta desactivada con un token aún vigente. Acción: PUT. Resultado: 403 y la clave no cambia.
+    // Entrada: cuenta desactivada con un token aún vigente. Acción: PUT. Resultado: 401 (el token deja de
+    // servir al desactivar la cuenta, PB_20 A6) y la clave no cambia.
     [Fact]
     public async Task Cuenta_desactivada_no_puede_cambiarla()
     {
@@ -94,6 +95,6 @@ public sealed class CambioContrasenaApiTests : IDisposable
 
         var respuesta = await cliente.PutAsJsonAsync(Ruta, new { contrasenaActual = Clave, contrasenaNueva = Nueva });
 
-        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
 }
