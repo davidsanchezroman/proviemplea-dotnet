@@ -12,7 +12,7 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { empresaService, vitrinaService } from '../../services/api';
 import SolicitarIntermediacionModal from '../../components/empresa/SolicitarIntermediacionModal';
-import { Search, Eye, Users, Briefcase } from 'lucide-react';
+import { Search, Eye, Users, Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const FILTROS_INICIALES = {
     nivelEducacional: '',
@@ -32,6 +32,7 @@ const terminos = (texto) => {
 
 const VitrinaTalentos = () => {
     const [talentos, setTalentos] = useState([]);
+    const [paginacion, setPaginacion] = useState({ pagina: 1, totalPaginas: 1, totalResultados: 0 });
     const [loading, setLoading] = useState(true);
     const [busqueda, setBusqueda] = useState('');
     const [solicitudesActivas, setSolicitudesActivas] = useState(new Set());
@@ -43,14 +44,8 @@ const VitrinaTalentos = () => {
     const [mensaje, setMensaje] = useState('');
     const navigate = useNavigate();
 
-    useEffect(() => {
-        cargar();
-        cargarSolicitudesActivas();
-    }, []);
-
+    // Los indicadores de carga se encienden en quien llama: el estado inicial ya parte cargando.
     const cargarSolicitudesActivas = async () => {
-        setCargandoSolicitudes(true);
-        setErrorSolicitudes('');
         try {
             const respuesta = await empresaService.getTodasIntermediaciones();
             const solicitudes = respuesta.data.resultados || [];
@@ -66,21 +61,28 @@ const VitrinaTalentos = () => {
         }
     };
 
-    const cargar = async (params = {}) => {
-        setLoading(true);
-        setError('');
+    const cargar = async (params = {}, pagina = 1) => {
         try {
-            const res = await vitrinaService.getTalentos(params);
+            const res = await vitrinaService.getTalentos({ ...params, pagina });
             setTalentos(res.data.resultados || []);
+            setPaginacion({
+                pagina: res.data.pagina || pagina,
+                totalPaginas: res.data.totalPaginas || 1,
+                totalResultados: res.data.totalResultados || 0,
+            });
         } catch (err) {
             setTalentos([]);
+            setPaginacion({ pagina: 1, totalPaginas: 1, totalResultados: 0 });
             setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible cargar la vitrina de talentos.');
         } finally {
             setLoading(false);
         }
     };
 
-    const handleBuscar = () => {
+    // Cambiar de página reaplica los filtros que estén en pantalla.
+    const handleBuscar = (pagina = 1) => {
+        setLoading(true);
+        setError('');
         cargar({
             carrera: busqueda.trim() || undefined,
             nivelEducacional: filtros.nivelEducacional || undefined,
@@ -90,7 +92,7 @@ const VitrinaTalentos = () => {
             anosExperienciaMinimo: filtros.anosExperienciaMinimo || undefined,
             rentaMaxima: filtros.rentaMaxima || undefined,
             incluirRentaNoInformada: filtros.rentaMaxima ? filtros.incluirRentaNoInformada : undefined,
-        });
+        }, pagina);
     };
 
     const marcarSolicitudActiva = (codigoTalento) => {
@@ -102,8 +104,17 @@ const VitrinaTalentos = () => {
         setError('');
         setMensaje(`La solicitud ${solicitud?.id ? `#${solicitud.id} ` : ''}quedó enviada a la OMIL. El equipo municipal coordinará el contacto.`);
         setTalentoSeleccionado(null);
+        setCargandoSolicitudes(true);
+        setErrorSolicitudes('');
         cargarSolicitudesActivas();
     };
+
+    useEffect(() => {
+        const inicial = async () => {
+            await Promise.all([cargar(), cargarSolicitudesActivas()]);
+        };
+        inicial();
+    }, []);
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -154,7 +165,7 @@ const VitrinaTalentos = () => {
                                         onKeyDown={e => e.key === 'Enter' && handleBuscar()}
                                     />
                                 </div>
-                                <button onClick={handleBuscar}
+                                <button onClick={() => handleBuscar()}
                                     className="px-5 py-2.5 rounded-xl text-white text-sm font-bold
                     transition-opacity hover:opacity-90"
                                     style={{ backgroundColor: '#4198B4' }}>
@@ -227,12 +238,12 @@ const VitrinaTalentos = () => {
                                     />
                                     Incluir renta no informada
                                 </label>
-                                <button onClick={handleBuscar}
+                                <button onClick={() => handleBuscar()}
                                     className="px-3 py-2 text-xs font-semibold text-white rounded-xl"
                                     style={{ backgroundColor: '#4198B4' }}>
                                     Aplicar filtros
                                 </button>
-                                <button onClick={() => { setBusqueda(''); setFiltros(FILTROS_INICIALES); cargar(); }}
+                                <button onClick={() => { setBusqueda(''); setFiltros(FILTROS_INICIALES); setLoading(true); setError(''); cargar(); }}
                                     className="px-3 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700
                     border border-slate-200 rounded-xl transition-colors">
                                     Limpiar filtros
@@ -370,16 +381,37 @@ const VitrinaTalentos = () => {
                                                     : 'Solicitar intermediación OMIL'}
                                             </button>
                                         </div>
-                                        <SolicitarIntermediacionModal
-                                            talento={talentoSeleccionado}
-                                            onClose={() => setTalentoSeleccionado(null)}
-                                            onCreated={handleSolicitudCreada}
-                                            onDuplicate={marcarSolicitudActiva}
-                                        />
                                     </div>
                                 ))}
                             </div>
                         )}
+                        {!loading && paginacion.totalPaginas > 1 && (
+                            <nav aria-label="Paginación de talentos" className="flex items-center justify-between gap-4">
+                                <p className="text-xs text-slate-500">
+                                    Página {paginacion.pagina} de {paginacion.totalPaginas} · {paginacion.totalResultados} perfiles
+                                </p>
+                                <div className="flex gap-2">
+                                    <button type="button" disabled={paginacion.pagina <= 1}
+                                        onClick={() => handleBuscar(paginacion.pagina - 1)}
+                                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
+                                        <ChevronLeft className="h-4 w-4" />Anterior
+                                    </button>
+                                    <button type="button" disabled={paginacion.pagina >= paginacion.totalPaginas}
+                                        onClick={() => handleBuscar(paginacion.pagina + 1)}
+                                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
+                                        Siguiente<ChevronRight className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            </nav>
+                        )}
+                        {/* Un solo modal: dentro de cada tarjeta se abría uno por talento. */}
+                        <SolicitarIntermediacionModal
+                            key={talentoSeleccionado?.codigoTalento || 'cerrado'}
+                            talento={talentoSeleccionado}
+                            onClose={() => setTalentoSeleccionado(null)}
+                            onCreated={handleSolicitudCreada}
+                            onDuplicate={marcarSolicitudActiva}
+                        />
                     </main>
                 </div>
             </div>
