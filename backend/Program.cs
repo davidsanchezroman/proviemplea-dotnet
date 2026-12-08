@@ -94,7 +94,11 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
     });
 builder.Services.AddAuthorization();
 
-// 5. Límite de intentos de login por IP (frena ataques de fuerza bruta)
+// 5. Límite de intentos de login por IP (frena ataques de fuerza bruta).
+// Detrás de un proxy inverso (ingress de Azure, nginx de un solo origen) definir
+// ASPNETCORE_FORWARDEDHEADERS_ENABLED=true: sin esa variable todos los clientes comparten la IP
+// del proxy y un atacante bloquea el login de todos. Sin proxy no se define, para que nadie
+// falsifique X-Forwarded-For (PB_20 A3, ProxyInversoApiTests).
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
