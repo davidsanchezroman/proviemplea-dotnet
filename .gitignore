@@ -472,3 +472,6 @@ e2e/.sesiones/
 
 # Resultados de la prueba de carga y del escaneo (PB_19)
 tests/carga/resultados/
+
+# Informes de la auditoría de seguridad (claude-code-security-review)
+tests/seguridad/resultados/
