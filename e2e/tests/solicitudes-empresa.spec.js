@@ -3,10 +3,13 @@
 // E2E-47: los filtros de competencias y años de experiencia llegan a la API.
 // E2E-48: la empresa solicita desde el detalle, la OMIL autoriza y la empresa abre el CV ciego completo
 //         desde "Seguimiento"; nunca ve nombre, correo ni teléfono.
+// E2E-57: cerrada la solicitud, sale de "Seguimiento" (solo procesos activos) y queda en "Historial".
+// E2E-58: el panel de la empresa saluda con la razón social y el nombre del usuario, sin su correo
+//         (independiente; usa la cuenta de demo EMPRESA_APROBADA).
 // Usa un vecino @e2e.invalid (prefijo de RUN 7) que se rechaza al terminar; la solicitud se cierra con motivo.
 // Las pruebas dependen entre sí: ejecutar el archivo completo, no una sola con --grep.
 import { test, expect } from '@playwright/test';
-import { api, loginApi, PATRONES_PII, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
+import { api, EMPRESA_APROBADA, loginApi, PATRONES_PII, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
 
 const CON_LOGIN = 150_000;   // loginApi espera 61 s si choca con el límite de 10 logins/min
 const MOTIVO_LIMPIEZA = 'Vecino de prueba E2E, se rechaza al terminar.';
@@ -113,4 +116,31 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     expect(texto).not.toContain('Vecino Prueba E2E');
     for (const patron of Object.values(PATRONES_PII)) expect(texto).not.toMatch(patron);
   });
+
+  test('E2E-57 la solicitud cerrada sale de Seguimiento y queda en Historial', async ({ page }) => {
+    expect(solicitudId).toBeTruthy();   // depende de E2E-48
+    const cierre = await api(tokenDe('admin'), 'PATCH', `/omil/intermediaciones/${solicitudId}/estado`, { estado: 'CerradoSinColocacion', observacion: 'Cierre E2E.', motivoCierre: MOTIVO_CIERRE });
+    expect(cierre.status).toBe(200);
+    solicitudId = null;   // afterAll ya no debe cerrarla
+
+    await page.goto('/empresa/seguimiento');
+    await expect(page.getByText(/\d+ en total/)).toBeVisible();   // la lista ya cargó
+    await expect(page.locator('article').filter({ hasText: codigo })).toHaveCount(0);
+
+    await page.goto('/empresa/historial');
+    await expect(page.locator('article').filter({ hasText: codigo })).toContainText('Cerrada sin colocación');
+  });
+});
+
+test('E2E-58 el panel de la empresa muestra razón social y nombre, sin el correo', async ({ page }) => {
+  const token = tokenDe('empresa');
+  const { body: empresa } = await api(token, 'GET', '/empresas/me');
+  const { body: miembros } = await api(token, 'GET', '/empresas/me/usuarios');
+  const yo = miembros.find((m) => m.email === EMPRESA_APROBADA);
+  expect(yo, 'la sesión empresa debe ser la cuenta de demo').toBeTruthy();
+
+  await page.goto('/empresa/dashboard');
+  await expect(page.getByRole('heading', { name: `Bienvenido/a, ${empresa.razonSocial}` })).toBeVisible();
+  await expect(page.locator('main').getByText(yo.nombreCompleto).first()).toBeVisible();
+  expect(await page.locator('main').innerText()).not.toContain(EMPRESA_APROBADA);
 });
