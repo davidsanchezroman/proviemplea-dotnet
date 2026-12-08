@@ -24,6 +24,7 @@ const Login = () => {
     const { login, getDashboardRuta } = useAuth();
     const [parametros] = useSearchParams();
     const sesionExpirada = parametros.get('sesion') === 'expirada';
+    const anonimizacionSolicitada = parametros.get('anonimizacion') === 'solicitada';
     const navigate = useNavigate();
 
     const handleChange = (e) => {
@@ -138,6 +139,12 @@ const Login = () => {
                     {sesionExpirada && !errorApi && (
                         <p role="status" className="p-4 rounded-xl border bg-amber-50 border-amber-200 text-sm text-amber-900">
                             Tu sesión expiró. Vuelve a ingresar para continuar.
+                        </p>
+                    )}
+
+                    {anonimizacionSolicitada && !errorApi && (
+                        <p role="status" className="p-4 rounded-xl border bg-amber-50 border-amber-200 text-sm text-amber-900">
+                            Tu solicitud de anonimización fue enviada a la OMIL. Tu cuenta queda bloqueada mientras se revisa el caso.
                         </p>
                     )}
 
