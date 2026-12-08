@@ -187,6 +187,8 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
             // resolución. El consentimiento revocado al solicitar se mantiene: volver a la vitrina
             // exige que el titular lo otorgue de nuevo. Si mientras tanto su empresa lo dio de baja
             // (reclutador desactivado), sigue inactivo: el rechazo no deshace esa decisión (BL-100).
+            // ponytail: solo reconoce la baja "DesactivacionMiembro"; si se agrega otra forma de
+            // desactivar cuentas, debe registrarse en la auditoría y sumarse aquí.
             var recursoId = usuario.Id.ToString();
             var desactivadoDespues = await _db.AuditoriaAccesoDatos.AnyAsync(a =>
                 a.Accion == "DesactivacionMiembro" && a.RecursoId == recursoId
