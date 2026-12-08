@@ -6,7 +6,7 @@ services:
     container_name: proviemplea-carga-db
     restart: "no"
     ports: !override
-      - "1533:1433"
+      - "127.0.0.1:1533:1433"
   db-init:
     container_name: proviemplea-carga-db-init
     environment:
