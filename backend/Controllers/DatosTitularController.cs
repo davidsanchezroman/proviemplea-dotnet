@@ -12,6 +12,8 @@ namespace ProviEmplea.Controllers;
 [Authorize]
 public sealed class DatosTitularController : ControllerBase
 {
+    public const string PoliticaLimiteContrasena = "contrasena";
+
     private readonly IDatosTitularService _datos;
     private readonly ISolicitudAnonimizacionService _anonimizacion;
 
@@ -53,7 +55,7 @@ public sealed class DatosTitularController : ControllerBase
     /// <response code="400">Contraseña actual incorrecta o nueva inválida.</response>
     /// <response code="429">Demasiados intentos; reintentar en un minuto.</response>
     [HttpPut("contrasena")]
-    [EnableRateLimiting(AuthController.PoliticaLimiteLogin)]
+    [EnableRateLimiting(PoliticaLimiteContrasena)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
