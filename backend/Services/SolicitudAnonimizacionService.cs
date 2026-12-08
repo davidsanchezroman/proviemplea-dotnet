@@ -48,6 +48,11 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
         if (existente is not null)
             return Resultado<SolicitudAnonimizacionDto>.Ok(Respuesta(existente));
 
+        // Una cuenta desactivada por otro motivo (p. ej. un reclutador dado de baja, con un token
+        // aún vigente) no puede abrir una solicitud: si la OMIL la rechaza, la cuenta se reactivaría.
+        if (!usuario.Activo)
+            return Resultado<SolicitudAnonimizacionDto>.Prohibido("La cuenta está desactivada.");
+
         var ahora = _reloj.GetUtcNow();
         usuario.Activo = false;
         _db.Consentimientos.Add(ConsentimientoFactory.Crear(
