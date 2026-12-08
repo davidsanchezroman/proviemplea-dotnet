@@ -134,7 +134,16 @@ builder.Services.AddSwaggerGen(c =>
     c.AddSecurityRequirement(new OpenApiSecurityRequirement { [esquema] = [] });
 });
 
+// No anunciar el servidor (Server: Kestrel) y exigir HTTPS al navegador por un año fuera de
+// Development. El TLS termina en el ingress de Azure; sin includeSubDomains para no afectar otros
+// subdominios municipales (PB_20 A4).
+builder.WebHost.ConfigureKestrel(opciones => opciones.AddServerHeader = false);
+builder.Services.AddHsts(opciones => opciones.MaxAge = TimeSpan.FromDays(365));
+
 var app = builder.Build();
+
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
 
 // El navegador no debe adivinar el tipo de contenido (p. ej. un comprobante servido como PDF).
 // Hallazgo del escaneo ZAP de PB_19 (alerta 10021).
