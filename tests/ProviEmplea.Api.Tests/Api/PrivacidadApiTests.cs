@@ -178,7 +178,7 @@ public sealed class PrivacidadApiTests : IDisposable
 
         var respuesta = await cliente.PostAsync("/api/usuarios/me/anonimizacion", content: null);
 
-        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);   // token sin efecto (PB_20 A6)
         _app.EnBd(db => Assert.DoesNotContain(db.SolicitudesAnonimizacion, s => s.UsuarioId == _usuarioId));
     }
 
