@@ -86,6 +86,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
         };
         // Una cuenta desactivada (reclutador dado de baja, anonimización solicitada) deja de
         // poder usar su token en el acto, sin esperar los 60 min de vigencia (BL-99, PB_20 A6).
+        // ponytail: una consulta por clave primaria en cada petición autenticada; si la carga lo
+        // exige, cachear unos segundos (retrasa la baja ese tiempo).
         bearer.Events = new JwtBearerEvents
         {
             OnTokenValidated = async contexto =>
