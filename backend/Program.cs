@@ -79,6 +79,18 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             RoleClaimType = TokenService.ClaimRol,
             ClockSkew = TimeSpan.FromMinutes(1),
         };
+        // Una cuenta desactivada (reclutador dado de baja, anonimización solicitada) deja de
+        // poder usar su token en el acto, sin esperar los 60 min de vigencia (BL-99, PB_20 A6).
+        bearer.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                var db = contexto.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
+                var activa = int.TryParse(contexto.Principal?.FindFirst(TokenService.ClaimId)?.Value, out var id)
+                    && await db.Usuarios.AnyAsync(u => u.Id == id && u.Activo, contexto.HttpContext.RequestAborted);
+                if (!activa) contexto.Fail("La cuenta está desactivada.");
+            },
+        };
     });
 builder.Services.AddAuthorization();
 
