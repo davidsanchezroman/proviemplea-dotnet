@@ -113,6 +113,13 @@ builder.Services.AddRateLimiter(options =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
             _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // Cambio de contraseña: la cuenta ya está autenticada, así que el límite es por cuenta y no por IP.
+    // Frena adivinar la contraseña actual con un token robado sin competir con los logins de otras
+    // personas detrás de la misma IP (BL-104).
+    options.AddPolicy(DatosTitularController.PoliticaLimiteContrasena, context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.User.FindFirst(TokenService.ClaimId)?.Value ?? "anonimo",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
 // 6. Registrar Controladores y Swagger
@@ -174,9 +181,9 @@ if (app.Environment.IsDevelopment())
 app.UseCors("AllowReactApp");
 
 // app.UseHttpsRedirection(); //comentada porque no se está usando HTTPS en desarrollo
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter(); // después de autenticar: el límite del cambio de contraseña usa la cuenta del token
 
 app.MapControllers();
 
