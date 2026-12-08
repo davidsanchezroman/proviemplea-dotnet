@@ -97,4 +97,36 @@ public sealed class CambioContrasenaApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
     }
+
+    // Entrada: 10 logins fallidos desde la misma IP (otras personas detrás del mismo proxy o red).
+    // Acción: una cuenta con sesión cambia su contraseña. Resultado: 204; el límite del login no la
+    // bloquea (BL-104).
+    [Fact]
+    public async Task Logins_fallidos_de_otros_no_bloquean_el_cambio()
+    {
+        _app.CrearUsuario("vecina@clave.invalid", Clave, estado: "Aprobada");
+        using var cliente = await _app.ClienteAutenticadoAsync("vecina@clave.invalid", Clave);
+        for (var i = 0; i < 10; i++) await Login("nadie@clave.invalid", "Incorrecta2026!");
+
+        var respuesta = await cliente.PutAsJsonAsync(Ruta, new { contrasenaActual = Clave, contrasenaNueva = Nueva });
+
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+    }
+
+    // Entrada: una cuenta prueba 10 contraseñas actuales erróneas en un minuto. Acción: un intento más.
+    // Resultado: 429 para esa cuenta; otra cuenta en la misma IP sigue pudiendo cambiar la suya.
+    [Fact]
+    public async Task El_limite_es_por_cuenta()
+    {
+        _app.CrearUsuario("vecina@clave.invalid", Clave, estado: "Aprobada");
+        _app.CrearUsuario("vecino@clave.invalid", Clave, estado: "Aprobada");
+        using var atacante = await _app.ClienteAutenticadoAsync("vecina@clave.invalid", Clave);
+        using var otro = await _app.ClienteAutenticadoAsync("vecino@clave.invalid", Clave);
+        var erronea = new { contrasenaActual = "Incorrecta2026!", contrasenaNueva = Nueva };
+        for (var i = 0; i < 10; i++) await atacante.PutAsJsonAsync(Ruta, erronea);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await atacante.PutAsJsonAsync(Ruta, erronea)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await otro.PutAsJsonAsync(Ruta, new { contrasenaActual = Clave, contrasenaNueva = Nueva })).StatusCode);
+    }
 }
