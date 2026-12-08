@@ -34,4 +34,41 @@ public sealed class CabecerasSeguridadApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.False(respuesta.Headers.Contains("Strict-Transport-Security"));
     }
+
+    // Configuración mínima para que el perfil Production arranque en la prueba (textos de prueba).
+    private static Dictionary<string, string?> Produccion(string? hosts) => new()
+    {
+        ["environment"] = "Production",
+        ["AllowedHosts"] = hosts,
+        ["Privacidad:EsProvisional"] = "false",
+        ["Privacidad:Version"] = "PRUEBA-1",
+        ["Privacidad:UrlPolitica"] = "https://politica.prueba.test/",
+        ["Privacidad:TextoConsentimientoDatos"] = "Texto de prueba.",
+        ["Privacidad:TextoConsentimientoInclusion"] = "Texto de prueba.",
+    };
+
+    // Entrada: Production con AllowedHosts "*". Acción: iniciar la API. Resultado: no arranca (PB_20 A5).
+    [Fact]
+    public void Produccion_no_arranca_si_acepta_cualquier_dominio()
+    {
+        using var app = new ApiFactory(Produccion("*"));
+
+        var error = Assert.ThrowsAny<Exception>(() => app.CreateClient());
+
+        Assert.Contains("AllowedHosts", error.ToString());
+    }
+
+    // Entrada: Production con el dominio publicado. Acción: GET con Host propio y con Host ajeno.
+    // Resultado: 200 y 400.
+    [Fact]
+    public async Task Produccion_rechaza_un_Host_ajeno()
+    {
+        using var app = new ApiFactory(Produccion("proviemplea.test"));
+        using var cliente = app.CreateClient(new() { BaseAddress = new Uri("https://proviemplea.test") });
+
+        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/health")).StatusCode);
+        using var ajena = new HttpRequestMessage(HttpMethod.Get, "/api/health");
+        ajena.Headers.Host = "atacante.test";
+        Assert.Equal(HttpStatusCode.BadRequest, (await cliente.SendAsync(ajena)).StatusCode);
+    }
 }
