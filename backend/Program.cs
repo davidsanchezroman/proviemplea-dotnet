@@ -15,6 +15,11 @@ using ProviEmplea.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// En producción solo se atienden los dominios publicados: con "*" la API acepta cualquier
+// cabecera Host (enlaces o caché envenenados). Se define con AllowedHosts=<dominio> (PB_20 A5).
+if (builder.Environment.IsProduction() && (builder.Configuration["AllowedHosts"] ?? "*").Trim() == "*")
+    throw new InvalidOperationException("Defina AllowedHosts con el dominio publicado; \"*\" no se admite en producción.");
+
 // 1. Configurar CORS para permitir comunicación con el Frontend React (Vite)
 builder.Services.AddCors(options =>
 {
