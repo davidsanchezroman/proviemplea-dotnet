@@ -385,18 +385,18 @@ const VitrinaTalentos = () => {
                                 ))}
                             </div>
                         )}
-                        {!loading && paginacion.totalPaginas > 1 && (
+                        {paginacion.totalPaginas > 1 && (
                             <nav aria-label="Paginación de talentos" className="flex items-center justify-between gap-4">
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-slate-500" aria-live="polite">
                                     Página {paginacion.pagina} de {paginacion.totalPaginas} · {paginacion.totalResultados} perfiles
                                 </p>
                                 <div className="flex gap-2">
-                                    <button type="button" disabled={paginacion.pagina <= 1}
+                                    <button type="button" disabled={paginacion.pagina <= 1 || loading}
                                         onClick={() => handleBuscar(paginacion.pagina - 1)}
                                         className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
                                         <ChevronLeft className="h-4 w-4" />Anterior
                                     </button>
-                                    <button type="button" disabled={paginacion.pagina >= paginacion.totalPaginas}
+                                    <button type="button" disabled={paginacion.pagina >= paginacion.totalPaginas || loading}
                                         onClick={() => handleBuscar(paginacion.pagina + 1)}
                                         className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">
                                         Siguiente<ChevronRight className="h-4 w-4" />
