@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import PoliticaAviso from '../../components/privacy/PoliticaAviso';
@@ -18,6 +18,7 @@ const errorApi = (error, alternativa) =>
 
 const PrivacidadCuenta = () => {
     const { esTalento, logout } = useAuth();
+    const navigate = useNavigate();
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
@@ -27,7 +28,6 @@ const PrivacidadCuenta = () => {
     const [accionConsentimiento, setAccionConsentimiento] = useState('');
     const [descargando, setDescargando] = useState(false);
     const [solicitandoAnonimizacion, setSolicitandoAnonimizacion] = useState(false);
-    const [anonimizacionSolicitada, setAnonimizacionSolicitada] = useState(false);
 
     useEffect(() => {
         let activo = true;
@@ -137,8 +137,10 @@ const PrivacidadCuenta = () => {
         setMensaje('');
         try {
             await privacidadService.solicitarAnonimizacion();
-            setAnonimizacionSolicitada(true);
-            setMensaje('La solicitud fue enviada a la OMIL. Tu cuenta queda bloqueada mientras se revisa el caso.');
+            // La cuenta queda desactivada y su token deja de servir (401): se cierra la sesión aquí,
+            // con aviso en el login, en vez de que la próxima petición expulse al titular sin explicación.
+            logout();
+            navigate('/login?anonimizacion=solicitada', { replace: true });
         } catch (err) {
             setError(errorApi(err, 'No fue posible enviar la solicitud de anonimización.'));
         } finally {
@@ -203,7 +205,7 @@ const PrivacidadCuenta = () => {
                                     </section>
                                 )}
 
-                                <DatosPersonalesForm disabled={anonimizacionSolicitada} />
+                                <DatosPersonalesForm />
 
                                 <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
                                     <div className="mb-5 flex items-center gap-2">
@@ -224,7 +226,7 @@ const PrivacidadCuenta = () => {
                                                     </div>
                                                     <button
                                                         type="button"
-                                                        disabled={!!accionConsentimiento || anonimizacionSolicitada}
+                                                        disabled={!!accionConsentimiento}
                                                         onClick={() => actualizarConsentimiento('DatosPersonales')}
                                                         className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${consentimientoDatos ? 'bg-slate-600' : 'bg-[#287A96]'}`}
                                                     >
@@ -250,7 +252,7 @@ const PrivacidadCuenta = () => {
                                                         </p>
                                                         <button
                                                             type="button"
-                                                            disabled={!!accionConsentimiento || anonimizacionSolicitada}
+                                                            disabled={!!accionConsentimiento}
                                                             onClick={() => actualizarConsentimiento('InclusionLaboral')}
                                                             className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${consentimientoInclusion ? 'bg-slate-600' : 'bg-[#287A96]'}`}
                                                         >
@@ -284,7 +286,7 @@ const PrivacidadCuenta = () => {
                                     <button
                                         type="button"
                                         onClick={descargarDatos}
-                                        disabled={descargando || anonimizacionSolicitada}
+                                        disabled={descargando}
                                         className="inline-flex items-center gap-2 rounded-xl border border-[#4198B4] px-4 py-2.5 text-sm font-bold text-[#287A96] disabled:opacity-50"
                                     >
                                         {descargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
@@ -301,20 +303,14 @@ const PrivacidadCuenta = () => {
                                         La OMIL revisará la solicitud. Si hay postulaciones activas, la anonimización puede quedar bloqueada
                                         hasta resolver esos procesos. La cuenta se bloquea al enviar la solicitud.
                                     </p>
-                                    {anonimizacionSolicitada ? (
-                                        <button type="button" onClick={logout} className="rounded-xl bg-slate-700 px-4 py-2.5 text-sm font-bold text-white">
-                                            Cerrar sesión
-                                        </button>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            onClick={solicitarAnonimizacion}
-                                            disabled={solicitandoAnonimizacion}
-                                            className="rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
-                                        >
-                                            {solicitandoAnonimizacion ? 'Enviando…' : 'Enviar solicitud a la OMIL'}
-                                        </button>
-                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={solicitarAnonimizacion}
+                                        disabled={solicitandoAnonimizacion}
+                                        className="rounded-xl bg-red-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                                    >
+                                        {solicitandoAnonimizacion ? 'Enviando…' : 'Enviar solicitud a la OMIL'}
+                                    </button>
                                     <p className="mt-3 text-xs text-slate-500">
                                         El tratamiento y los plazos definitivos requieren aprobación institucional y jurídica.
                                     </p>
