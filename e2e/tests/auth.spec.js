@@ -84,6 +84,25 @@ test.describe('Protección de rutas por rol', () => {
   });
 });
 
+test.describe('Identidad en la barra superior', () => {
+  // La barra muestra quién inició sesión (pedido del usuario, 08/12); el nombre llega de
+  // /api/auth/sesion y no se guarda en localStorage.
+  test('E2E-60 la barra muestra nombre y rol sin guardar el nombre en la sesión', async ({ browser }) => {
+    for (const [rol, texto] of [
+      ['vecino', /Camila Fuentes, Vecino\/a de Providencia/],
+      ['empresa', /Ana Representante, Andes Servicios Demo SpA · Administrador/],
+    ]) {
+      const contexto = await browser.newContext({ storageState: sesion(rol) });
+      const page = await contexto.newPage();
+      await page.goto(rol === 'vecino' ? '/talento/dashboard' : '/empresa/dashboard');
+      await expect(page.getByRole('button', { name: texto })).toBeVisible();
+      const usuario = await page.evaluate(() => localStorage.getItem('usuario'));
+      expect(usuario).not.toMatch(/Camila|Ana Representante/);
+      await contexto.close();
+    }
+  });
+});
+
 test.describe('Vencimiento de la sesión', () => {
   test('E2E-54 la sesión avisa antes de vencer y al vencer vuelve al login', async ({ browser }) => {
     const porVencer = await browser.newContext({ storageState: sesionQueVence(4 * 60_000) });
