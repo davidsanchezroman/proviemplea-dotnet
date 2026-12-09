@@ -228,6 +228,7 @@ export const empresaService = {
 
 export const intermediacionOmilService = {
     listar: (filtros = {}) => api.get('/omil/intermediaciones', { params: filtros }),
+    empresas: () => api.get('/omil/intermediaciones/empresas'),
     detalle: (id) => api.get(`/omil/intermediaciones/${id}`),
     cambiarEstado: (id, datos) => api.patch(`/omil/intermediaciones/${id}/estado`, datos),
     agregarBitacora: (id, datos) => api.post(`/omil/intermediaciones/${id}/bitacora`, datos),
