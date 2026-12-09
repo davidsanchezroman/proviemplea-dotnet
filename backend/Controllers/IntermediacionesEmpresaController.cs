@@ -80,6 +80,23 @@ public sealed class IntermediacionesEmpresaController : ControllerBase
         this.Responder(await _intermediacion.AgregarNotaEmpresaAsync(User.Id(), id, dto, ct),
             nota => StatusCode(StatusCodes.Status201Created, nota));
 
+    /// <summary>Conversación con la OMIL sobre el caso; marca como leídos los mensajes de la OMIL (T-05).</summary>
+    [HttpGet("{id:int}/mensajes")]
+    [ProducesResponseType(typeof(IReadOnlyList<MensajeIntermediacionDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ListarMensajes(int id, CancellationToken ct) =>
+        this.Responder(await _intermediacion.ListarMensajesEmpresaAsync(User.Id(), id, ct), Ok);
+
+    /// <summary>Envía un mensaje a la OMIL sobre un caso abierto.</summary>
+    [HttpPost("{id:int}/mensajes")]
+    [ProducesResponseType(typeof(MensajeIntermediacionDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EnviarMensaje(int id, [FromBody] EnviarMensajeIntermediacionDto dto, CancellationToken ct) =>
+        this.Responder(await _intermediacion.EnviarMensajeEmpresaAsync(User.Id(), id, dto, ct),
+            m => StatusCode(StatusCodes.Status201Created, m));
+
     private ActionResult ResponderError(TipoError error, string? campo, string? mensaje)
     {
         if (error == TipoError.Validacion && campo is not null)
