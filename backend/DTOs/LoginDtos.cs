@@ -21,6 +21,12 @@ public record LoginRespuestaDto(
     string TipoUsuario,
     string EstadoValidacion);
 
+/// <summary>
+/// Identidad para la barra superior (GET /api/auth/sesion). El front la guarda solo en memoria:
+/// la sesión de localStorage sigue sin PII.
+/// </summary>
+public record SesionDto(string NombreCompleto, string TipoUsuario, string? RazonSocial, string? RolEmpresa);
+
 /// <summary>Cambio de contraseña de la cuenta autenticada (PUT /api/usuarios/me/contrasena).</summary>
 public class CambiarContrasenaDto
 {
