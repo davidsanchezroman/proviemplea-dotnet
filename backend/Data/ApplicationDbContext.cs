@@ -35,6 +35,7 @@ public class ApplicationDbContext : DbContext
 
     /// <summary>Vitrina anonimizada (vw_cv_ciego). Solo lectura.</summary>
     public DbSet<TalentoVitrina> Vitrina => Set<TalentoVitrina>();
+    public DbSet<NotaInternaEmpresa> NotasInternasEmpresa => Set<NotaInternaEmpresa>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -55,7 +56,12 @@ public class ApplicationDbContext : DbContext
                 table.HasCheckConstraint(
                     "CK_SolicitudesTalento_MotivoCierre",
                     "[Estado] <> N'CerradoSinColocacion' OR ([MotivoCierre] IS NOT NULL AND LEN(LTRIM(RTRIM([MotivoCierre]))) >= 10)");
+                table.HasCheckConstraint(
+                    "CK_SolicitudesTalento_EtapaEmpresa",
+                    "[EtapaEmpresa] IS NULL OR ([EtapaEmpresa] IN (N'Contactado', N'Entrevista', N'Seleccionado') "
+                    + "AND [Estado] IN (N'DerivadoEmpresa', N'Colocado', N'CerradoSinColocacion'))");
             });
+            e.Property(s => s.EtapaEmpresa).HasMaxLength(20);
             e.Property(s => s.Estado).HasMaxLength(30)
                 .HasDefaultValue(EstadosSolicitudTalento.NuevaSolicitud)
                 .IsConcurrencyToken();
@@ -91,6 +97,18 @@ public class ApplicationDbContext : DbContext
             e.HasOne(b => b.Actor).WithMany()
                 .HasForeignKey(b => b.ActorUsuarioId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(b => new { b.IdSolicitud, b.FechaRegistro, b.Id });
+        });
+
+        modelBuilder.Entity<NotaInternaEmpresa>(e =>
+        {
+            e.ToTable("NotasInternasEmpresa", table => table.HasCheckConstraint(
+                "CK_NotasInternasEmpresa_Texto", "LEN(LTRIM(RTRIM([Texto]))) >= 3"));
+            e.Property(n => n.Texto).HasMaxLength(1000).IsRequired();
+            e.HasOne(n => n.Solicitud).WithMany(s => s.NotasInternas)
+                .HasForeignKey(n => n.IdSolicitud).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(n => n.Autor).WithMany()
+                .HasForeignKey(n => n.AutorUsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(n => new { n.IdSolicitud, n.FechaUtc, n.Id });
         });
 
         modelBuilder.Entity<NotificacionIntermediacion>(e =>
