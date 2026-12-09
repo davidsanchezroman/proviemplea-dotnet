@@ -57,14 +57,9 @@ public sealed class IntermediacionService : IIntermediacionService
     public async Task<Resultado<PaginaDto<IntermediacionEmpresaDto>>> ListarEmpresaAsync(
         int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default)
     {
-        var empresaId = await _db.UsuariosEmpresa.AsNoTracking()
-            .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo
-                && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada)
-            .Select(m => (int?)m.EmpresaId)
-            .SingleOrDefaultAsync(ct);
+        var empresaId = await EmpresaAprobadaIdAsync(usuarioId, ct);
         if (empresaId is null)
-            return Resultado<PaginaDto<IntermediacionEmpresaDto>>.Prohibido(
-                "Tu empresa aún no ha sido aprobada por la OMIL.");
+            return Resultado<PaginaDto<IntermediacionEmpresaDto>>.Prohibido(MensajeEmpresaNoAprobada);
 
         var consulta = _db.SolicitudesTalento.AsNoTracking()
             .Where(s => s.EmpresaId == empresaId.Value);
@@ -78,11 +73,113 @@ public sealed class IntermediacionService : IIntermediacionService
                 s.CargoReferencia,
                 s.Estado,
                 s.FechaSolicitudUtc,
-                s.FechaUltimaActualizacionUtc))
+                s.FechaUltimaActualizacionUtc,
+                s.EtapaEmpresa))
             .ToListAsync(ct);
         return Resultado<PaginaDto<IntermediacionEmpresaDto>>.Ok(
             Paginar(filas, total, pagina, tamanoPagina));
     }
+
+    public async Task<Resultado<IntermediacionEmpresaDto>> CambiarEtapaEmpresaAsync(
+        int usuarioId, int solicitudId, CambiarEtapaEmpresaDto dto, CancellationToken ct = default)
+    {
+        var empresaId = await EmpresaAprobadaIdAsync(usuarioId, ct);
+        if (empresaId is null) return Resultado<IntermediacionEmpresaDto>.Prohibido(MensajeEmpresaNoAprobada);
+
+        var solicitud = await _db.SolicitudesTalento.Include(s => s.PerfilLaboral)
+            .SingleOrDefaultAsync(s => s.Id == solicitudId && s.EmpresaId == empresaId, ct);
+        if (solicitud is null) return Resultado<IntermediacionEmpresaDto>.NoEncontrado(MensajeSolicitudAjena);
+        if (solicitud.Estado != EstadosSolicitudTalento.DerivadoEmpresa || !solicitud.ProcesoActivo)
+            return Resultado<IntermediacionEmpresaDto>.Conflicto(
+                "Solo puedes registrar avances en casos que la OMIL te derivó y siguen abiertos.");
+
+        var ahora = _reloj.GetUtcNow();
+        if (dto.Etapa == CambiarEtapaEmpresaDto.NoSeleccionado)
+            RegistrarTransicion(solicitud, EstadosSolicitudTalento.CerradoSinColocacion, dto.MotivoCierre,
+                "La empresa descartó al talento.", usuarioId, Roles.Empresa, ahora);
+        else if (solicitud.EtapaEmpresa != dto.Etapa)
+        {
+            // Sin orden forzado: la empresa puede corregir una etapa (p. ej. volver a Contactado);
+            // cada cambio queda en la bitácora.
+            // Sin EstadoNuevo: la bitácora la ve la OMIL, pero no entra en la línea de tiempo del vecino.
+            _db.BitacoraIntermediacion.Add(new BitacoraIntermediacion
+            {
+                IdSolicitud = solicitud.Id,
+                ActorUsuarioId = usuarioId,
+                ActorRol = Roles.Empresa,
+                TipoAccion = TiposAccionIntermediacion.CambioEstado,
+                Observacion = $"Etapa de la empresa: {dto.Etapa}.",
+                FechaRegistro = ahora,
+            });
+            solicitud.EtapaEmpresa = dto.Etapa;
+            solicitud.FechaUltimaActualizacionUtc = ahora;
+            AgregarAuditoria(usuarioId, Roles.Empresa, solicitud.Id, "CambioEtapaEmpresa", ahora);
+        }
+
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Cambio concurrente de etapa para solicitud {SolicitudId}", solicitudId);
+            return Resultado<IntermediacionEmpresaDto>.Conflicto(
+                "La OMIL actualizó este caso mientras lo editabas. Recarga e inténtalo nuevamente.");
+        }
+        return Resultado<IntermediacionEmpresaDto>.Ok(new IntermediacionEmpresaDto(
+            solicitud.Id, CodigoTalento.Formatear(solicitud.PerfilLaboralId), solicitud.CargoReferencia,
+            solicitud.Estado, solicitud.FechaSolicitudUtc, solicitud.FechaUltimaActualizacionUtc, solicitud.EtapaEmpresa));
+    }
+
+    // Las notas valen en cualquier caso propio (también antes de la derivación): son la memoria
+    // interna de la empresa y no exponen datos del talento.
+    public async Task<Resultado<IReadOnlyList<NotaInternaDto>>> ListarNotasEmpresaAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default)
+    {
+        var empresaId = await EmpresaAprobadaIdAsync(usuarioId, ct);
+        if (empresaId is null) return Resultado<IReadOnlyList<NotaInternaDto>>.Prohibido(MensajeEmpresaNoAprobada);
+        if (!await _db.SolicitudesTalento.AnyAsync(s => s.Id == solicitudId && s.EmpresaId == empresaId, ct))
+            return Resultado<IReadOnlyList<NotaInternaDto>>.NoEncontrado(MensajeSolicitudAjena);
+
+        var notas = await _db.NotasInternasEmpresa.AsNoTracking()
+            .Where(n => n.IdSolicitud == solicitudId)
+            .OrderByDescending(n => n.FechaUtc).ThenByDescending(n => n.Id)
+            .Select(n => new NotaInternaDto(n.Id, n.Texto, n.Autor.NombreCompleto, n.FechaUtc))
+            .ToListAsync(ct);
+        return Resultado<IReadOnlyList<NotaInternaDto>>.Ok(notas);
+    }
+
+    public async Task<Resultado<NotaInternaDto>> AgregarNotaEmpresaAsync(
+        int usuarioId, int solicitudId, CrearNotaInternaDto dto, CancellationToken ct = default)
+    {
+        var empresaId = await EmpresaAprobadaIdAsync(usuarioId, ct);
+        if (empresaId is null) return Resultado<NotaInternaDto>.Prohibido(MensajeEmpresaNoAprobada);
+        if (!await _db.SolicitudesTalento.AnyAsync(s => s.Id == solicitudId && s.EmpresaId == empresaId, ct))
+            return Resultado<NotaInternaDto>.NoEncontrado(MensajeSolicitudAjena);
+
+        var nota = new NotaInternaEmpresa
+        {
+            IdSolicitud = solicitudId,
+            AutorUsuarioId = usuarioId,
+            Texto = dto.Texto.Trim(),
+            FechaUtc = _reloj.GetUtcNow(),
+        };
+        _db.NotasInternasEmpresa.Add(nota);
+        await _db.SaveChangesAsync(ct);
+        var autor = await _db.Usuarios.Where(u => u.Id == usuarioId).Select(u => u.NombreCompleto).SingleAsync(ct);
+        return Resultado<NotaInternaDto>.Ok(new NotaInternaDto(nota.Id, nota.Texto, autor, nota.FechaUtc));
+    }
+
+    private const string MensajeEmpresaNoAprobada = "Tu empresa aún no ha sido aprobada por la OMIL.";
+    private const string MensajeSolicitudAjena = "No existe una solicitud de tu empresa con ese id.";
+
+    /// <summary>Empresa del usuario si este está activo y la empresa fue aprobada por la OMIL.</summary>
+    private Task<int?> EmpresaAprobadaIdAsync(int usuarioId, CancellationToken ct) =>
+        _db.UsuariosEmpresa.AsNoTracking()
+            .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo
+                && m.Empresa.EstadoValidacion == EstadosValidacion.Aprobada)
+            .Select(m => (int?)m.EmpresaId)
+            .SingleOrDefaultAsync(ct);
 
     public async Task<Resultado<PaginaDto<IntermediacionTalentoResumenDto>>> ListarTalentoAsync(
         int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default)
@@ -339,6 +436,7 @@ public sealed class IntermediacionService : IIntermediacionService
         var detalle = new IntermediacionDetalleOmilDto(
             solicitud.Id,
             solicitud.Estado,
+            solicitud.EtapaEmpresa,
             solicitud.CargoReferencia,
             solicitud.MensajeEmpresa,
             solicitud.MotivoCierre,
@@ -426,40 +524,8 @@ public sealed class IntermediacionService : IIntermediacionService
             }
         }
 
-        var anterior = solicitud.Estado;
-        solicitud.Estado = dto.Estado;
         solicitud.IdEjecutivoOmilAsignado ??= adminId;
-        solicitud.FechaUltimaActualizacionUtc = ahora;
-        solicitud.MotivoCierre = dto.Estado == EstadosSolicitudTalento.CerradoSinColocacion
-            ? dto.MotivoCierre!.Trim()
-            : null;
-        solicitud.ProcesoActivo = dto.Estado is not (
-            EstadosSolicitudTalento.Colocado or EstadosSolicitudTalento.CerradoSinColocacion);
-        if (anterior == EstadosSolicitudTalento.NuevaSolicitud
-            && dto.Estado == EstadosSolicitudTalento.EnGestion)
-            solicitud.FechaAutorizacionUtc = ahora;
-
-        var tipoAccion = dto.Estado switch
-        {
-            EstadosSolicitudTalento.DerivadoEmpresa => TiposAccionIntermediacion.Derivacion,
-            EstadosSolicitudTalento.CerradoSinColocacion => TiposAccionIntermediacion.Cierre,
-            _ => TiposAccionIntermediacion.CambioEstado,
-        };
-        _db.BitacoraIntermediacion.Add(new BitacoraIntermediacion
-        {
-            IdSolicitud = solicitud.Id,
-            ActorUsuarioId = adminId,
-            ActorRol = Roles.AdminOmil,
-            TipoAccion = tipoAccion,
-            EstadoAnterior = anterior,
-            EstadoNuevo = solicitud.Estado,
-            Observacion = dto.Observacion.Trim(),
-            FechaRegistro = ahora,
-        });
-        var notificacion = CrearNotificacionEstado(solicitud, ahora);
-        if (notificacion is not null)
-            _db.NotificacionesIntermediacion.Add(notificacion);
-        AgregarAuditoria(adminId, solicitud.Id, "CambioEstadoIntermediacion", ahora);
+        RegistrarTransicion(solicitud, dto.Estado, dto.MotivoCierre, dto.Observacion, adminId, Roles.AdminOmil, ahora);
 
         try
         {
@@ -525,7 +591,7 @@ public sealed class IntermediacionService : IIntermediacionService
                 FechaUtc = ahora,
             });
         }
-        AgregarAuditoria(adminId, solicitud.Id, "NotaIntermediacion", ahora);
+        AgregarAuditoria(adminId, Roles.AdminOmil, solicitud.Id, "NotaIntermediacion", ahora);
         await _db.SaveChangesAsync(ct);
 
         return Resultado<BitacoraIntermediacionDto>.Ok(new BitacoraIntermediacionDto(
@@ -559,7 +625,7 @@ public sealed class IntermediacionService : IIntermediacionService
             EstadosSolicitudTalento.Colocado =>
                 ("Colocación registrada", "La OMIL registró una colocación en este proceso."),
             EstadosSolicitudTalento.CerradoSinColocacion =>
-                ("Proceso finalizado", "La OMIL cerró este proceso sin colocación."),
+                ("Proceso finalizado", "El proceso finalizó sin colocación."),
             _ => (null, null),
         };
         if (titulo is null || mensaje is null) return null;
@@ -598,7 +664,7 @@ public sealed class IntermediacionService : IIntermediacionService
             EstadosSolicitudTalento.Colocado =>
                 ("Colocación registrada", "La OMIL registró una colocación en este proceso."),
             EstadosSolicitudTalento.CerradoSinColocacion =>
-                ("Proceso finalizado", "La OMIL cerró este proceso sin colocación."),
+                ("Proceso finalizado", "El proceso finalizó sin colocación."),
             _ => (null, null),
         };
         return titulo is null || mensaje is null
@@ -610,15 +676,57 @@ public sealed class IntermediacionService : IIntermediacionService
     private Task<bool> EsAdminActivoAsync(int adminId, CancellationToken ct) =>
         _db.Usuarios.AnyAsync(u => u.Id == adminId && u.Activo && u.TipoUsuario == Roles.AdminOmil, ct);
 
-    private void AgregarAuditoria(int adminId, int solicitudId, string accion, DateTimeOffset fecha) =>
+    /// <summary>
+    /// Aplica un cambio de estado con todo lo que exige: cierre coherente con ProcesoActivo y motivo,
+    /// bitácora, aviso al vecino y auditoría. Lo usan la OMIL y la empresa (al descartar).
+    /// </summary>
+    private void RegistrarTransicion(SolicitudTalento solicitud, string estado, string? motivoCierre,
+        string observacion, int actorId, string actorRol, DateTimeOffset ahora)
+    {
+        var anterior = solicitud.Estado;
+        solicitud.Estado = estado;
+        solicitud.FechaUltimaActualizacionUtc = ahora;
+        solicitud.MotivoCierre = estado == EstadosSolicitudTalento.CerradoSinColocacion
+            ? motivoCierre!.Trim()
+            : null;
+        solicitud.ProcesoActivo = estado is not (
+            EstadosSolicitudTalento.Colocado or EstadosSolicitudTalento.CerradoSinColocacion);
+        if (anterior == EstadosSolicitudTalento.NuevaSolicitud
+            && estado == EstadosSolicitudTalento.EnGestion)
+            solicitud.FechaAutorizacionUtc = ahora;
+
+        var tipoAccion = estado switch
+        {
+            EstadosSolicitudTalento.DerivadoEmpresa => TiposAccionIntermediacion.Derivacion,
+            EstadosSolicitudTalento.CerradoSinColocacion => TiposAccionIntermediacion.Cierre,
+            _ => TiposAccionIntermediacion.CambioEstado,
+        };
+        _db.BitacoraIntermediacion.Add(new BitacoraIntermediacion
+        {
+            IdSolicitud = solicitud.Id,
+            ActorUsuarioId = actorId,
+            ActorRol = actorRol,
+            TipoAccion = tipoAccion,
+            EstadoAnterior = anterior,
+            EstadoNuevo = solicitud.Estado,
+            Observacion = observacion.Trim(),
+            FechaRegistro = ahora,
+        });
+        var notificacion = CrearNotificacionEstado(solicitud, ahora);
+        if (notificacion is not null)
+            _db.NotificacionesIntermediacion.Add(notificacion);
+        AgregarAuditoria(actorId, actorRol, solicitud.Id, "CambioEstadoIntermediacion", ahora);
+    }
+
+    private void AgregarAuditoria(int actorId, string actorRol, int solicitudId, string accion, DateTimeOffset fecha) =>
         _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
         {
-            ActorUsuarioId = adminId,
-            ActorRol = Roles.AdminOmil,
+            ActorUsuarioId = actorId,
+            ActorRol = actorRol,
             Accion = accion,
             Recurso = "SolicitudTalento",
             RecursoId = solicitudId.ToString(),
-            Finalidad = "IntermediacionOMIL",
+            Finalidad = actorRol == Roles.AdminOmil ? "IntermediacionOMIL" : "SeguimientoEmpresa",
             FechaUtc = fecha.UtcDateTime,
         });
 
