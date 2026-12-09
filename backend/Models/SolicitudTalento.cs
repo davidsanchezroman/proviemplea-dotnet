@@ -22,6 +22,23 @@ public class SolicitudTalento
     public Usuario? EjecutivoOmilAsignado { get; set; }
     public ICollection<BitacoraIntermediacion> Bitacora { get; set; } = new List<BitacoraIntermediacion>();
     public ICollection<NotaInternaEmpresa> NotasInternas { get; set; } = new List<NotaInternaEmpresa>();
+    public ICollection<MensajeIntermediacion> Mensajes { get; set; } = new List<MensajeIntermediacion>();
+}
+
+/// <summary>Mensaje del caso entre la empresa y la OMIL (V24). El vecino no participa.</summary>
+public class MensajeIntermediacion
+{
+    public long Id { get; set; }
+    public int IdSolicitud { get; set; }
+    public int RemitenteUsuarioId { get; set; }
+    public string RolRemitente { get; set; } = string.Empty;
+    public string Contenido { get; set; } = string.Empty;
+    public DateTimeOffset FechaEnvioUtc { get; set; }
+    /// <summary>Cuándo lo abrió el otro rol; null = no leído.</summary>
+    public DateTimeOffset? LeidoUtc { get; set; }
+
+    public SolicitudTalento Solicitud { get; set; } = null!;
+    public Usuario Remitente { get; set; } = null!;
 }
 
 /// <summary>Nota privada de la empresa sobre un caso (V23): no la ven la OMIL ni el vecino.</summary>
