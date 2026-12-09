@@ -3,6 +3,8 @@
 // E2E-47: la competencia elegida del catálogo completo llega como filtro a la API (T-03).
 // E2E-48: la empresa solicita desde el detalle, la OMIL autoriza y la empresa abre el CV ciego completo
 //         desde "Seguimiento"; nunca ve nombre, correo ni teléfono.
+// E2E-66: la empresa escribe a la OMIL desde Seguimiento; la OMIL responde desde su detalle (sin
+//         poder incluir el nombre del vecino) y la empresa ve el aviso de no leído (T-05).
 // E2E-64: con el caso derivado, la empresa registra la etapa, deja una nota interna y lo descarta
 //         con motivo desde "Seguimiento" (T-04).
 // E2E-57: cerrada la solicitud, sale de "Seguimiento" (solo procesos activos) y queda en "Historial".
@@ -118,6 +120,42 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     const texto = await page.locator('main').innerText();
     expect(texto).not.toContain('Vecino Prueba E2E');
     for (const patron of Object.values(PATRONES_PII)) expect(texto).not.toMatch(patron);
+  });
+
+  test('E2E-66 la empresa y la OMIL conversan por el caso con aviso de no leídos', async ({ page, browser }) => {
+    expect(solicitudId).toBeTruthy();   // depende de E2E-48
+    await page.goto('/empresa/seguimiento');
+    const fila = page.locator('article').filter({ hasText: codigo });
+    await fila.getByText('Mensajes con la OMIL').click();
+    await fila.getByLabel(`Escribir mensaje: Mensajes de ${codigo}`).fill('¿Hay disponibilidad esta semana?');
+    await fila.getByRole('button', { name: 'Enviar' }).click();
+    await expect(fila.getByRole('list', { name: `Mensajes de ${codigo}` })).toContainText('¿Hay disponibilidad esta semana?');
+
+    // La OMIL no puede filtrar el nombre del vecino a la empresa.
+    const filtracion = await api(tokenDe('admin'), 'POST', `/omil/intermediaciones/${solicitudId}/mensajes`, { contenido: 'Habla con Vecino Prueba E2E' });
+    expect(filtracion.status).toBe(400);
+
+    const omil = await browser.newContext({ storageState: sesion('admin') });
+    try {
+      const admin = await omil.newPage();
+      await admin.goto('/admin/seguimiento');
+      await admin.getByPlaceholder(/Buscar código/).fill(codigo);
+      const caso = admin.locator('article').filter({ hasText: codigo });
+      await expect(caso).toContainText('1 mensaje sin leer');
+      await caso.getByRole('button', { name: 'Gestionar caso' }).click();
+      await expect(admin.getByRole('list', { name: 'Mensajes con la empresa' })).toContainText('¿Hay disponibilidad esta semana?');
+      await admin.getByLabel('Escribir mensaje: Mensajes con la empresa').fill('Sí, coordinamos el jueves.');
+      await admin.getByRole('button', { name: 'Enviar' }).click();
+      await expect(admin.getByRole('list', { name: 'Mensajes con la empresa' })).toContainText('Sí, coordinamos el jueves.');
+    } finally {
+      await omil.close();
+    }
+
+    await page.reload();
+    await expect(fila).toContainText('1 sin leer');
+    await fila.getByText('Mensajes con la OMIL').click();
+    await expect(fila.getByRole('list', { name: `Mensajes de ${codigo}` })).toContainText('Sí, coordinamos el jueves.');
+    await expect(fila).not.toContainText('sin leer');
   });
 
   test('E2E-64 la empresa registra la etapa, anota y descarta el caso derivado', async ({ page }) => {
