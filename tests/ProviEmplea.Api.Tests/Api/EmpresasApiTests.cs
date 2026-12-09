@@ -365,6 +365,62 @@ public sealed class EmpresasApiTests : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await sur.DeleteAsync($"/api/empresas/me/usuarios/{idRrhhAndes}")).StatusCode);
     }
 
+    // ---------- Roles del equipo (T-02) ----------
+
+    // Entrada: administrador y reclutador. Acción: el reclutador lista el equipo y cambia roles.
+    // Resultado: 403 en ambos (la lista trae correos de terceros).
+    [Fact]
+    public async Task Reclutador_no_lista_al_equipo_ni_cambia_roles()
+    {
+        var admin = await AdminAndesAsync();
+        var idReclutador = (await Json(await admin.PostAsJsonAsync("/api/empresas/me/usuarios", Reclutador()))).GetProperty("usuarioId").GetInt32();
+        var reclutador = await _app.ClienteAutenticadoAsync("rrhh@andes.cl", Clave);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await reclutador.GetAsync("/api/empresas/me/usuarios")).StatusCode);
+        var patch = await reclutador.PatchAsJsonAsync($"/api/empresas/me/usuarios/{idReclutador}/rol", new { rol = "Administrador" });
+        Assert.Equal(HttpStatusCode.Forbidden, patch.StatusCode);
+    }
+
+    // Entrada: un administrador y un reclutador. Acción: ascender al reclutador, bajar al primer
+    // administrador y luego intentar bajar al único que queda.
+    // Resultado: 200, 200 y 400; la empresa nunca queda sin administrador activo.
+    [Fact]
+    public async Task Cambio_de_rol_conserva_al_menos_un_administrador_activo()
+    {
+        var admin = await AdminAndesAsync();
+        var idReclutador = (await Json(await admin.PostAsJsonAsync("/api/empresas/me/usuarios", Reclutador()))).GetProperty("usuarioId").GetInt32();
+        var idAdmin = (await Json(await admin.GetAsync("/api/empresas/me/usuarios"))).EnumerateArray()
+            .Single(m => m.GetProperty("email").GetString() == "admin@andes.cl").GetProperty("usuarioId").GetInt32();
+
+        var ascenso = await admin.PatchAsJsonAsync($"/api/empresas/me/usuarios/{idReclutador}/rol", new { rol = "Administrador" });
+        var baja = await admin.PatchAsJsonAsync($"/api/empresas/me/usuarios/{idAdmin}/rol", new { rol = "Reclutador" });
+        var nuevoAdmin = await _app.ClienteAutenticadoAsync("rrhh@andes.cl", Clave);
+        var ultimo = await nuevoAdmin.PatchAsJsonAsync($"/api/empresas/me/usuarios/{idReclutador}/rol", new { rol = "Reclutador" });
+        var invalido = await nuevoAdmin.PatchAsJsonAsync($"/api/empresas/me/usuarios/{idAdmin}/rol", new { rol = "Dueño" });
+
+        Assert.Equal(HttpStatusCode.OK, ascenso.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, baja.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, ultimo.StatusCode);
+        Assert.Contains("al menos un administrador", await ultimo.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, invalido.StatusCode);
+        _app.EnBd(db => Assert.Equal("Administrador", db.UsuariosEmpresa.Single(m => m.UsuarioId == idReclutador).Rol));
+        _app.EnBd(db => Assert.Contains(db.AuditoriaAccesoDatos, a => a.Accion == "CambioRol"));
+    }
+
+    [Fact]
+    public async Task Administrador_puede_desactivar_a_otro_administrador_y_no_cambia_roles_ajenos()
+    {
+        var andes = await AdminAndesAsync();
+        var id = (await Json(await andes.PostAsJsonAsync("/api/empresas/me/usuarios", Reclutador()))).GetProperty("usuarioId").GetInt32();
+        await andes.PatchAsJsonAsync($"/api/empresas/me/usuarios/{id}/rol", new { rol = "Administrador" });
+        await _anonimo.PostAsJsonAsync("/api/empresas/registro", Registro(email: "admin@sur.cl", rut: RutSur, run: "10.000.004-0"));
+        var sur = await _app.ClienteAutenticadoAsync("admin@sur.cl", Clave);
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await sur.PatchAsJsonAsync($"/api/empresas/me/usuarios/{id}/rol", new { rol = "Reclutador" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await andes.DeleteAsync($"/api/empresas/me/usuarios/{id}")).StatusCode);
+    }
+
     // ---------- Catálogo ----------
 
     [Fact]
