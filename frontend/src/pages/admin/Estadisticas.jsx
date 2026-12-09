@@ -29,13 +29,29 @@ const Estadisticas = () => {
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [desde, setDesde] = useState('');
+    const [hasta, setHasta] = useState('');
 
+    // Recarga al cambiar el rango (T-09). Con desde > hasta no se consulta: la API respondería 400.
+    const rangoInvalido = Boolean(desde && hasta && desde > hasta);
     useEffect(() => {
-        adminService.getEstadisticas()
-            .then(res => setStats(res.data))
-            .catch(() => setError('No se pudieron cargar las estadísticas. Intenta nuevamente.'))
-            .finally(() => setLoading(false));
-    }, []);
+        if (rangoInvalido) return undefined;
+        let vigente = true;
+        const cargar = async () => {
+            setLoading(true);
+            setError('');
+            try {
+                const res = await adminService.getEstadisticas({ desde, hasta });
+                if (vigente) setStats(res.data);
+            } catch {
+                if (vigente) setError('No se pudieron cargar las estadísticas. Intenta nuevamente.');
+            } finally {
+                if (vigente) setLoading(false);
+            }
+        };
+        cargar();
+        return () => { vigente = false; };
+    }, [desde, hasta, rangoInvalido]);
 
     const total = stats?.solicitudesTotales ?? 0;
     const tasa = stats?.tasaContratacion;
@@ -49,6 +65,11 @@ const Estadisticas = () => {
         { label: 'Colocados', valor: stats?.contratados ?? 0, icon: CheckCircle, color: '#F59E0B', desc: 'Solicitudes en estado Colocada' },
         { label: 'Tasa de colocación', valor: tasa == null ? 'Sin datos' : `${Math.round(tasa * 1000) / 10}%`, icon: TrendingUp, color: '#0F243E', desc: 'Colocados sobre procesos finalizados' },
         { label: 'Días a la colocación', valor: dias == null ? 'Sin datos' : dias, icon: Timer, color: '#4198B4', desc: 'Promedio desde la solicitud' },
+        { label: 'Días a la primera gestión', valor: stats?.diasPromedioPrimeraGestion ?? 'Sin datos', icon: Clock, color: '#8B5CF6', desc: 'Promedio hasta la primera acción OMIL' },
+    ];
+    const rankings = [
+        { titulo: 'Carreras u ocupaciones más solicitadas', filas: stats?.carrerasMasSolicitadas ?? [] },
+        { titulo: 'Competencias más solicitadas', filas: stats?.competenciasMasSolicitadas ?? [] },
     ];
     const contratadosLey = stats?.contratadosLey21015;
 
@@ -69,9 +90,31 @@ const Estadisticas = () => {
                             </p>
                         </div>
 
-                        {error && (
+                        <section aria-label="Rango de fechas" className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+                            <label className="text-xs font-semibold text-slate-600">
+                                Desde
+                                <input type="date" value={desde} max={hasta || undefined} onChange={e => setDesde(e.target.value)}
+                                    className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
+                            </label>
+                            <label className="text-xs font-semibold text-slate-600">
+                                Hasta
+                                <input type="date" value={hasta} min={desde || undefined} onChange={e => setHasta(e.target.value)}
+                                    className="mt-1 block rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
+                            </label>
+                            {(desde || hasta) && (
+                                <button type="button" onClick={() => { setDesde(''); setHasta(''); }}
+                                    className="rounded-lg px-3 py-2 text-xs font-bold text-[#287A96] hover:bg-[#E8F4F7]">
+                                    Ver todo el período
+                                </button>
+                            )}
+                            <p className="w-full text-xs text-slate-400">
+                                El rango acota las solicitudes por su fecha de creación; vecinos, empresas y vitrina muestran el total actual.
+                            </p>
+                        </section>
+
+                        {(error || rangoInvalido) && (
                             <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                                {error}
+                                {rangoInvalido ? 'La fecha inicial no puede ser posterior a la final.' : error}
                             </div>
                         )}
 
@@ -120,6 +163,27 @@ const Estadisticas = () => {
                                     );
                                 })}
                             </ul>
+                        </div>
+
+                        {/* Rankings (T-09) */}
+                        <div className="grid gap-4 lg:grid-cols-2">
+                            {rankings.map(({ titulo, filas }) => (
+                                <section key={titulo} aria-label={titulo} className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+                                    <h2 className="font-bold text-sm mb-4" style={{ color: '#0F243E' }}>{titulo}</h2>
+                                    {filas.length === 0 ? (
+                                        <p className="text-xs text-slate-500">{loading ? 'Cargando…' : 'Sin solicitudes en el período.'}</p>
+                                    ) : (
+                                        <ol className="space-y-2">
+                                            {filas.map((f, i) => (
+                                                <li key={f.nombre} className="flex justify-between text-sm text-slate-700">
+                                                    <span>{i + 1}. {f.nombre}</span>
+                                                    <span className="font-bold">{f.cantidad}</span>
+                                                </li>
+                                            ))}
+                                        </ol>
+                                    )}
+                                </section>
+                            ))}
                         </div>
 
                         {/* Ley 21.015 */}
