@@ -321,10 +321,13 @@ public sealed class IntermediacionService : IIntermediacionService
     }
 
     public async Task<IntermediacionOmilPaginaDto> ListarOmilAsync(
-        string? estado, bool soloInclusionLey21015, string? busqueda,
+        string? estado, bool soloInclusionLey21015, string? busqueda, int? empresaId,
         int pagina, int tamanoPagina, CancellationToken ct = default)
     {
         var consulta = _db.SolicitudesTalento.AsNoTracking();
+        // Por id, no por nombre: dos empresas con razón social parecida no se mezclan (T-08).
+        if (empresaId is not null)
+            consulta = consulta.Where(s => s.EmpresaId == empresaId);
         if (!string.IsNullOrWhiteSpace(estado))
             consulta = consulta.Where(s => s.Estado == estado);
 
@@ -366,7 +369,9 @@ public sealed class IntermediacionService : IIntermediacionService
                     .Select(c => (bool?)c.Aceptado).FirstOrDefault() == true
                     ? s.PerfilLaboral.DiscapacidadLey21015 : null,
                 s.FechaSolicitudUtc,
-                s.FechaUltimaActualizacionUtc))
+                s.FechaUltimaActualizacionUtc,
+                s.EmpresaId,
+                s.EtapaEmpresa))
             .ToListAsync(ct);
 
         var ahora = _reloj.GetUtcNow();
@@ -385,6 +390,13 @@ public sealed class IntermediacionService : IIntermediacionService
         return new IntermediacionOmilPaginaDto(
             Paginar(solicitudes, total, pagina, tamanoPagina), kpis);
     }
+
+    public async Task<IReadOnlyList<EmpresaFiltroOmilDto>> ListarEmpresasConCasosAsync(CancellationToken ct = default) =>
+        await _db.Empresas.AsNoTracking()
+            .Where(e => e.SolicitudesTalento.Any())
+            .OrderBy(e => e.RazonSocial).ThenBy(e => e.Id)
+            .Select(e => new EmpresaFiltroOmilDto(e.Id, e.RazonSocial, e.RutEmpresa))
+            .ToListAsync(ct);
 
     public async Task<Resultado<IntermediacionDetalleOmilDto>> ObtenerOmilAsync(
         int adminId, int solicitudId, CancellationToken ct = default)
