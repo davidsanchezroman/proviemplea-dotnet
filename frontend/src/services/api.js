@@ -199,6 +199,10 @@ export const empresaService = {
         api.post('/empresa/intermediaciones', { solicitudes }),
     getIntermediaciones: ({ pagina = 1, tamanoPagina = 50 } = {}) =>
         api.get('/empresa/intermediaciones', { params: { pagina, tamanoPagina } }),
+    cambiarEtapaIntermediacion: (id, etapa, motivoCierre) =>
+        api.patch(`/empresa/intermediaciones/${id}/etapa`, { etapa, motivoCierre }),
+    getNotasIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/notas`),
+    agregarNotaIntermediacion: (id, texto) => api.post(`/empresa/intermediaciones/${id}/notas`, { texto }),
     getTodasIntermediaciones: async () => {
         const primera = await api.get('/empresa/intermediaciones', {
             params: { pagina: 1, tamanoPagina: 50 },
