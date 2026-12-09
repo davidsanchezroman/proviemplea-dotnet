@@ -4,7 +4,8 @@
 // descripción: Miembros de la empresa (GET /api/empresas/me/usuarios).
 // El administrador agrega reclutadores (POST) y los desactiva (DELETE,
 // baja lógica). Las reglas (dominio corporativo, consentimiento, solo
-// el administrador, no desactivar administradores) las aplica la API.
+// el administrador, conservar un administrador activo) las aplica la API.
+// Solo el administrador ve esta pantalla: la lista trae correos (T-02).
 // =============================================
 
 import { useState, useEffect } from 'react';
@@ -32,7 +33,8 @@ const erroresPorCampo = (data) => Object.fromEntries(Object.entries(data?.errors
     .map(([campo, mensajes]) => [campo.charAt(0).toLowerCase() + campo.slice(1), mensajes[0]]));
 
 const EquipoEmpresa = () => {
-    const { usuario } = useAuth();
+    const { usuario, identidad } = useAuth();
+    const esAdministrador = identidad?.rolEmpresa === 'Administrador';
     const { politica } = usePoliticaPrivacidad();
     const [miembros, setMiembros] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -48,10 +50,7 @@ const EquipoEmpresa = () => {
         .catch((err) => setError(err.response?.data?.detail || 'No fue posible cargar el equipo.'))
         .finally(() => setLoading(false));
 
-    useEffect(() => { cargar(); }, []);
-
-    const yo = miembros.find((m) => m.usuarioId === usuario?.id_usuario);
-    const esAdministrador = yo?.rol === 'Administrador';
+    useEffect(() => { if (esAdministrador) cargar(); }, [esAdministrador]);
 
     const cambiar = (e) => {
         const { name, value, type, checked } = e.target;
@@ -91,7 +90,20 @@ const EquipoEmpresa = () => {
             setPorDesactivar(null);
             await cargar();
         } catch (err) {
-            setError(err.response?.data?.detail || 'No fue posible desactivar al reclutador.');
+            setError(err.response?.data?.detail || 'No fue posible desactivar al usuario.');
+        }
+    };
+
+    const cambiarRol = async (miembro, rol) => {
+        setError('');
+        setExito('');
+        try {
+            await empresaService.cambiarRolUsuario(miembro.usuarioId, rol);
+            setExito(`${miembro.nombreCompleto} ahora es ${rol}.`);
+            await cargar();
+        } catch (err) {
+            const data = err.response?.data;
+            setError(Object.values(data?.errors ?? {})[0]?.[0] || data?.detail || 'No fue posible cambiar el rol.');
         }
     };
 
@@ -109,6 +121,12 @@ const EquipoEmpresa = () => {
                             </p>
                         </header>
 
+                        {identidad && !esAdministrador && (
+                            <div role="note" className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-sm text-sky-800">
+                                Solo el administrador de la empresa gestiona el equipo.
+                            </div>
+                        )}
+
                         {error && (
                             <div role="alert" className="flex items-start gap-3 p-4 rounded-xl border bg-red-50 border-red-200">
                                 <AlertCircle className="w-5 h-5 text-red-500 shrink-0" aria-hidden="true" />
@@ -122,7 +140,7 @@ const EquipoEmpresa = () => {
                             </div>
                         )}
 
-                        <section aria-labelledby="titulo-miembros" className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+                        {esAdministrador && <section aria-labelledby="titulo-miembros" className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                             <h2 id="titulo-miembros" className="font-bold text-sm flex items-center gap-2 text-[#0F243E] mb-4">
                                 <Users className="w-4 h-4 text-[#4198B4]" aria-hidden="true" /> Miembros
                             </h2>
@@ -145,12 +163,21 @@ const EquipoEmpresa = () => {
                                             <tr key={m.usuarioId} className="border-t border-slate-100">
                                                 <td className="py-3 font-semibold text-slate-800">{m.nombreCompleto}</td>
                                                 <td className="text-slate-600">{m.email}</td>
-                                                <td>{m.rol}</td>
+                                                <td>
+                                                    {m.activo && m.usuarioId !== usuario?.id_usuario ? (
+                                                        <select value={m.rol} aria-label={`Rol de ${m.nombreCompleto}`}
+                                                            onChange={(e) => cambiarRol(m, e.target.value)}
+                                                            className="px-2 py-1 text-xs border border-slate-200 rounded-lg">
+                                                            <option value="Administrador">Administrador</option>
+                                                            <option value="Reclutador">Reclutador</option>
+                                                        </select>
+                                                    ) : m.rol}
+                                                </td>
                                                 <td>{m.activo ? 'Activo' : 'Desactivado'}</td>
                                                 <td>{formatearFecha(m.fechaAltaUtc)}</td>
                                                 {esAdministrador && (
                                                     <td className="text-right">
-                                                        {m.rol === 'Reclutador' && m.activo && (porDesactivar === m.usuarioId ? (
+                                                        {m.activo && m.usuarioId !== usuario?.id_usuario && (porDesactivar === m.usuarioId ? (
                                                             <span className="inline-flex gap-2">
                                                                 <button type="button" onClick={() => desactivar(m)}
                                                                     className="text-xs font-bold text-red-700 underline">
@@ -175,7 +202,7 @@ const EquipoEmpresa = () => {
                                     </tbody>
                                 </table>
                             )}
-                        </section>
+                        </section>}
 
                         {esAdministrador && (
                             <section aria-labelledby="titulo-agregar" className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
