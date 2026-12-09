@@ -38,6 +38,13 @@ export const ESTADOS_INTERMEDIACION = {
     CerradoSinColocacion: { label: 'Cerrada sin colocación', color: 'bg-slate-100 text-slate-700' },
 };
 
+// Avance que registra la empresa en un caso derivado (T-04). "No seleccionado" cierra el caso.
+export const ETAPAS_EMPRESA = {
+    Contactado: 'Contactado',
+    Entrevista: 'En entrevista',
+    Seleccionado: 'Seleccionado (espera confirmación OMIL)',
+};
+
 // ── Jornadas laborales ──
 export const JORNADAS = [
     { value: 'completa', label: 'Jornada completa' },
