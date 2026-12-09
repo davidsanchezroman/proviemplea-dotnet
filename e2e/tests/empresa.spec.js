@@ -3,7 +3,7 @@
 // La empresa de prueba usa un dominio .invalid y al terminar la OMIL la rechaza, lo que deja
 // también a sus usuarios en estado Rechazada.
 // RUN y RUT de 8 dígitos (prefijo + sufijo de 7; uno de 9 no es válido y daría 400).
-// Prefijos usados aquí: 9 (representante), 7 (RUT de empresa), 8, 4, 5 y 6 (reclutadores).
+// Prefijos usados aquí: 9 (representante), 7 (RUT de empresa), 8, 4, 5, 6 y 3 (reclutadores).
 import { test, expect } from '@playwright/test';
 import { API, api, estadoAlmacenado, FRONT, loginApi, runValido, tokenDe } from '../soporte.js';
 
@@ -144,5 +144,40 @@ test.describe.serial('Cuenta de empresa', () => {
 
     const miembro = (await api(admin.token, 'GET', '/empresas/me/usuarios')).body.find((m) => m.email === email);
     expect(miembro.activo).toBe(false);
+  });
+
+  // T-01: el administrador edita reseña, modalidad y logo; el reclutador ve el perfil en solo lectura.
+  test('E2E-62 el administrador edita reseña, modalidad y logo; el reclutador solo lee', async ({ browser }) => {
+    test.setTimeout(CON_LOGIN);
+    expect(admin.sesion, 'E2E-62 depende de la empresa aprobada en E2E-40').toBeDefined();
+    const contexto = await browser.newContext({ storageState: estadoAlmacenado(admin.sesion) });
+    const page = await contexto.newPage();
+    await page.goto(`${FRONT}/empresa/perfil`);
+
+    // PNG de 1x1 real: la API valida la firma del archivo.
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.getByLabel(/Logo de la empresa/).setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+    await expect(page.getByRole('img', { name: /Logo de Comercial Prueba/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Editar' }).click();
+    await page.getByLabel('Modalidad de contratación').selectOption('Outsourcing');
+    await page.getByLabel('Reseña de la empresa').fill('Comercio minorista con foco en atención al cliente.');
+    await page.getByRole('button', { name: 'Guardar' }).click();
+    await expect(page.getByText('Perfil actualizado correctamente.')).toBeVisible();
+    await expect(page.getByText('Comercio minorista con foco en atención al cliente.')).toBeVisible();
+    await contexto.close();
+
+    const email = `lectura@${dominio}`;
+    const alta = await api(admin.token, 'POST', '/empresas/me/usuarios',
+      { run: runValido(`3${sufijo}`), nombreCompleto: 'Analista Lectura', email, password: CLAVE, aceptaTratamientoDatos: true });
+    expect(alta.status).toBe(201);
+    const lectura = await browser.newContext({ storageState: estadoAlmacenado(await loginApi(email, CLAVE)) });
+    const vista = await lectura.newPage();
+    await vista.goto(`${FRONT}/empresa/perfil`);
+    await expect(vista.getByRole('note')).toContainText('Solo el administrador');
+    await expect(vista.getByText('Outsourcing')).toBeVisible();
+    await expect(vista.getByRole('button', { name: 'Editar' })).toHaveCount(0);
+    await expect(vista.getByLabel(/Logo de la empresa/)).toHaveCount(0);
+    await lectura.close();
   });
 });
