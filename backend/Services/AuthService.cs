@@ -83,6 +83,15 @@ public class AuthService : IAuthService
         return hasher.VerifyHashedPassword(usuario, usuario.PasswordHash, clave);
     }
 
+    // Sin auditoría: es el nombre de la propia cuenta para mostrarlo en la barra, no una consulta de datos personales.
+    // UsuariosEmpresa tiene una fila por usuario como máximo (PK UsuarioId), así que no hace falta ordenar.
+    public Task<SesionDto?> ObtenerSesionAsync(int usuarioId, CancellationToken ct = default) =>
+        (from u in _db.Usuarios.AsNoTracking()
+         where u.Id == usuarioId
+         let m = _db.UsuariosEmpresa.FirstOrDefault(x => x.UsuarioId == u.Id)
+         select new SesionDto(u.NombreCompleto, u.TipoUsuario, m == null ? null : m.Empresa.RazonSocial, m == null ? null : m.Rol))
+            .SingleOrDefaultAsync(ct);
+
     /// <summary>Último motivo registrado por la OMIL (de la cuenta del vecino o de la empresa del usuario).</summary>
     private async Task<string?> MotivoRechazoAsync(Usuario usuario, CancellationToken ct)
     {
