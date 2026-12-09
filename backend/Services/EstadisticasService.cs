@@ -77,7 +77,9 @@ public sealed class EstadisticasService : IEstadisticasService
             : Math.Round(tiempos.Average(t => (t.FechaUtc - t.FechaSolicitudUtc).TotalDays), 1, MidpointRounding.AwayFromZero);
 
         // Ley 21.015: solo cuenta a quien mantiene vigente el consentimiento de inclusión laboral.
-        var contratadosLey = await solicitudes
+        // Siempre sobre todo el período, nunca sobre el rango: restar dos rangos que difieren en
+        // un día revelaría a una persona aunque cada cifra de 1 a 4 se oculte (dato de salud).
+        var contratadosLey = await _db.SolicitudesTalento
             .Where(s => s.Estado == EstadosSolicitudTalento.Colocado
                 && s.PerfilLaboral.DiscapacidadLey21015 == true
                 && s.PerfilLaboral.Usuario.Activo
