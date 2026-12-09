@@ -10,6 +10,17 @@ public interface IIntermediacionService
     Task<Resultado<PaginaDto<IntermediacionEmpresaDto>>> ListarEmpresaAsync(
         int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default);
 
+    /// <summary>La empresa registra su avance en un caso derivado; NoSeleccionado lo cierra (T-04).</summary>
+    Task<Resultado<IntermediacionEmpresaDto>> CambiarEtapaEmpresaAsync(
+        int usuarioId, int solicitudId, CambiarEtapaEmpresaDto dto, CancellationToken ct = default);
+
+    /// <summary>Notas privadas de la empresa sobre un caso propio (T-04).</summary>
+    Task<Resultado<IReadOnlyList<NotaInternaDto>>> ListarNotasEmpresaAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default);
+
+    Task<Resultado<NotaInternaDto>> AgregarNotaEmpresaAsync(
+        int usuarioId, int solicitudId, CrearNotaInternaDto dto, CancellationToken ct = default);
+
     Task<Resultado<PaginaDto<IntermediacionTalentoResumenDto>>> ListarTalentoAsync(
         int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default);
 
