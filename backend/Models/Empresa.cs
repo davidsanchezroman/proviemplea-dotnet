@@ -12,6 +12,11 @@ public class Empresa
     public string EstadoValidacion { get; set; } = EstadosValidacion.Pendiente;
     public string? TipoEmpresa { get; set; }
     public string? Beneficios { get; set; }
+    public string? ResenaEmpresa { get; set; }
+    public string? ModalidadContratacion { get; set; }
+
+    /// <summary>Nombre del logo en el almacenamiento (lo genera el servidor); null si no tiene.</summary>
+    public string? LogoArchivo { get; set; }
 
     /// <summary>Dominio del correo corporativo (p. ej. "andes.cl"); los subusuarios deben compartirlo.</summary>
     public string? DominioCorreo { get; set; }
