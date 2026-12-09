@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Inbox, Loader2 } from 'lucide-react';
 import Navbar from '../layout/Navbar';
@@ -7,11 +7,42 @@ import { ESTADOS_INTERMEDIACION, ETAPAS_EMPRESA } from '../../constants/api';
 import { empresaService } from '../../services/api';
 import { esEstadoFinalIntermediacion, mapearErrorApi } from '../../utils/intermediacion';
 import { formatearFecha, formatearFechaRelativa } from '../../utils/formatters';
+import Conversacion from '../intermediacion/Conversacion';
 
 // La API entrega el CV ciego solo mientras la OMIL gestiona o derivó el caso.
 const ESTADOS_CON_CV = ['EnGestion', 'DerivadoEmpresa'];
 
 const TAMANO_PAGINA = 20;
+
+// Conversación con la OMIL; se carga al abrirla (así solo marca leídos cuando la empresa la ve).
+const MensajesCaso = ({ solicitud, onLeidos }) => {
+    const [abierta, setAbierta] = useState(false);
+    const { id, mensajesNoLeidos, codigoTalento } = solicitud;
+    const cargar = useCallback(async () => {
+        const respuesta = await empresaService.getMensajesIntermediacion(id);
+        onLeidos(id);
+        return respuesta;
+    }, [id, onLeidos]);
+    const enviar = useCallback(contenido => empresaService.enviarMensajeIntermediacion(id, contenido), [id]);
+    return (
+        <details className="mt-3 rounded-xl bg-slate-50 p-3" onToggle={event => setAbierta(event.currentTarget.open)}>
+            <summary className="cursor-pointer text-xs font-bold text-[#287A96]">
+                Mensajes con la OMIL
+                {mensajesNoLeidos > 0 && (
+                    <span className="ml-2 rounded-full bg-red-600 px-2 py-0.5 text-[10px] text-white">
+                        {mensajesNoLeidos} sin leer
+                    </span>
+                )}
+            </summary>
+            {abierta && (
+                <div className="mt-2">
+                    <Conversacion cargar={cargar} enviar={enviar} rolPropio="Empresa" etiqueta={`Mensajes de ${codigoTalento}`}
+                        puedeEscribir={!esEstadoFinalIntermediacion(solicitud.estado)} />
+                </div>
+            )}
+        </details>
+    );
+};
 
 // Avance de la empresa en un caso derivado (T-04): etapa, descarte con motivo y notas privadas.
 const GestionCaso = ({ solicitud, onActualizada }) => {
@@ -142,6 +173,9 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
         return () => { activo = false; };
     }, [intento]);
 
+    const marcarLeidos = useCallback(id => setSolicitudes(actuales =>
+        actuales.map(s => (s.id === id ? { ...s, mensajesNoLeidos: 0 } : s))), []);
+
     const solicitudesVista = esHistorial
         ? solicitudes
         : solicitudes.filter(solicitud => !esEstadoFinalIntermediacion(solicitud.estado));
@@ -243,6 +277,7 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                                                         <GestionCaso solicitud={solicitud} onActualizada={actualizada =>
                                                             setSolicitudes(actuales => actuales.map(s => (s.id === actualizada.id ? actualizada : s)))} />
                                                     )}
+                                                    <MensajesCaso solicitud={solicitud} onLeidos={marcarLeidos} />
                                                 </div>
                                                 {ESTADOS_CON_CV.includes(solicitud.estado) && (
                                                     <Link
