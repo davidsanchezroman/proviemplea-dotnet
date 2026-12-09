@@ -1,5 +1,5 @@
--- Estados de intermediación (V19/V21): dominio, coherencia con ProcesoActivo, motivo de
--- cierre, bitácora inmutable y salida de la vitrina al colocar.
+-- Estados de intermediación (V19/V21) y etapas de la empresa (V23): dominio, coherencia con
+-- ProcesoActivo, motivo de cierre, bitácora inmutable y salida de la vitrina al colocar.
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_PADDING ON;
@@ -10,9 +10,10 @@ SET NUMERIC_ROUNDABORT OFF;
 GO
 SET NOCOUNT ON; SET XACT_ABORT OFF; USE ProviEmpleaDB;
 IF OBJECT_ID(N'dbo.BitacoraIntermediacion', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.NotasInternasEmpresa', N'U') IS NULL
    OR COL_LENGTH(N'dbo.PerfilesLaborales', N'FechaContratacionUtc') IS NULL
 BEGIN
-  PRINT 'ACEPTADO  falta V19/V21';
+  PRINT 'ACEPTADO  falta V19/V21/V23';
   RETURN;
 END
 BEGIN TRAN;
@@ -53,6 +54,12 @@ INSERT @t(prueba,sqltxt) VALUES
  N'UPDATE SolicitudesTalento SET Estado=''CerradoSinColocacion'',ProcesoActivo=0 WHERE Id='+@ss),
 (N'CK cierre con motivo corto',
  N'UPDATE SolicitudesTalento SET Estado=''CerradoSinColocacion'',ProcesoActivo=0,MotivoCierre=''corto'' WHERE Id='+@ss),
+(N'CK etapa de empresa fuera de dominio (V23)',
+ N'UPDATE SolicitudesTalento SET Estado=''DerivadoEmpresa'',EtapaEmpresa=''Contratado'' WHERE Id='+@ss),
+(N'CK etapa de empresa en caso no derivado (V23)',
+ N'UPDATE SolicitudesTalento SET EtapaEmpresa=''Contactado'' WHERE Id='+@ss),
+(N'CK nota interna vacía (V23)',
+ N'INSERT NotasInternasEmpresa(IdSolicitud,AutorUsuarioId,Texto) VALUES('+@ss+','+@sa+',''  '')'),
 (N'CK bitácora con tipo de acción inválido',
  N'INSERT BitacoraIntermediacion(IdSolicitud,ActorUsuarioId,ActorRol,TipoAccion,Observacion) VALUES('+@ss+','+@sa+',''AdminOMIL'',''Foo'',''Prueba'')');
 DECLARE @i INT=1,@n INT=(SELECT COUNT(*) FROM @t),@pueba NVARCHAR(120),@sql NVARCHAR(MAX);
@@ -68,6 +75,8 @@ DECLARE @codigo NVARCHAR(20)=CONCAT('TAL-', RIGHT(CONCAT('000000', @p), 6));
 IF EXISTS (SELECT 1 FROM vw_cv_ciego WHERE CodigoTalento=@codigo) PRINT 'OK  Perfil disponible aparece en la vitrina';
 ELSE PRINT 'ACEPTADO  perfil disponible no aparece en la vitrina';
 
+-- La etapa que registró la empresa se conserva al colocar (V23): no debe bloquear el cierre.
+UPDATE SolicitudesTalento SET Estado=N'DerivadoEmpresa',EtapaEmpresa=N'Seleccionado' WHERE Id=@s;
 UPDATE SolicitudesTalento SET Estado=N'Colocado',ProcesoActivo=0 WHERE Id=@s;
 UPDATE PerfilesLaborales SET FechaContratacionUtc=SYSDATETIMEOFFSET() WHERE Id=@p;
 PRINT 'OK  Colocado cierra el proceso';
