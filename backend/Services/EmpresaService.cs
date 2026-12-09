@@ -183,6 +183,9 @@ public class EmpresaService : IEmpresaService
     {
         var membresia = await MembresiaAsync(usuarioId, ct);
         if (membresia is null) return Resultado<IReadOnlyList<MiembroEmpresaDto>>.NoEncontrado(MensajeSinEmpresa);
+        // La lista trae correos de terceros: solo la ve quien administra el equipo (T-02).
+        if (membresia.Rol != RolesEmpresa.Administrador)
+            return Resultado<IReadOnlyList<MiembroEmpresaDto>>.Prohibido(MensajeSoloAdministrador);
 
         var miembros = await _db.UsuariosEmpresa.AsNoTracking()
             .Where(m => m.EmpresaId == membresia.EmpresaId)
@@ -256,16 +259,45 @@ public class EmpresaService : IEmpresaService
         var objetivo = await _db.UsuariosEmpresa.Include(m => m.Usuario)
             .SingleOrDefaultAsync(m => m.UsuarioId == miembroId && m.EmpresaId == membresia.EmpresaId, ct);
         if (objetivo is null) return Resultado<MiembroEmpresaDto>.NoEncontrado("El usuario no pertenece a tu empresa.");
-        if (objetivo.Rol == RolesEmpresa.Administrador)
-            return Resultado<MiembroEmpresaDto>.Prohibido("No se puede desactivar a un administrador.");
+        // Quien desactiva es administrador activo y no puede ser el objetivo (ver arriba): siempre queda uno.
 
         objetivo.Usuario.Activo = false;
         AgregarAuditoria(usuarioId, membresia.Rol, "DesactivacionMiembro", "Usuario", miembroId.ToString(), "AdministracionEmpresa");
         await _db.SaveChangesAsync(ct);
-        _logger.LogInformation("Usuario {AdminId} desactivó al reclutador {UsuarioId}", usuarioId, miembroId);
+        _logger.LogInformation("Usuario {AdminId} desactivó al miembro {UsuarioId}", usuarioId, miembroId);
 
         return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
             objetivo.UsuarioId, objetivo.Usuario.NombreCompleto, objetivo.Usuario.Email, objetivo.Rol, false, objetivo.FechaAlta));
+    }
+
+    public async Task<Resultado<MiembroEmpresaDto>> CambiarRolAsync(int usuarioId, int miembroId, string rol, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct);
+        if (membresia is null) return Resultado<MiembroEmpresaDto>.NoEncontrado(MensajeSinEmpresa);
+        if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<MiembroEmpresaDto>.Prohibido(MensajeSoloAdministrador);
+
+        var objetivo = await _db.UsuariosEmpresa.Include(m => m.Usuario)
+            .SingleOrDefaultAsync(m => m.UsuarioId == miembroId && m.EmpresaId == membresia.EmpresaId, ct);
+        if (objetivo is null) return Resultado<MiembroEmpresaDto>.NoEncontrado("El usuario no pertenece a tu empresa.");
+        if (!objetivo.Usuario.Activo)
+            return Resultado<MiembroEmpresaDto>.Invalido("Rol", "No se puede cambiar el rol de un usuario desactivado.");
+
+        // ponytail: revisar y guardar no es atómico; dos administradores que se degradan a la vez podrían
+        // dejar la empresa sin administrador (hoy se repone en la BD). Usar transacción serializable si llega a pasar.
+        if (objetivo.Rol == RolesEmpresa.Administrador && rol != RolesEmpresa.Administrador
+            && !await _db.UsuariosEmpresa.AnyAsync(m => m.EmpresaId == membresia.EmpresaId && m.UsuarioId != miembroId
+                && m.Rol == RolesEmpresa.Administrador && m.Usuario.Activo, ct))
+            return Resultado<MiembroEmpresaDto>.Invalido("Rol", "La empresa debe conservar al menos un administrador activo.");
+
+        if (objetivo.Rol != rol)
+        {
+            objetivo.Rol = rol;
+            AgregarAuditoria(usuarioId, membresia.Rol, "CambioRol", "Usuario", miembroId.ToString(), "AdministracionEmpresa");
+            await _db.SaveChangesAsync(ct);
+            _logger.LogInformation("Usuario {AdminId} cambió el rol de {UsuarioId} a {Rol}", usuarioId, miembroId, rol);
+        }
+        return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
+            objetivo.UsuarioId, objetivo.Usuario.NombreCompleto, objetivo.Usuario.Email, objetivo.Rol, true, objetivo.FechaAlta));
     }
 
     /// <summary>Membresía del usuario si está activo; incluye empresa y rubro.</summary>
