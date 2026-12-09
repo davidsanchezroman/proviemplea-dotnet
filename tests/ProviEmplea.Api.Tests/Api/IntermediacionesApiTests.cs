@@ -17,11 +17,12 @@ public sealed class IntermediacionesApiTests : IDisposable
     private readonly ApiFactory _app = new();
     private readonly string _codigoTalento;
     private readonly string _runTalento;
+    private readonly int _rubro;
 
     public IntermediacionesApiTests()
     {
         _app.SembrarComunas();
-        var rubro = _app.SembrarRubros();
+        var rubro = _rubro = _app.SembrarRubros();
         string codigo = "";
         string run = "";
         _app.EnBd(db =>
@@ -52,7 +53,7 @@ public sealed class IntermediacionesApiTests : IDisposable
                 FechaTermino = new DateOnly(2024, 1, 1),
             });
             run = db.Usuarios.Single(u => u.Email == EmailVecino).Run;
-            CrearEmpresa(db, rubro);
+            CrearEmpresa(db, rubro, EmailEmpresa, "I-EMP-1");
             DatosPrueba.CrearUsuario(
                 db, EmailAdmin, Clave, tipo: "AdminOMIL", estado: "Aprobada", nombre: "Admin OMIL");
             db.SaveChanges();
@@ -229,6 +230,113 @@ public sealed class IntermediacionesApiTests : IDisposable
         _app.EnBd(db => Assert.Empty(db.AuditoriaAccesosPii));
     }
 
+    // ---------- Etapas de la empresa y notas internas (T-04) ----------
+
+    // Entrada: caso nuevo y luego derivado. Acción: la empresa registra Contactado y Entrevista.
+    // Resultado: 409 antes de la derivación; después 200, visible para la OMIL con actor Empresa y
+    // fuera de la línea de tiempo del vecino; la OMIL puede colocar aunque haya etapa.
+    [Fact]
+    public async Task Empresa_registra_etapas_solo_en_casos_derivados()
+    {
+        using var empresa = await EmpresaAsync();
+        using var admin = await AdminAsync();
+        using var vecino = await _app.ClienteAutenticadoAsync(EmailVecino, Clave);
+        var id = await CrearSolicitudAsync(empresa);
+        var ruta = $"{RutaEmpresa}/{id}/etapa";
+
+        Assert.Equal(HttpStatusCode.Conflict, (await empresa.PatchAsJsonAsync(ruta, new { etapa = "Contactado" })).StatusCode);
+        await DerivarAsync(admin, id);
+        Assert.Equal(HttpStatusCode.OK, (await empresa.PatchAsJsonAsync(ruta, new { etapa = "Contactado" })).StatusCode);
+        var entrevista = await empresa.PatchAsJsonAsync(ruta, new { etapa = "Entrevista" });
+        var invalida = await empresa.PatchAsJsonAsync(ruta, new { etapa = "Contratado" });
+
+        Assert.Equal("Entrevista", (await entrevista.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("etapaEmpresa").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+        var lista = await (await empresa.GetAsync(RutaEmpresa)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Entrevista", lista.GetProperty("resultados")[0].GetProperty("etapaEmpresa").GetString());
+        var detalle = await (await admin.GetAsync($"/api/omil/intermediaciones/{id}")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Entrevista", detalle.GetProperty("etapaEmpresa").GetString());
+        Assert.Equal(2, detalle.GetProperty("bitacora").EnumerateArray().Count(b => b.GetProperty("actorRol").GetString() == "Empresa"
+            && b.GetProperty("observacion").GetString()!.StartsWith("Etapa de la empresa")));
+        var timeline = await (await vecino.GetAsync($"/api/vecinos/me/intermediaciones/{id}")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Etapa", timeline);
+
+        await empresa.PatchAsJsonAsync(ruta, new { etapa = "Seleccionado" });
+        var colocado = await admin.PatchAsJsonAsync($"/api/omil/intermediaciones/{id}/estado",
+            new { estado = "Colocado", observacion = "La empresa confirma la contratación." });
+        Assert.Equal(HttpStatusCode.OK, colocado.StatusCode);
+        _app.EnBd(db => Assert.Equal("Seleccionado", db.SolicitudesTalento.Single(s => s.Id == id).EtapaEmpresa));
+    }
+
+    // Entrada: caso derivado. Acción: la empresa lo descarta sin motivo y luego con motivo.
+    // Resultado: 400 y luego cierre con bitácora, aviso neutro al vecino (sin el motivo) y el
+    // talento queda libre para una nueva solicitud; un segundo descarte da 409.
+    [Fact]
+    public async Task Empresa_descarta_con_motivo_y_libera_al_talento()
+    {
+        using var empresa = await EmpresaAsync();
+        using var admin = await AdminAsync();
+        var id = await CrearSolicitudAsync(empresa);
+        await DerivarAsync(admin, id);
+        var ruta = $"{RutaEmpresa}/{id}/etapa";
+        const string motivo = "El perfil no calza con el turno requerido.";
+
+        var sinMotivo = await empresa.PatchAsJsonAsync(ruta, new { etapa = "NoSeleccionado" });
+        var descarte = await empresa.PatchAsJsonAsync(ruta, new { etapa = "NoSeleccionado", motivoCierre = motivo });
+        var otraVez = await empresa.PatchAsJsonAsync(ruta, new { etapa = "NoSeleccionado", motivoCierre = motivo });
+
+        Assert.Equal(HttpStatusCode.BadRequest, sinMotivo.StatusCode);
+        Assert.Equal(EstadosSolicitudTalento.CerradoSinColocacion,
+            (await descarte.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("estado").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, otraVez.StatusCode);
+        _app.EnBd(db =>
+        {
+            var s = db.SolicitudesTalento.Single(x => x.Id == id);
+            Assert.False(s.ProcesoActivo);
+            Assert.Equal(motivo, s.MotivoCierre);
+            Assert.Contains(db.BitacoraIntermediacion, b => b.IdSolicitud == id && b.ActorRol == "Empresa"
+                && b.EstadoNuevo == EstadosSolicitudTalento.CerradoSinColocacion);
+            var aviso = db.NotificacionesIntermediacion.Where(n => n.IdSolicitud == id).OrderBy(n => n.Id).Last();
+            Assert.Equal("El proceso finalizó sin colocación.", aviso.Mensaje);
+            Assert.Contains(db.AuditoriaAccesoDatos, a => a.ActorRol == "Empresa" && a.RecursoId == id.ToString());
+        });
+        Assert.Equal(HttpStatusCode.Created, (await empresa.PostAsJsonAsync(RutaEmpresa, SolicitudBody())).StatusCode);
+    }
+
+    // Entrada: nota de la empresa dueña del caso. Acción: leerla como otra empresa, la OMIL y el vecino.
+    // Resultado: solo la empresa dueña la ve; las demás reciben 404 o no la encuentran en sus vistas.
+    [Fact]
+    public async Task Notas_internas_solo_las_ve_la_empresa_del_caso()
+    {
+        using var empresa = await EmpresaAsync();
+        using var admin = await AdminAsync();
+        using var vecino = await _app.ClienteAutenticadoAsync(EmailVecino, Clave);
+        _app.EnBd(db => CrearEmpresa(db, _rubro, "otra@intermediacion.invalid", "I-EMP-2"));
+        using var otra = await _app.ClienteAutenticadoAsync("otra@intermediacion.invalid", Clave);
+        var id = await CrearSolicitudAsync(empresa);
+        var ruta = $"{RutaEmpresa}/{id}/notas";
+        const string texto = "Revisar disponibilidad para turno de tarde.";
+
+        var creada = await empresa.PostAsJsonAsync(ruta, new { texto });
+        var corta = await empresa.PostAsJsonAsync(ruta, new { texto = "ok" });
+
+        Assert.Equal(HttpStatusCode.Created, creada.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, corta.StatusCode);
+        var notas = await (await empresa.GetAsync(ruta)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(texto, notas[0].GetProperty("texto").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await otra.GetAsync(ruta)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otra.PostAsJsonAsync(ruta, new { texto })).StatusCode);
+        Assert.DoesNotContain(texto, await (await admin.GetAsync($"/api/omil/intermediaciones/{id}")).Content.ReadAsStringAsync());
+        Assert.DoesNotContain(texto, await (await vecino.GetAsync($"/api/vecinos/me/intermediaciones/{id}")).Content.ReadAsStringAsync());
+    }
+
+    private static async Task DerivarAsync(HttpClient admin, int id)
+    {
+        foreach (var estado in new[] { "EnGestion", "DerivadoEmpresa" })
+            Assert.Equal(HttpStatusCode.OK, (await admin.PatchAsJsonAsync($"/api/omil/intermediaciones/{id}/estado",
+                new { estado, observacion = "Avance de la gestión OMIL." })).StatusCode);
+    }
+
     private async Task<HttpClient> EmpresaAsync() =>
         await _app.ClienteAutenticadoAsync(EmailEmpresa, Clave);
 
@@ -256,14 +364,14 @@ public sealed class IntermediacionesApiTests : IDisposable
         },
     };
 
-    private void CrearEmpresa(ApplicationDbContext db, int rubro)
+    private static void CrearEmpresa(ApplicationDbContext db, int rubro, string email, string rut)
     {
         var usuarioId = DatosPrueba.CrearUsuario(
-            db, EmailEmpresa, Clave, tipo: "Empresa", estado: "Aprobada", nombre: "Contacto Empresa");
+            db, email, Clave, tipo: "Empresa", estado: "Aprobada", nombre: "Contacto Empresa");
         var empresa = new Empresa
         {
             UsuarioId = usuarioId,
-            RutEmpresa = "I-EMP-1",
+            RutEmpresa = rut,
             RazonSocial = "Empresa Intermediacion",
             SectorIndustrialId = rubro,
             EstadoValidacion = EstadosValidacion.Aprobada,
