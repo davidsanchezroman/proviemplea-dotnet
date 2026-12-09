@@ -3,6 +3,8 @@
 // archivo: src/pages/empresa/PerfilEmpresa.jsx
 // descripción: Gestión del perfil empresarial.
 // Permite ver y editar información de la empresa.
+// Solo el Administrador edita los datos corporativos (T-01); el
+// reclutador los ve en modo lectura y edita sus datos en "Mis datos".
 // =============================================
 
 import { useState, useEffect } from 'react';
@@ -12,6 +14,14 @@ import Sidebar from '../../components/layout/Sidebar';
 import { empresaService, catalogoService } from '../../services/api';
 import { Building2, Edit, Save, Loader2, AlertCircle, CheckCircle, Users, X } from 'lucide-react';
 
+const MODALIDADES = ['Contrato directo', 'EST', 'Outsourcing'];
+
+// ValidationProblemDetails trae el motivo en errors; ProblemDetails, en detail.
+const mensajeApi = (err, porDefecto) => {
+    const data = err.response?.data;
+    return Object.values(data?.errors ?? {})[0]?.[0] || data?.detail || porDefecto;
+};
+
 const PerfilEmpresa = () => {
     const [perfil, setPerfil] = useState(null);
     const [rubros, setRubros] = useState([]);
@@ -20,12 +30,38 @@ const PerfilEmpresa = () => {
     const [guardando, setGuardando] = useState(false);
     const [exito, setExito] = useState(false);
     const [errorApi, setErrorApi] = useState('');
+    const [logoUrl, setLogoUrl] = useState(null);
+    const [subiendoLogo, setSubiendoLogo] = useState(false);
+    const [versionLogo, setVersionLogo] = useState(0);   // sube al cambiar el logo: fuerza a pedirlo de nuevo
     const [form, setForm] = useState({
         razonSocial: '',
         beneficios: '',
         sectorIndustrialId: '',
         tipoEmpresa: '',
+        resenaEmpresa: '',
+        modalidadContratacion: '',
     });
+    const esAdministrador = perfil?.miRol === 'Administrador';
+
+    // El logo se pide con el token (no es público) y se muestra como URL local del blob.
+    const tieneLogo = perfil?.tieneLogo;
+    useEffect(() => {
+        if (!tieneLogo) return undefined;
+        let url = null;
+        let vigente = true;
+        empresaService.getLogo()
+            .then(({ data }) => {
+                if (!vigente) return;
+                url = URL.createObjectURL(data);
+                setLogoUrl(url);
+            })
+            .catch(() => { if (vigente) setLogoUrl(null); });
+        return () => {
+            vigente = false;
+            if (url) URL.revokeObjectURL(url);
+            setLogoUrl(null);
+        };
+    }, [tieneLogo, versionLogo]);
 
     useEffect(() => {
         const cargar = async () => {
@@ -42,6 +78,8 @@ const PerfilEmpresa = () => {
                     beneficios: datos?.beneficios || '',
                     sectorIndustrialId: datos?.sectorIndustrialId || '',
                     tipoEmpresa: datos?.tipoEmpresa || '',
+                    resenaEmpresa: datos?.resenaEmpresa || '',
+                    modalidadContratacion: datos?.modalidadContratacion || '',
                 });
             } catch {
                 setPerfil(null);
@@ -61,6 +99,8 @@ const PerfilEmpresa = () => {
                 sectorIndustrialId: Number(form.sectorIndustrialId),
                 tipoEmpresa: form.tipoEmpresa,
                 beneficios: form.beneficios,
+                resenaEmpresa: form.resenaEmpresa,
+                modalidadContratacion: form.modalidadContratacion || null,
             };
             const res = await empresaService.updatePerfil(payload);
             setPerfil(res.data);
@@ -68,9 +108,26 @@ const PerfilEmpresa = () => {
             setExito(true);
             setTimeout(() => setExito(false), 3000);
         } catch (err) {
-            setErrorApi(err.response?.data?.message || 'Error al guardar.');
+            setErrorApi(mensajeApi(err, 'Error al guardar.'));
         } finally {
             setGuardando(false);
+        }
+    };
+
+    const handleLogo = async (e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = '';
+        if (!archivo) return;
+        setSubiendoLogo(true);
+        setErrorApi('');
+        try {
+            const res = await empresaService.subirLogo(archivo);
+            setPerfil(res.data);
+            setVersionLogo(v => v + 1);
+        } catch (err) {
+            setErrorApi(mensajeApi(err, 'No se pudo subir el logo.'));
+        } finally {
+            setSubiendoLogo(false);
         }
     };
 
@@ -94,7 +151,7 @@ const PerfilEmpresa = () => {
                                     Gestiona la información de tu empresa.
                                 </p>
                             </div>
-                            {!editando ? (
+                            {!esAdministrador ? null : !editando ? (
                                 <button onClick={() => setEditando(true)}
                                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
                     text-white text-sm font-semibold transition-opacity hover:opacity-90"
@@ -122,6 +179,14 @@ const PerfilEmpresa = () => {
                             )}
                         </div>
 
+                        {perfil && !esAdministrador && (
+                            <div role="note" className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-sm text-sky-800">
+                                Solo el administrador de la empresa puede editar estos datos. Tus datos de contacto
+                                los editas en{' '}
+                                <Link to="/cuenta/privacidad" className="font-bold underline">Mis datos</Link>.
+                            </div>
+                        )}
+
                         {/* Alertas */}
                         {exito && (
                             <div className="flex items-center gap-3 p-4 rounded-xl bg-green-50 border border-green-200">
@@ -141,16 +206,29 @@ const PerfilEmpresa = () => {
 
                             {/* Avatar empresa */}
                             <div className="flex items-center gap-5">
-                                <div className="w-16 h-16 rounded-2xl flex items-center justify-center
+                                {logoUrl ? (
+                                    <img src={logoUrl} alt={`Logo de ${perfil?.razonSocial || 'la empresa'}`}
+                                        className="w-16 h-16 rounded-2xl object-contain border border-slate-100 shrink-0" />
+                                ) : (
+                                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center
                   text-white font-black text-2xl shrink-0"
-                                    style={{ backgroundColor: '#0F243E' }}>
-                                    {(form.razonSocial || perfil?.razonSocial || 'E').charAt(0)}
-                                </div>
+                                        style={{ backgroundColor: '#0F243E' }} aria-hidden="true">
+                                        {(form.razonSocial || perfil?.razonSocial || 'E').charAt(0)}
+                                    </div>
+                                )}
                                 <div>
                                     <h2 className="text-lg font-black" style={{ color: '#0F243E' }}>
                                         {perfil?.razonSocial || 'Mi Empresa'}
                                     </h2>
                                     <p className="text-sm text-slate-500">RUT {perfil?.rutEmpresa}</p>
+                                    {esAdministrador && (
+                                        <label className="inline-block mt-1 text-xs font-bold text-[#4198B4] cursor-pointer hover:underline">
+                                            {subiendoLogo ? 'Subiendo logo…' : (perfil?.tieneLogo ? 'Cambiar logo' : 'Subir logo')}
+                                            <input type="file" accept="image/png,image/jpeg" className="sr-only"
+                                                aria-label="Logo de la empresa (PNG o JPEG, máximo 1 MB)"
+                                                disabled={subiendoLogo} onChange={handleLogo} />
+                                        </label>
+                                    )}
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -216,6 +294,41 @@ const PerfilEmpresa = () => {
                                         </select>
                                     ) : (
                                         <p className="text-sm text-slate-700">{perfil?.tipoEmpresa || '—'}</p>
+                                    )}
+                                </div>
+
+                                {/* Modalidad de contratación */}
+                                <div>
+                                    <label htmlFor="modalidad" className="text-sm font-semibold text-slate-700 block mb-1.5">
+                                        Modalidad de contratación
+                                    </label>
+                                    {editando ? (
+                                        <select id="modalidad" value={form.modalidadContratacion}
+                                            onChange={e => setForm({ ...form, modalidadContratacion: e.target.value })}
+                                            className={inputClass}>
+                                            <option value="">Sin indicar</option>
+                                            {MODALIDADES.map(m => <option key={m} value={m}>{m}</option>)}
+                                        </select>
+                                    ) : (
+                                        <p className="text-sm text-slate-700">{perfil?.modalidadContratacion || '—'}</p>
+                                    )}
+                                </div>
+
+                                {/* Reseña */}
+                                <div>
+                                    <label htmlFor="resena" className="text-sm font-semibold text-slate-700 block mb-1.5">
+                                        Reseña de la empresa
+                                    </label>
+                                    {editando ? (
+                                        <textarea id="resena" value={form.resenaEmpresa} maxLength={1000}
+                                            onChange={e => setForm({ ...form, resenaEmpresa: e.target.value })}
+                                            placeholder="Qué hace la empresa y qué la distingue..."
+                                            rows={4}
+                                            className={inputClass + ' resize-none'} />
+                                    ) : (
+                                        <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
+                                            {perfil?.resenaEmpresa || '—'}
+                                        </p>
                                     )}
                                 </div>
 
