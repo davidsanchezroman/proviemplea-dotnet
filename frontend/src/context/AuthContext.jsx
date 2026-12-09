@@ -9,6 +9,8 @@
 // El token dura 60 min y no se renueva: 5 min antes se avisa
 // (sesionPorVencer, la Navbar lo muestra) y al vencer se cierra la
 // sesión y se vuelve a /login?sesion=expirada.
+// El nombre de quien inició sesión (identidad) se pide a /auth/sesion y vive
+// solo en memoria: localStorage no guarda PII (E2E-09).
 // =============================================
 
 import { createContext, useContext, useState, useEffect } from 'react';
@@ -34,6 +36,18 @@ export const AuthProvider = ({ children }) => {
 
     const [cargando, setCargando] = useState(true);
     const [sesionPorVencer, setSesionPorVencer] = useState(false);
+    const [identidad, setIdentidad] = useState(null);
+
+    const idUsuario = usuario?.id_usuario;
+    useEffect(() => {
+        if (!idUsuario) return undefined;
+        let vigente = true;
+        // Si falla, la barra muestra solo el rol, como antes.
+        authService.sesion()
+            .then(({ data }) => { if (vigente) setIdentidad(data); })
+            .catch(() => { if (vigente) setIdentidad(null); });
+        return () => { vigente = false; setIdentidad(null); };
+    }, [idUsuario]);
 
     useEffect(() => {
         const token = localStorage.getItem('token');
@@ -107,7 +121,7 @@ export const AuthProvider = ({ children }) => {
 
     return (
         <AuthContext.Provider value={{
-            usuario, cargando, login, logout, sesionPorVencer,
+            usuario, identidad, cargando, login, logout, sesionPorVencer,
             esTalento, esEmpresa, esAdmin,
             getDashboardRuta,
             estaAutenticado: !!usuario,
