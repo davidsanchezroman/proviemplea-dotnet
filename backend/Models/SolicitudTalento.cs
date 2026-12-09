@@ -14,11 +14,27 @@ public class SolicitudTalento
     public DateTimeOffset FechaUltimaActualizacionUtc { get; set; } = DateTimeOffset.UtcNow;
     public string Estado { get; set; } = EstadosSolicitudTalento.NuevaSolicitud;
     public bool ProcesoActivo { get; set; } = true;
+    /// <summary>Avance que registra la empresa en un caso derivado (V23); se conserva al cerrar.</summary>
+    public string? EtapaEmpresa { get; set; }
 
     public Empresa Empresa { get; set; } = null!;
     public PerfilLaboral PerfilLaboral { get; set; } = null!;
     public Usuario? EjecutivoOmilAsignado { get; set; }
     public ICollection<BitacoraIntermediacion> Bitacora { get; set; } = new List<BitacoraIntermediacion>();
+    public ICollection<NotaInternaEmpresa> NotasInternas { get; set; } = new List<NotaInternaEmpresa>();
+}
+
+/// <summary>Nota privada de la empresa sobre un caso (V23): no la ven la OMIL ni el vecino.</summary>
+public class NotaInternaEmpresa
+{
+    public int Id { get; set; }
+    public int IdSolicitud { get; set; }
+    public int AutorUsuarioId { get; set; }
+    public string Texto { get; set; } = string.Empty;
+    public DateTimeOffset FechaUtc { get; set; }
+
+    public SolicitudTalento Solicitud { get; set; } = null!;
+    public Usuario Autor { get; set; } = null!;
 }
 
 public static class EstadosSolicitudTalento
