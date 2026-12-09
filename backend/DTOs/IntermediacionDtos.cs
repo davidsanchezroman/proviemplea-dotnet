@@ -30,7 +30,8 @@ public sealed record IntermediacionEmpresaDto(
     string Estado,
     DateTimeOffset FechaCreacion,
     DateTimeOffset FechaUltimaActualizacion,
-    string? EtapaEmpresa = null);
+    string? EtapaEmpresa = null,
+    int MensajesNoLeidos = 0);
 
 /// <summary>Resumen de una solicitud en la bandeja OMIL, sin PII del talento.</summary>
 public sealed record IntermediacionOmilResumenDto(
@@ -43,7 +44,8 @@ public sealed record IntermediacionOmilResumenDto(
     DateTimeOffset FechaCreacion,
     DateTimeOffset FechaUltimaActualizacion,
     int EmpresaId,
-    string? EtapaEmpresa);
+    string? EtapaEmpresa,
+    int MensajesNoLeidos);
 
 /// <summary>Empresa con casos en la bandeja, para el filtro OMIL (T-08). Sin datos de personas.</summary>
 public sealed record EmpresaFiltroOmilDto(int Id, string RazonSocial, string RutEmpresa);
@@ -210,10 +212,34 @@ public sealed record CambiarEtapaEmpresaDto : IValidatableObject
 /// <summary>Nota privada de la empresa sobre un caso (T-04).</summary>
 // ponytail: sin DetectorPii porque solo la lee la propia empresa (no la OMIL, el vecino ni la vitrina).
 // Si las notas llegan a compartirse con la OMIL, pasarlas por DetectorPii.
-public sealed record CrearNotaInternaDto
+public sealed record CrearNotaInternaDto : IValidatableObject
 {
-    [Required, StringLength(1000, MinimumLength = 3)]
+    [Required, StringLength(1000)]
     public required string Texto { get; init; }
+
+    // Se guarda recortado: el mínimo vale sobre el texto sin espacios (como el CHECK de V23).
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if ((Texto?.Trim().Length ?? 0) < 3)
+            yield return new ValidationResult("Escribe una nota de al menos 3 caracteres.", [nameof(Texto)]);
+    }
+}
+
+/// <summary>Mensaje entre la empresa y la OMIL (T-05). Sin nombre del remitente: basta el rol.</summary>
+public sealed record MensajeIntermediacionDto(
+    long Id, string RolRemitente, string Contenido, DateTimeOffset FechaEnvioUtc, DateTimeOffset? LeidoUtc);
+
+public sealed record EnviarMensajeIntermediacionDto : IValidatableObject
+{
+    [Required, StringLength(2000)]
+    public required string Contenido { get; init; }
+
+    // Se guarda recortado: el mínimo vale sobre el texto sin espacios (como el CHECK de V24).
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if ((Contenido?.Trim().Length ?? 0) < 2)
+            yield return new ValidationResult("Escribe un mensaje de al menos 2 caracteres.", [nameof(Contenido)]);
+    }
 }
 
 public sealed record NotaInternaDto(int Id, string Texto, string AutorNombre, DateTimeOffset FechaUtc);
