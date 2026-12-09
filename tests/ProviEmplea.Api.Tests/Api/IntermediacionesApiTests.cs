@@ -318,7 +318,7 @@ public sealed class IntermediacionesApiTests : IDisposable
         const string texto = "Revisar disponibilidad para turno de tarde.";
 
         var creada = await empresa.PostAsJsonAsync(ruta, new { texto });
-        var corta = await empresa.PostAsJsonAsync(ruta, new { texto = "ok" });
+        var corta = await empresa.PostAsJsonAsync(ruta, new { texto = "ok   " });   // largo 5, recortado 2
 
         Assert.Equal(HttpStatusCode.Created, creada.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, corta.StatusCode);
@@ -366,6 +366,68 @@ public sealed class IntermediacionesApiTests : IDisposable
         Assert.DoesNotContain("@", opciones);   // solo empresa: sin correos de personas
         Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync("/api/omil/intermediaciones/empresas")).StatusCode);
     }
+
+    // ---------- Mensajes empresa <-> OMIL (T-05) ----------
+
+    // Entrada: caso abierto. Acción: la empresa escribe, la OMIL lee y responde, la empresa lee.
+    // Resultado: cada bandeja cuenta los no leídos del otro rol y al abrir la conversación bajan a 0.
+    [Fact]
+    public async Task Mensajes_van_y_vuelven_con_contador_de_no_leidos()
+    {
+        using var empresa = await EmpresaAsync();
+        using var admin = await AdminAsync();
+        var id = await CrearSolicitudAsync(empresa);
+        var rutaEmpresa = $"{RutaEmpresa}/{id}/mensajes";
+        var rutaOmil = $"/api/omil/intermediaciones/{id}/mensajes";
+
+        Assert.Equal(HttpStatusCode.Created, (await empresa.PostAsJsonAsync(rutaEmpresa, new { contenido = "¿Hay novedades del caso?" })).StatusCode);
+        Assert.Equal(1, await NoLeidosOmilAsync(admin, id));
+        var conversacion = await (await admin.GetAsync(rutaOmil)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Empresa", conversacion[0].GetProperty("rolRemitente").GetString());
+        Assert.Equal(0, await NoLeidosOmilAsync(admin, id));
+
+        Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync(rutaOmil, new { contenido = "Coordinamos la entrevista esta semana." })).StatusCode);
+        Assert.Equal(1, await NoLeidosEmpresaAsync(empresa));
+        var vista = await (await empresa.GetAsync(rutaEmpresa)).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, vista.GetArrayLength());
+        Assert.Equal(0, await NoLeidosEmpresaAsync(empresa));
+    }
+
+    // Entrada: mensajes con datos del vecino, de otra empresa, del vecino y sobre un caso cerrado.
+    // Resultado: 400 (DetectorPii), 404, 403 y 409; la empresa nunca recibe datos del vecino.
+    [Fact]
+    public async Task Mensajes_bloquean_datos_del_vecino_y_accesos_ajenos()
+    {
+        using var empresa = await EmpresaAsync();
+        using var admin = await AdminAsync();
+        using var vecino = await _app.ClienteAutenticadoAsync(EmailVecino, Clave);
+        _app.EnBd(db => CrearEmpresa(db, _rubro, "otra@intermediacion.invalid", "I-EMP-2"));
+        using var otra = await _app.ClienteAutenticadoAsync("otra@intermediacion.invalid", Clave);
+        var id = await CrearSolicitudAsync(empresa);
+        var rutaOmil = $"/api/omil/intermediaciones/{id}/mensajes";
+
+        foreach (var filtracion in new[] { $"Escríbele a {EmailVecino}", "Se llama Vecino Intermediacion", "Llamar al +56 9 8765 4321", "a ", "   " })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync(rutaOmil, new { contenido = filtracion })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otra.GetAsync($"{RutaEmpresa}/{id}/mensajes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await vecino.GetAsync(rutaOmil)).StatusCode);
+        _app.EnBd(db => Assert.Empty(db.MensajesIntermediacion));
+
+        await admin.PatchAsJsonAsync($"/api/omil/intermediaciones/{id}/estado", new
+        {
+            estado = "CerradoSinColocacion", observacion = "Cierre de prueba.", motivoCierre = "La empresa ya cubrió el cargo.",
+        });
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await empresa.PostAsJsonAsync($"{RutaEmpresa}/{id}/mensajes", new { contenido = "¿Sigue abierto?" })).StatusCode);
+    }
+
+    private static async Task<int> NoLeidosOmilAsync(HttpClient admin, int id) =>
+        (await (await admin.GetAsync("/api/omil/intermediaciones")).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("solicitudes").GetProperty("resultados").EnumerateArray()
+            .Single(s => s.GetProperty("id").GetInt32() == id).GetProperty("mensajesNoLeidos").GetInt32();
+
+    private static async Task<int> NoLeidosEmpresaAsync(HttpClient empresa) =>
+        (await (await empresa.GetAsync(RutaEmpresa)).Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("resultados")[0].GetProperty("mensajesNoLeidos").GetInt32();
 
     private static async Task DerivarAsync(HttpClient admin, int id)
     {
