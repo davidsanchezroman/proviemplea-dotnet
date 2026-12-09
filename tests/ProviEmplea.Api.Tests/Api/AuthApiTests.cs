@@ -119,4 +119,38 @@ public sealed class AuthApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/vecinos/me/perfil")).StatusCode);
     }
+
+    // Entrada: vecino y administrador de empresa con sesión. Acción: GET /api/auth/sesion.
+    // Resultado: nombre y rol (y razón social y rol de empresa si corresponde), sin auditar la consulta.
+    [Fact]
+    public async Task Sesion_devuelve_nombre_y_rol_sin_auditar()
+    {
+        _app.CrearUsuario("vecina@test.cl", Clave, estado: "Aprobada", nombre: "Camila Fuentes");
+        int empresaId = 0;
+        _app.EnBd(db => empresaId = DatosPrueba.CrearEmpresa(db, DatosPrueba.SembrarRubros(db), "rrhh@andes.cl", "76543210-3", aprobada: true));
+        using var vecina = await _app.ClienteAutenticadoAsync("vecina@test.cl", Clave);
+        using var empresa = await _app.ClienteAutenticadoAsync("rrhh@andes.cl", "Clave2026!");
+
+        var sesionVecina = await vecina.GetFromJsonAsync<JsonElement>("/api/auth/sesion");
+        var sesionEmpresa = await empresa.GetFromJsonAsync<JsonElement>("/api/auth/sesion");
+
+        Assert.Equal("Camila Fuentes", sesionVecina.GetProperty("nombreCompleto").GetString());
+        Assert.Equal("Vecino", sesionVecina.GetProperty("tipoUsuario").GetString());
+        Assert.Equal(JsonValueKind.Null, sesionVecina.GetProperty("razonSocial").ValueKind);
+        Assert.Equal("Empresa", sesionEmpresa.GetProperty("tipoUsuario").GetString());
+        Assert.Equal("Empresa 76543210-3", sesionEmpresa.GetProperty("razonSocial").GetString());
+        Assert.Equal("Administrador", sesionEmpresa.GetProperty("rolEmpresa").GetString());
+        _app.EnBd(db => Assert.Empty(db.AuditoriaAccesoDatos));
+    }
+
+    [Fact]
+    public async Task Sesion_sin_token_o_de_cuenta_desactivada_responde_401()
+    {
+        _app.CrearUsuario("baja@test.cl", Clave, estado: "Aprobada");
+        using var cliente = await _app.ClienteAutenticadoAsync("baja@test.cl", Clave);
+        _app.EnBd(db => { db.Usuarios.Single(u => u.Email == "baja@test.cl").Activo = false; db.SaveChanges(); });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync("/api/auth/sesion")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/auth/sesion")).StatusCode);
+    }
 }
