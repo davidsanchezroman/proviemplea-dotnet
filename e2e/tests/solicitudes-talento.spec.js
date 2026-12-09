@@ -3,6 +3,7 @@
 // solo tras la autorización de la OMIL la empresa recibe el CV ciego, nunca el contacto del vecino
 // (la OMIL intermedia, PB_14). Usa un vecino @e2e.invalid
 // (prefijo de RUN 3) que se rechaza al terminar; la solicitud se cierra con motivo.
+// E2E-65: la OMIL filtra la bandeja por empresa (T-08).
 // Las pruebas dependen entre sí: ejecutar el archivo completo, no una sola con --grep.
 import { test, expect } from '@playwright/test';
 import { api, loginApi, PATRONES_PII, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
@@ -84,16 +85,35 @@ test.describe.serial('Solicitudes de talento', () => {
     try {
       const page = await contexto.newPage();
       // /admin/solicitudes redirige a la bandeja de intermediación (/admin/seguimiento).
-      const lista = page.waitForResponse((r) => r.url().includes('/api/omil/intermediaciones') && r.status() === 200);
+      const lista = page.waitForResponse((r) => r.url().includes('/api/omil/intermediaciones?') && r.status() === 200);
       await page.goto('/admin/solicitudes');
       const datos = await (await lista).json();
       const propia = datos.solicitudes.resultados.find((s) => s.id === solicitudId);
       expect(propia, 'la solicitud de E2E-42 debe estar en la bandeja').toBeTruthy();
       await expect(page.getByText(codigo).first()).toBeVisible();
-      await expect(page.getByText(propia.razonSocialEmpresa).first()).toBeVisible();
+      await expect(page.locator('article').getByText(propia.razonSocialEmpresa).first()).toBeVisible();
       const texto = await page.locator('main').innerText();
       expect(texto).not.toContain(vecino.email);
       expect(texto).not.toContain('Vecino Prueba E2E');
+    } finally {
+      await contexto.close();
+    }
+  });
+
+  test('E2E-65 la OMIL filtra la bandeja por empresa', async ({ browser }) => {
+    expect(solicitudId, 'E2E-65 depende de la solicitud creada en E2E-42').toBeDefined();
+    const { body } = await api(tokenDe('admin'), 'GET', `/omil/intermediaciones?busqueda=${codigo}`);
+    const { empresaId } = body.solicitudes.resultados.find((s) => s.id === solicitudId);
+    const contexto = await browser.newContext({ storageState: sesion('admin') });
+    try {
+      const page = await contexto.newPage();
+      await page.goto('/admin/seguimiento');
+      const filtrada = page.waitForResponse((r) => r.url().includes(`empresaId=${empresaId}`) && r.status() === 200);
+      await page.getByLabel('Empresa', { exact: true }).selectOption(String(empresaId));
+      const datos = await (await filtrada).json();
+      expect(datos.solicitudes.resultados.length).toBeGreaterThan(0);
+      expect(datos.solicitudes.resultados.every((s) => s.empresaId === empresaId)).toBe(true);
+      await expect(page.getByText(codigo).first()).toBeVisible();
     } finally {
       await contexto.close();
     }
