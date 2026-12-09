@@ -41,7 +41,12 @@ public sealed record IntermediacionOmilResumenDto(
     string Estado,
     bool? InclusionLey21015,
     DateTimeOffset FechaCreacion,
-    DateTimeOffset FechaUltimaActualizacion);
+    DateTimeOffset FechaUltimaActualizacion,
+    int EmpresaId,
+    string? EtapaEmpresa);
+
+/// <summary>Empresa con casos en la bandeja, para el filtro OMIL (T-08). Sin datos de personas.</summary>
+public sealed record EmpresaFiltroOmilDto(int Id, string RazonSocial, string RutEmpresa);
 
 /// <summary>Indicadores generales de solicitudes de intermediación OMIL.</summary>
 public sealed record IntermediacionKpisDto(
