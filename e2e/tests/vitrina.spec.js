@@ -1,6 +1,6 @@
 // Vitrina inversa con CV ciego (RF_02, RF_04, RNF_01, RNF_02).
 import { test, expect } from '@playwright/test';
-import { PATRONES_PII, sesion } from '../soporte.js';
+import { api, PATRONES_PII, sesion, tokenDe } from '../soporte.js';
 
 test.use({ storageState: sesion('empresa') });
 
@@ -45,7 +45,7 @@ test.describe('Vitrina de talentos (empresa aprobada)', () => {
     await page.waitForResponse((r) => r.url().includes('/api/talentos'));
 
     const filtrada = page.waitForResponse((r) => r.url().includes('carrera=tecnico'));
-    await page.getByPlaceholder('Buscar por carrera o especialidad...').fill('tecnico');
+    await page.getByLabel('Carrera u ocupación').fill('tecnico');
     await page.getByRole('button', { name: 'Buscar' }).click();
     const datos = await (await filtrada).json();
 
@@ -62,7 +62,7 @@ test.describe('Vitrina de talentos (empresa aprobada)', () => {
     await page.waitForResponse((r) => r.url().includes('/api/talentos'));
     const inicio = Date.now();
     const filtrada = page.waitForResponse((r) => r.url().includes('carrera=analista'));
-    await page.getByPlaceholder('Buscar por carrera o especialidad...').fill('analista');
+    await page.getByLabel('Carrera u ocupación').fill('analista');
     await page.getByRole('button', { name: 'Buscar' }).click();
     await filtrada;
     expect(Date.now() - inicio).toBeLessThan(1200);
@@ -89,5 +89,24 @@ test.describe('Vitrina de talentos (empresa aprobada)', () => {
     const datos = await (await respuesta).json();
     expect(datos.resultados.length).toBeGreaterThan(0);
     for (const t of datos.resultados) expect(t.nivelEducacional).toBe('Técnica');
+  });
+
+  // T-03: solo los 4 filtros oficiales; las competencias salen del catálogo completo.
+  test('E2E-61 la vitrina muestra los 4 filtros oficiales y el catálogo completo de competencias', async ({ page }) => {
+    await page.goto('/empresa/vitrina');
+    await expect(page.getByLabel('Carrera u ocupación')).toBeVisible();
+    for (const oculto of ['Idiomas', 'Años de experiencia mínimos', 'Renta máxima']) {
+      await expect(page.getByLabel(oculto)).toHaveCount(0);
+    }
+
+    const esperado = (await api(tokenDe('empresa'), 'GET', '/talentos/competencias')).body;
+    await page.getByText('Competencias', { exact: true }).click();
+    await expect(page.locator('fieldset input[type="checkbox"]')).toHaveCount(esperado.length);
+
+    await page.getByLabel('Ley 21.015').selectOption('true');
+    const respuesta = page.waitForResponse((r) => r.url().includes('soloLey21015=true'));
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    const datos = await (await respuesta).json();
+    for (const t of datos.resultados) expect(t.discapacidadLey21015).toBe(true);
   });
 });
