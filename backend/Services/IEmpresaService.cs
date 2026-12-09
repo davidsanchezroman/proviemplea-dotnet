@@ -18,12 +18,15 @@ public interface IEmpresaService
     /// <summary>Logo de la empresa del usuario, o NoEncontrado si no tiene.</summary>
     Task<Resultado<ArchivoDto>> AbrirLogoAsync(int usuarioId, CancellationToken ct = default);
 
-    /// <summary>Usuarios de la empresa del usuario autenticado (cualquier rol).</summary>
+    /// <summary>Usuarios de la empresa del usuario autenticado. Solo Administrador (incluye correos).</summary>
     Task<Resultado<IReadOnlyList<MiembroEmpresaDto>>> ListarMiembrosAsync(int usuarioId, CancellationToken ct = default);
 
     /// <summary>Solo Administrador. El correo debe ser del dominio de la empresa.</summary>
     Task<Resultado<MiembroEmpresaDto>> AgregarReclutadorAsync(int usuarioId, NuevoReclutadorDto dto, CancellationToken ct = default);
 
-    /// <summary>Solo Administrador. Desactiva (no borra) a un reclutador de su empresa.</summary>
+    /// <summary>Solo Administrador. Desactiva (no borra) a otro miembro de su empresa.</summary>
     Task<Resultado<MiembroEmpresaDto>> DesactivarMiembroAsync(int usuarioId, int miembroId, CancellationToken ct = default);
+
+    /// <summary>Solo Administrador. Cambia el rol de un miembro activo sin dejar la empresa sin administrador activo.</summary>
+    Task<Resultado<MiembroEmpresaDto>> CambiarRolAsync(int usuarioId, int miembroId, string rol, CancellationToken ct = default);
 }
