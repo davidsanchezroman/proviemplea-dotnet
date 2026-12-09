@@ -40,7 +40,7 @@
 | 📱 **Responsive** | Adaptado para mobile, tablet y desktop |
 | ⚡ **Lazy Loading** | Carga diferida de páginas para máximo rendimiento |
 | 🔔 **Notificaciones** | Panel de notificaciones dinámico por rol |
-| 📨 **Mensajería interna** | Bandeja institucional vecino ↔ OMIL ↔ empresa |
+| 📨 **Mensajería por caso** | Empresa ↔ OMIL dentro de cada intermediación (el vecino recibe avisos) |
 | 📊 **Dashboard ejecutivo** | KPIs en tiempo real para funcionarios OMIL |
 | 📤 **Exportación** | Reportes en Excel y PDF |
 | 🔐 **Privacidad y derechos** | Consentimientos versionados, rectificación, exportación propia y solicitudes de anonimización |
@@ -159,7 +159,7 @@ npm run lint     # Análisis estático del código
 | Vitrina de Talentos | `/empresa/vitrina` |
 | Seguimiento | `/empresa/seguimiento` |
 | Historial | `/empresa/historial` |
-| Mensajes | `/empresa/mensajes` |
+| Mensajes con la OMIL | dentro de cada caso en `/empresa/seguimiento` |
 
 ### 🏛️ Mesa Control OMIL `id_rol = 1`
 
@@ -171,7 +171,7 @@ npm run lint     # Análisis estático del código
 | Solicitudes | `/admin/solicitudes` |
 | Estadísticas | `/admin/estadisticas` |
 | Exportación | `/admin/exportacion` |
-| Mensajes OMIL | `/admin/mensajes` |
+| Mensajes con empresas | dentro de cada caso en `/admin/seguimiento` |
 | Solicitudes de anonimización | `/admin/anonimizaciones` |
 
 ### Privacidad y datos personales
