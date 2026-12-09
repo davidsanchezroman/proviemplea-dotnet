@@ -26,7 +26,7 @@ const Navbar = () => {
     const [notifAbierto, setNotifAbierto] = useState(false);
     const [submenuAbierto, setSubmenuAbierto] = useState(false);
     const [errorOperacion, setErrorOperacion] = useState('');
-    const { logout, esTalento, esEmpresa, esAdmin, sesionPorVencer } = useAuth();
+    const { logout, identidad, esTalento, esEmpresa, esAdmin, sesionPorVencer } = useAuth();
     const {
         notificaciones: avisosTalento,
         noLeidas: noLeidasTalento,
@@ -81,10 +81,14 @@ const Navbar = () => {
 
     const getRolLabel = () => {
         if (esTalento()) return 'Vecino/a de Providencia';
-        if (esEmpresa()) return 'Empresa';
+        if (esEmpresa()) return identidad?.razonSocial
+            ? `${identidad.razonSocial} · ${identidad.rolEmpresa}`
+            : 'Empresa';
         if (esAdmin()) return 'Funcionario OMIL';
         return '';
     };
+
+    const nombre = identidad?.nombreCompleto;
 
     const getConfigRuta = () => {
         if (esEmpresa()) return '/empresa/perfil';
@@ -224,15 +228,16 @@ const Navbar = () => {
                                 onClick={() => { setSubmenuAbierto(!submenuAbierto); setNotifAbierto(false); }}
                                 className="flex items-center gap-2.5 px-3 py-2 rounded-lg
                   text-gray-300 hover:bg-white/10 transition-colors"
-                                aria-expanded={submenuAbierto}>
+                                aria-expanded={submenuAbierto}
+                                aria-label={nombre ? `Mi cuenta: ${nombre}, ${getRolLabel()}` : 'Mi cuenta'}>
                                 <div className="w-8 h-8 rounded-full flex items-center justify-center
                   text-white font-bold text-sm"
                                     style={{ backgroundColor: '#4198B4' }}>
-                                    {getRolLabel().charAt(0)}
+                                    {(nombre || getRolLabel()).charAt(0)}
                                 </div>
                                 <div className="text-left hidden sm:block">
-                                    <p className="text-xs font-semibold text-white leading-none">
-                                        Mi cuenta
+                                    <p className="text-xs font-semibold text-white leading-none truncate max-w-[12rem]">
+                                        {nombre || 'Mi cuenta'}
                                     </p>
                                     <p className="text-[10px] mt-0.5" style={{ color: '#4198B4' }}>
                                         {getRolLabel()}
@@ -245,6 +250,7 @@ const Navbar = () => {
                                 <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl
                   shadow-lg border border-slate-100 py-1 z-50">
                                     <div className="px-4 py-3 border-b border-slate-100">
+                                        {nombre && <p className="text-sm font-semibold text-slate-800 truncate">{nombre}</p>}
                                         <div className="flex items-center gap-1.5">
                                             <Shield className="w-3 h-3" style={{ color: '#4198B4' }} />
                                             <p className="text-xs" style={{ color: '#4198B4' }}>{getRolLabel()}</p>
