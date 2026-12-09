@@ -33,6 +33,7 @@ DECLARE @t TABLE(n INT IDENTITY, prueba NVARCHAR(120), sqltxt NVARCHAR(MAX));
 DECLARE @se VARCHAR(10) = CAST(@e AS varchar), @sx VARCHAR(10) = CAST(@uX AS varchar), @sr VARCHAR(10) = CAST(@uR AS varchar);
 INSERT @t(prueba,sqltxt) VALUES
 (N'CK  TipoEmpresa inválido', N'UPDATE Empresas SET TipoEmpresa=''Gigante'' WHERE Id='+@se),
+(N'CK  ModalidadContratacion inválida (V22)', N'UPDATE Empresas SET ModalidadContratacion=''Honorarios'' WHERE Id='+@se),
 (N'CK  Rol de usuario de empresa inválido', N'UPDATE UsuariosEmpresa SET Rol=''Dueño'' WHERE UsuarioId='+@sr),
 (N'PK  Usuario en dos empresas', N'INSERT UsuariosEmpresa(UsuarioId,EmpresaId,Rol) VALUES('+@sr+','+CAST(@e2 AS varchar)+',''Reclutador'')'),
 (N'FK  Miembro de empresa inexistente', N'INSERT UsuariosEmpresa(UsuarioId,EmpresaId,Rol) VALUES('+@sx+',-1,''Reclutador'')'),
