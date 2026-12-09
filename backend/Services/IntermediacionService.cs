@@ -3,6 +3,7 @@ using ProviEmplea.Auth;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
 using ProviEmplea.Models;
+using ProviEmplea.Validation;
 
 namespace ProviEmplea.Services;
 
@@ -74,7 +75,8 @@ public sealed class IntermediacionService : IIntermediacionService
                 s.Estado,
                 s.FechaSolicitudUtc,
                 s.FechaUltimaActualizacionUtc,
-                s.EtapaEmpresa))
+                s.EtapaEmpresa,
+                s.Mensajes.Count(m => m.RolRemitente == Roles.AdminOmil && m.LeidoUtc == null)))
             .ToListAsync(ct);
         return Resultado<PaginaDto<IntermediacionEmpresaDto>>.Ok(
             Paginar(filas, total, pagina, tamanoPagina));
@@ -170,6 +172,91 @@ public sealed class IntermediacionService : IIntermediacionService
         return Resultado<NotaInternaDto>.Ok(new NotaInternaDto(nota.Id, nota.Texto, autor, nota.FechaUtc));
     }
 
+    // ---------- Mensajes empresa <-> OMIL (T-05) ----------
+
+    public async Task<Resultado<IReadOnlyList<MensajeIntermediacionDto>>> ListarMensajesEmpresaAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default)
+    {
+        var empresaId = await EmpresaAprobadaIdAsync(usuarioId, ct);
+        if (empresaId is null) return Resultado<IReadOnlyList<MensajeIntermediacionDto>>.Prohibido(MensajeEmpresaNoAprobada);
+        if (!await _db.SolicitudesTalento.AnyAsync(s => s.Id == solicitudId && s.EmpresaId == empresaId, ct))
+            return Resultado<IReadOnlyList<MensajeIntermediacionDto>>.NoEncontrado(MensajeSolicitudAjena);
+        return Resultado<IReadOnlyList<MensajeIntermediacionDto>>.Ok(await LeerConversacionAsync(solicitudId, Roles.Empresa, ct));
+    }
+
+    public async Task<Resultado<MensajeIntermediacionDto>> EnviarMensajeEmpresaAsync(
+        int usuarioId, int solicitudId, EnviarMensajeIntermediacionDto dto, CancellationToken ct = default)
+    {
+        var empresaId = await EmpresaAprobadaIdAsync(usuarioId, ct);
+        if (empresaId is null) return Resultado<MensajeIntermediacionDto>.Prohibido(MensajeEmpresaNoAprobada);
+        var activo = await _db.SolicitudesTalento.Where(s => s.Id == solicitudId && s.EmpresaId == empresaId)
+            .Select(s => (bool?)s.ProcesoActivo).SingleOrDefaultAsync(ct);
+        if (activo is null) return Resultado<MensajeIntermediacionDto>.NoEncontrado(MensajeSolicitudAjena);
+        if (activo == false) return Resultado<MensajeIntermediacionDto>.Conflicto(MensajeCasoCerrado);
+        return Resultado<MensajeIntermediacionDto>.Ok(await GuardarMensajeAsync(solicitudId, usuarioId, Roles.Empresa, dto.Contenido, ct));
+    }
+
+    public async Task<Resultado<IReadOnlyList<MensajeIntermediacionDto>>> ListarMensajesOmilAsync(
+        int adminId, int solicitudId, CancellationToken ct = default)
+    {
+        if (!await EsAdminActivoAsync(adminId, ct))
+            return Resultado<IReadOnlyList<MensajeIntermediacionDto>>.Prohibido("La cuenta OMIL no está habilitada.");
+        if (!await _db.SolicitudesTalento.AnyAsync(s => s.Id == solicitudId, ct))
+            return Resultado<IReadOnlyList<MensajeIntermediacionDto>>.NoEncontrado("No existe una solicitud de intermediación con ese id.");
+        return Resultado<IReadOnlyList<MensajeIntermediacionDto>>.Ok(await LeerConversacionAsync(solicitudId, Roles.AdminOmil, ct));
+    }
+
+    public async Task<Resultado<MensajeIntermediacionDto>> EnviarMensajeOmilAsync(
+        int adminId, int solicitudId, EnviarMensajeIntermediacionDto dto, CancellationToken ct = default)
+    {
+        if (!await EsAdminActivoAsync(adminId, ct))
+            return Resultado<MensajeIntermediacionDto>.Prohibido("La cuenta OMIL no está habilitada.");
+        var caso = await _db.SolicitudesTalento.Where(s => s.Id == solicitudId)
+            .Select(s => new { s.ProcesoActivo, s.PerfilLaboral.Usuario.NombreCompleto }).SingleOrDefaultAsync(ct);
+        if (caso is null)
+            return Resultado<MensajeIntermediacionDto>.NoEncontrado("No existe una solicitud de intermediación con ese id.");
+        if (!caso.ProcesoActivo) return Resultado<MensajeIntermediacionDto>.Conflicto(MensajeCasoCerrado);
+        // La empresa nunca recibe datos de contacto ni el nombre del vecino: la OMIL intermedia.
+        if (DetectorPii.Detectar(dto.Contenido, caso.NombreCompleto) is { } motivo)
+            return Resultado<MensajeIntermediacionDto>.Invalido(nameof(dto.Contenido), motivo);
+        return Resultado<MensajeIntermediacionDto>.Ok(await GuardarMensajeAsync(solicitudId, adminId, Roles.AdminOmil, dto.Contenido, ct));
+    }
+
+    /// <summary>Devuelve la conversación y marca como leídos los mensajes del otro rol.</summary>
+    private async Task<IReadOnlyList<MensajeIntermediacionDto>> LeerConversacionAsync(
+        int solicitudId, string lectorRol, CancellationToken ct)
+    {
+        var mensajes = await _db.MensajesIntermediacion
+            .Where(m => m.IdSolicitud == solicitudId)
+            .OrderBy(m => m.FechaEnvioUtc).ThenBy(m => m.Id)
+            .ToListAsync(ct);
+        var ahora = _reloj.GetUtcNow();
+        var nuevos = mensajes.Where(m => m.RolRemitente != lectorRol && m.LeidoUtc is null).ToList();
+        nuevos.ForEach(m => m.LeidoUtc = ahora);
+        if (nuevos.Count > 0) await _db.SaveChangesAsync(ct);
+        return mensajes.Select(AMensajeDto).ToArray();
+    }
+
+    private async Task<MensajeIntermediacionDto> GuardarMensajeAsync(
+        int solicitudId, int remitenteId, string rol, string contenido, CancellationToken ct)
+    {
+        var mensaje = new MensajeIntermediacion
+        {
+            IdSolicitud = solicitudId,
+            RemitenteUsuarioId = remitenteId,
+            RolRemitente = rol,
+            Contenido = contenido.Trim(),
+            FechaEnvioUtc = _reloj.GetUtcNow(),
+        };
+        _db.MensajesIntermediacion.Add(mensaje);
+        await _db.SaveChangesAsync(ct);
+        return AMensajeDto(mensaje);
+    }
+
+    private static MensajeIntermediacionDto AMensajeDto(MensajeIntermediacion m) =>
+        new(m.Id, m.RolRemitente, m.Contenido, m.FechaEnvioUtc, m.LeidoUtc);
+
+    private const string MensajeCasoCerrado = "El caso ya terminó y no admite mensajes nuevos.";
     private const string MensajeEmpresaNoAprobada = "Tu empresa aún no ha sido aprobada por la OMIL.";
     private const string MensajeSolicitudAjena = "No existe una solicitud de tu empresa con ese id.";
 
@@ -371,7 +458,8 @@ public sealed class IntermediacionService : IIntermediacionService
                 s.FechaSolicitudUtc,
                 s.FechaUltimaActualizacionUtc,
                 s.EmpresaId,
-                s.EtapaEmpresa))
+                s.EtapaEmpresa,
+                s.Mensajes.Count(m => m.RolRemitente == Roles.Empresa && m.LeidoUtc == null)))
             .ToListAsync(ct);
 
         var ahora = _reloj.GetUtcNow();
