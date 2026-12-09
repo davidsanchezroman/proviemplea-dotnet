@@ -29,7 +29,8 @@ public sealed record IntermediacionEmpresaDto(
     string? CargoReferencia,
     string Estado,
     DateTimeOffset FechaCreacion,
-    DateTimeOffset FechaUltimaActualizacion);
+    DateTimeOffset FechaUltimaActualizacion,
+    string? EtapaEmpresa = null);
 
 /// <summary>Resumen de una solicitud en la bandeja OMIL, sin PII del talento.</summary>
 public sealed record IntermediacionOmilResumenDto(
@@ -96,6 +97,7 @@ public sealed record BitacoraIntermediacionDto(
 public sealed record IntermediacionDetalleOmilDto(
     int Id,
     string Estado,
+    string? EtapaEmpresa,
     string? CargoReferencia,
     string? MensajeEmpresa,
     string? MotivoCierre,
@@ -178,6 +180,38 @@ public sealed record CambiarEstadoIntermediacionDto : IValidatableObject
                 [nameof(MotivoCierre)]);
     }
 }
+
+/// <summary>Avance que la empresa registra en un caso derivado (T-04). NoSeleccionado cierra el caso.</summary>
+public sealed record CambiarEtapaEmpresaDto : IValidatableObject
+{
+    public const string NoSeleccionado = "NoSeleccionado";
+
+    [Required]
+    [AllowedValues("Contactado", "Entrevista", "Seleccionado", NoSeleccionado)]
+    public required string Etapa { get; init; }
+
+    [StringLength(500)]
+    public string? MotivoCierre { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Etapa == NoSeleccionado && (MotivoCierre?.Trim().Length ?? 0) < 10)
+            yield return new ValidationResult(
+                "Al descartar al talento indica un motivo de al menos 10 caracteres.",
+                [nameof(MotivoCierre)]);
+    }
+}
+
+/// <summary>Nota privada de la empresa sobre un caso (T-04).</summary>
+// ponytail: sin DetectorPii porque solo la lee la propia empresa (no la OMIL, el vecino ni la vitrina).
+// Si las notas llegan a compartirse con la OMIL, pasarlas por DetectorPii.
+public sealed record CrearNotaInternaDto
+{
+    [Required, StringLength(1000, MinimumLength = 3)]
+    public required string Texto { get; init; }
+}
+
+public sealed record NotaInternaDto(int Id, string Texto, string AutorNombre, DateTimeOffset FechaUtc);
 
 /// <summary>Nota de gestión OMIL asociada a una llamada, correo, WhatsApp u otra acción.</summary>
 public sealed record AgregarBitacoraIntermediacionDto
