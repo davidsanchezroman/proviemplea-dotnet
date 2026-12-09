@@ -36,12 +36,26 @@ public class AdminController : ControllerBase
     /// <summary>
     /// Métricas de empleabilidad (RF_08): talentos en vitrina, solicitudes por etapa, contratados,
     /// tasa de contratación y días promedio hasta la contratación. Solo cifras agregadas; la de
-    /// contratados por la Ley 21.015 se oculta (null) cuando está entre 1 y 4.
+    /// contratados por la Ley 21.015 se oculta (null) cuando está entre 1 y 4. Con desde/hasta, las
+    /// cifras de solicitudes se acotan a las creadas en ese rango; también trae carreras y
+    /// competencias más solicitadas y días promedio a la primera gestión OMIL (T-09).
     /// </summary>
+    /// <param name="desde">Opcional: primer día (UTC) de las solicitudes a contar.</param>
+    /// <param name="hasta">Opcional: último día (UTC), incluido.</param>
+    /// <param name="ct">Cancelación.</param>
     [HttpGet("estadisticas")]
     [ProducesResponseType(typeof(EstadisticasEmpleabilidadDto), StatusCodes.Status200OK)]
-    public async Task<ActionResult<EstadisticasEmpleabilidadDto>> ObtenerEstadisticas(CancellationToken ct) =>
-        Ok(await _estadisticas.ObtenerAsync(ct));
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<EstadisticasEmpleabilidadDto>> ObtenerEstadisticas(
+        [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, CancellationToken ct)
+    {
+        if (desde > hasta)
+        {
+            ModelState.AddModelError(nameof(desde), "La fecha inicial no puede ser posterior a la final.");
+            return ValidationProblem(ModelState);
+        }
+        return Ok(await _estadisticas.ObtenerAsync(desde, hasta, ct));
+    }
 
     /// <summary>Vecinos por estado de validación (por defecto, Pendiente), del más antiguo al más reciente.</summary>
     [HttpGet("vecinos")]
