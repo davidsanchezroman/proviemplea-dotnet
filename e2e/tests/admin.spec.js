@@ -98,6 +98,13 @@ test.describe('Panel OMIL', () => {
     }
     await expect(page.getByText('Solicitudes totales').locator('..').locator('..'))
       .toContainText(String(datos.solicitudesTotales));
+
+    // T-09: un rango sin solicitudes deja los conteos en cero y los rankings vacíos.
+    const acotada = page.waitForResponse((r) => r.url().includes('desde=2020-01-01') && r.url().includes('hasta=2020-01-31') && r.status() === 200);
+    await page.getByLabel('Hasta').fill('2020-01-31');
+    await page.getByLabel('Desde').fill('2020-01-01');
+    expect((await (await acotada).json()).solicitudesTotales).toBe(0);
+    await expect(page.getByRole('region', { name: 'Competencias más solicitadas' })).toContainText('Sin solicitudes en el período');
   });
 
   test('E2E-56 el envío manual de talentos se retiró y lleva a Seguimiento', async ({ page }) => {
