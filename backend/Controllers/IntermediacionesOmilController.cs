@@ -77,6 +77,27 @@ public sealed class IntermediacionesOmilController : ControllerBase
             : ResponderError(resultado.Error!.Value, resultado.Campo, resultado.Mensaje);
     }
 
+    /// <summary>Conversación con la empresa del caso; marca como leídos los mensajes de la empresa (T-05).</summary>
+    [HttpGet("{id:int}/mensajes")]
+    [ProducesResponseType(typeof(IReadOnlyList<MensajeIntermediacionDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ListarMensajes(int id, CancellationToken ct) =>
+        Responder(await _intermediacion.ListarMensajesOmilAsync(User.Id(), id, ct));
+
+    /// <summary>Envía un mensaje a la empresa; se rechaza si contiene datos del vecino (DetectorPii).</summary>
+    [HttpPost("{id:int}/mensajes")]
+    [ProducesResponseType(typeof(MensajeIntermediacionDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EnviarMensaje(int id, [FromBody] EnviarMensajeIntermediacionDto dto, CancellationToken ct)
+    {
+        var resultado = await _intermediacion.EnviarMensajeOmilAsync(User.Id(), id, dto, ct);
+        return resultado.Exito
+            ? StatusCode(StatusCodes.Status201Created, resultado.Valor)
+            : ResponderError(resultado.Error!.Value, resultado.Campo, resultado.Mensaje);
+    }
+
     private ActionResult Responder<T>(Resultado<T> resultado)
     {
         if (resultado.Exito) return Ok(resultado.Valor);
