@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import Conversacion from '../intermediacion/Conversacion';
 import {
     AlertCircle, BriefcaseBusiness, CheckCircle, Loader2,
     Mail, Phone, UserRound, X,
@@ -28,6 +29,9 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState('');
     const [mensaje, setMensaje] = useState('');
+    // Al abrir el caso se leen los mensajes de la empresa: la bandeja se refresca al cerrar (onUpdated).
+    const cargarMensajes = useCallback(() => intermediacionOmilService.mensajes(id), [id]);
+    const enviarMensaje = useCallback(contenido => intermediacionOmilService.enviarMensaje(id, contenido), [id]);
     const [estadoDestino, setEstadoDestino] = useState('');
     const [observacionEstado, setObservacionEstado] = useState('');
     const [motivoCierre, setMotivoCierre] = useState('');
@@ -353,6 +357,14 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                     </form>
                                 </Ficha>
                             )}
+
+                            <Ficha titulo="Mensajes con la empresa">
+                                <p className="mb-3 text-xs text-slate-500">
+                                    La empresa ve estos mensajes: no incluyas nombre, RUN ni datos de contacto del talento.
+                                </p>
+                                <Conversacion cargar={cargarMensajes} enviar={enviarMensaje} rolPropio="AdminOMIL"
+                                    etiqueta="Mensajes con la empresa" puedeEscribir={estadosSiguientes.length > 0} />
+                            </Ficha>
 
                             <Ficha titulo="Bitácora cronológica">
                                 {detalle.bitacora?.length
