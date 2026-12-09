@@ -3,6 +3,8 @@
 // E2E-47: la competencia elegida del catálogo completo llega como filtro a la API (T-03).
 // E2E-48: la empresa solicita desde el detalle, la OMIL autoriza y la empresa abre el CV ciego completo
 //         desde "Seguimiento"; nunca ve nombre, correo ni teléfono.
+// E2E-64: con el caso derivado, la empresa registra la etapa, deja una nota interna y lo descarta
+//         con motivo desde "Seguimiento" (T-04).
 // E2E-57: cerrada la solicitud, sale de "Seguimiento" (solo procesos activos) y queda en "Historial".
 // E2E-58: el panel de la empresa saluda con la razón social y el nombre del usuario, sin su correo
 //         (independiente; usa la cuenta de demo EMPRESA_APROBADA).
@@ -118,11 +120,36 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     for (const patron of Object.values(PATRONES_PII)) expect(texto).not.toMatch(patron);
   });
 
-  test('E2E-57 la solicitud cerrada sale de Seguimiento y queda en Historial', async ({ page }) => {
+  test('E2E-64 la empresa registra la etapa, anota y descarta el caso derivado', async ({ page }) => {
     expect(solicitudId).toBeTruthy();   // depende de E2E-48
-    const cierre = await api(tokenDe('admin'), 'PATCH', `/omil/intermediaciones/${solicitudId}/estado`, { estado: 'CerradoSinColocacion', observacion: 'Cierre E2E.', motivoCierre: MOTIVO_CIERRE });
-    expect(cierre.status).toBe(200);
+    const derivada = await api(tokenDe('admin'), 'PATCH', `/omil/intermediaciones/${solicitudId}/estado`, { estado: 'DerivadoEmpresa', observacion: 'Derivación E2E.' });
+    expect(derivada.status).toBe(200);
+
+    await page.goto('/empresa/seguimiento');
+    const fila = page.locator('article').filter({ hasText: codigo });
+    await fila.getByLabel(`Etapa de ${codigo}`).selectOption('Entrevista');
+    await expect(fila).toContainText('En entrevista');
+
+    await fila.getByText('Notas internas').click();
+    await fila.getByLabel(`Nueva nota para ${codigo}`).fill('Coordinar segunda entrevista.');
+    await fila.getByRole('button', { name: 'Agregar' }).click();
+    await expect(fila.getByRole('listitem')).toContainText('Coordinar segunda entrevista.');
+
+    await fila.getByRole('button', { name: 'No seleccionado' }).click();
+    await fila.getByLabel(/Motivo del descarte/).fill(MOTIVO_CIERRE);
+    await fila.getByRole('button', { name: 'Confirmar descarte y cerrar el caso' }).click();
+    await expect(fila).toHaveCount(0);   // cerrado: sale de Seguimiento
     solicitudId = null;   // afterAll ya no debe cerrarla
+
+    // La OMIL ve la etapa y el motivo; la nota interna no le llega.
+    const { body: detalle } = await api(tokenDe('admin'), 'GET', `/omil/intermediaciones/${derivada.body.id}`);
+    expect(detalle.etapaEmpresa).toBe('Entrevista');
+    expect(detalle.motivoCierre).toBe(MOTIVO_CIERRE);
+    expect(JSON.stringify(detalle)).not.toContain('Coordinar segunda entrevista.');
+  });
+
+  test('E2E-57 la solicitud cerrada sale de Seguimiento y queda en Historial', async ({ page }) => {
+    expect(solicitudId).toBeNull();   // E2E-64 la cerró desde la pantalla de la empresa
 
     await page.goto('/empresa/seguimiento');
     await expect(page.getByText(/\d+ en total/)).toBeVisible();   // la lista ya cargó
