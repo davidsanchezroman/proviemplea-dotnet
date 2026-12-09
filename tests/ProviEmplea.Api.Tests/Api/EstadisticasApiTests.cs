@@ -226,6 +226,68 @@ public sealed class EstadisticasApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonimo.GetAsync(Ruta)).StatusCode);
     }
 
+    // ---------- Rango de fechas y rankings (T-09) ----------
+
+    // Entrada: tres solicitudes los días 2, 3 y 4 de noviembre. Acción: pedir solo el 3 y 4.
+    // Resultado: cuenta 2; un rango sin datos da ceros y tasa nula; desde > hasta da 400.
+    [Fact]
+    public async Task Rango_de_fechas_acota_las_solicitudes()
+    {
+        _app.EnBd(db =>
+        {
+            Sembrar(db, EstadosSolicitudTalento.EnGestion);          // 2/11
+            Sembrar(db, EstadosSolicitudTalento.Colocado);           // 3/11
+            Sembrar(db, EstadosSolicitudTalento.DerivadoEmpresa);    // 4/11
+        });
+        using var admin = await AdminAsync();
+
+        var rango = await (await admin.GetAsync($"{Ruta}?desde=2026-11-03&hasta=2026-11-04")).Content.ReadFromJsonAsync<JsonElement>();
+        var vacio = await (await admin.GetAsync($"{Ruta}?desde=2025-01-01&hasta=2025-01-31")).Content.ReadFromJsonAsync<JsonElement>();
+        var invertido = await admin.GetAsync($"{Ruta}?desde=2026-11-05&hasta=2026-11-01");
+
+        Assert.Equal(2, rango.GetProperty("solicitudesTotales").GetInt32());
+        Assert.Equal(1, rango.GetProperty("contratados").GetInt32());
+        Assert.Equal("2026-11-03", rango.GetProperty("desde").GetString());
+        Assert.Equal(0, vacio.GetProperty("solicitudesTotales").GetInt32());
+        Assert.Equal(JsonValueKind.Null, vacio.GetProperty("tasaContratacion").ValueKind);
+        Assert.Equal(JsonValueKind.Null, vacio.GetProperty("diasPromedioPrimeraGestion").ValueKind);
+        Assert.Empty(vacio.GetProperty("carrerasMasSolicitadas").EnumerateArray());
+        Assert.Equal(HttpStatusCode.BadRequest, invertido.StatusCode);
+    }
+
+    // Entrada: perfiles solicitados con carreras y competencias repetidas (con y sin tilde).
+    // Resultado: rankings ordenados por cantidad y días promedio a la primera acción OMIL.
+    [Fact]
+    public async Task Rankings_y_tiempo_a_la_primera_gestion()
+    {
+        _app.EnBd(db =>
+        {
+            foreach (var (estado, carrera, competencias) in new[]
+            {
+                (EstadosSolicitudTalento.Colocado, "Contador", "Excel, SAP"),
+                (EstadosSolicitudTalento.Colocado, "Contador", "excel"),
+                (EstadosSolicitudTalento.NuevaSolicitud, "Bodeguero", "Grúa horquilla, Excel"),
+            })
+            {
+                var s = Sembrar(db, estado, diasHastaContratar: 4);
+                var perfil = db.PerfilesLaborales.Single(p => p.Id == s.PerfilLaboralId);
+                perfil.CarreraOcupacion = carrera;
+                perfil.CompetenciasTecnicas = competencias;
+            }
+            db.SaveChanges();
+        });
+
+        var e = await EstadisticasAsync();
+
+        var carreras = e.GetProperty("carrerasMasSolicitadas").EnumerateArray().ToArray();
+        Assert.Equal("Contador", carreras[0].GetProperty("nombre").GetString());
+        Assert.Equal(2, carreras[0].GetProperty("cantidad").GetInt32());
+        var competencias = e.GetProperty("competenciasMasSolicitadas").EnumerateArray().ToArray();
+        Assert.Equal("Excel", competencias[0].GetProperty("nombre").GetString());
+        Assert.Equal(3, competencias[0].GetProperty("cantidad").GetInt32());
+        Assert.Equal(4.0, e.GetProperty("diasPromedioPrimeraGestion").GetDouble());   // solo los casos con acción OMIL
+    }
+
     /// <summary>Vecino aprobado con una solicitud en el estado pedido (coherente con V16).</summary>
     private SolicitudTalento Sembrar(ApplicationDbContext db, string estado, double diasHastaContratar = 5,
         bool ley21015 = false, bool? consentimientoInclusion = null)
