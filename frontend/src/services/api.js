@@ -40,6 +40,8 @@ export const authService = {
         email: datos.correo ?? datos.email,
         password: datos.password,
     }),
+    // Nombre y rol para la barra superior; no se guarda en localStorage.
+    sesion: () => api.get('/auth/sesion'),
     registrarTalento: (datos) => {
         const formData = new FormData();
         Object.entries(datos).forEach(([key, value]) => {
