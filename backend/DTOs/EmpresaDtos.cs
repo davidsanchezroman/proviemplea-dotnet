@@ -82,6 +82,13 @@ public class ActualizarEmpresaDto
 
     [StringLength(500)]
     public string? Beneficios { get; set; }
+
+    [StringLength(1000, ErrorMessage = "La reseña admite hasta 1.000 caracteres.")]
+    public string? ResenaEmpresa { get; set; }
+
+    [AllowedValues(null, "Contrato directo", "EST", "Outsourcing",
+        ErrorMessage = "Modalidad no válida. Use: Contrato directo, EST u Outsourcing.")]
+    public string? ModalidadContratacion { get; set; }
 }
 
 public record EmpresaPerfilDto(
@@ -94,7 +101,10 @@ public record EmpresaPerfilDto(
     string? Beneficios,
     string? DominioCorreo,
     string EstadoValidacion,
-    string MiRol);
+    string MiRol,
+    string? ResenaEmpresa,
+    string? ModalidadContratacion,
+    bool TieneLogo);
 
 /// <summary>Reclutador de RR.HH. que el Administrador agrega a la cuenta de la empresa.</summary>
 public class NuevoReclutadorDto
