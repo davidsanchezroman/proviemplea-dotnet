@@ -125,7 +125,7 @@ public sealed class DatosTitularService : IDatosTitularService
 
         var empresa = usuario.MembresiaEmpresa?.Empresa is { } e
             ? new EmpresaTitularDto(e.RutEmpresa, e.RazonSocial, e.SectorIndustrial.Nombre,
-                e.TipoEmpresa, e.Beneficios, usuario.MembresiaEmpresa.Rol)
+                e.TipoEmpresa, e.Beneficios, usuario.MembresiaEmpresa.Rol, e.ResenaEmpresa, e.ModalidadContratacion)
             : null;
         return Resultado<ExportacionTitularDto>.Ok(new ExportacionTitularDto(
             ADatos(usuario), empresa, perfil is null ? null : APerfil(perfil), estudios, experiencias, cursos, estados));
