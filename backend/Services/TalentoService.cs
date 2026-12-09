@@ -20,6 +20,11 @@ public class TalentoService : ITalentoService
         _logger = logger;
     }
 
+    // Igual que la vista (Latin1_General_CI_AI): "Inglés" e "ingles" son la misma competencia.
+    private static readonly StringComparer SinTildesNiMayusculas = StringComparer.Create(
+        System.Globalization.CultureInfo.InvariantCulture,
+        System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace);
+
     private const string EmpresaNoAprobada =
         "Tu empresa aún no ha sido aprobada por la OMIL. Podrás buscar talentos cuando sea validada.";
 
@@ -83,6 +88,25 @@ public class TalentoService : ITalentoService
 
         await AuditarAsync(usuarioId, [talento], ct);
         return Resultado<TalentoResumenDto>.Ok(TalentoVitrinaMapper.AResumen(talento));
+    }
+
+    public async Task<Resultado<IReadOnlyList<string>>> CompetenciasAsync(int usuarioId, CancellationToken ct = default)
+    {
+        if (!await EmpresaHabilitadaAsync(usuarioId, ct))
+            return Resultado<IReadOnlyList<string>>.Prohibido(EmpresaNoAprobada);
+
+        // ponytail: trae la columna de todos los perfiles publicados y separa en memoria; con 5.000
+        // perfiles es una consulta liviana. Si la vitrina crece mucho, normalizar competencias en una tabla.
+        var columnas = await _db.Vitrina.AsNoTracking()
+            .Where(t => t.CompetenciasTecnicas != null)
+            .Select(t => t.CompetenciasTecnicas)
+            .ToListAsync(ct);
+        IReadOnlyList<string> catalogo = columnas
+            .SelectMany(TalentoVitrinaMapper.Separar)
+            .Distinct(SinTildesNiMayusculas)
+            .Order(SinTildesNiMayusculas)
+            .ToList();
+        return Resultado<IReadOnlyList<string>>.Ok(catalogo);
     }
 
     // Se revisa en la BD (no en el token) porque la OMIL puede aprobar o rechazar
@@ -150,7 +174,7 @@ internal static class TalentoVitrinaMapper
             cv.DiscapacidadLey21015, cv.RangoRenta);
     }
 
-    private static IReadOnlyList<string> Separar(string? texto) =>
+    internal static IReadOnlyList<string> Separar(string? texto) =>
         string.IsNullOrWhiteSpace(texto)
             ? []
             : texto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
