@@ -5,6 +5,9 @@ namespace ProviEmplea.Services;
 public interface IAuthService
 {
     Task<ResultadoLogin> LoginAsync(LoginDto dto, CancellationToken ct = default);
+
+    /// <summary>Nombre y rol de la cuenta autenticada; null si no existe.</summary>
+    Task<SesionDto?> ObtenerSesionAsync(int usuarioId, CancellationToken ct = default);
 }
 
 public enum ErrorLogin
