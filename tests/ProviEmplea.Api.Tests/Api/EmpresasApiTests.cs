@@ -186,6 +186,67 @@ public sealed class EmpresasApiTests : IDisposable
         Assert.Equal("76123456-0", cuerpo.GetProperty("rutEmpresa").GetString()); // el RUT no cambia
     }
 
+    // Entrada: administrador con reseña y modalidad. Acción: PUT /api/empresas/me.
+    // Resultado: se guardan y TipoEmpresa sigue funcionando; una modalidad fuera del dominio da 400 (T-01).
+    [Fact]
+    public async Task Administrador_edita_resena_y_modalidad()
+    {
+        var admin = await AdminAndesAsync();
+
+        var actualizado = await admin.PutAsJsonAsync("/api/empresas/me", new
+        {
+            razonSocial = "Andes SpA", sectorIndustrialId = _rubroId, tipoEmpresa = "Mediana",
+            resenaEmpresa = "Servicios de ingeniería en Providencia.", modalidadContratacion = "EST",
+        });
+        var invalida = await admin.PutAsJsonAsync("/api/empresas/me", new
+        {
+            razonSocial = "Andes SpA", sectorIndustrialId = _rubroId, tipoEmpresa = "Mediana", modalidadContratacion = "Honorarios",
+        });
+
+        var cuerpo = await Json(actualizado);
+        Assert.Equal("Servicios de ingeniería en Providencia.", cuerpo.GetProperty("resenaEmpresa").GetString());
+        Assert.Equal("EST", cuerpo.GetProperty("modalidadContratacion").GetString());
+        Assert.Equal("Mediana", cuerpo.GetProperty("tipoEmpresa").GetString());
+        Assert.False(cuerpo.GetProperty("tieneLogo").GetBoolean());
+        Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+        // Derecho de acceso: la exportación del titular incluye los datos nuevos de la empresa.
+        var exportacion = await Json(await admin.GetAsync("/api/usuarios/me/exportacion"));
+        Assert.Equal("EST", exportacion.GetProperty("empresa").GetProperty("modalidadContratacion").GetString());
+    }
+
+    private static MultipartFormDataContent Logo(byte[] contenido, string tipo = "image/png")
+    {
+        var archivo = new ByteArrayContent(contenido);
+        archivo.Headers.ContentType = new(tipo);
+        return new MultipartFormDataContent { { archivo, "logo", "logo.png" } };
+    }
+
+    // Entrada: PNG válido, PDF disfrazado y PNG de más de 1 MB. Acción: PUT /api/empresas/me/logo.
+    // Resultado: solo el PNG se acepta, el logo se descarga como imagen y el reclutador recibe 403 (T-01).
+    [Fact]
+    public async Task Logo_solo_imagen_de_hasta_1_MB_y_solo_administrador()
+    {
+        var admin = await AdminAndesAsync();
+        await admin.PostAsJsonAsync("/api/empresas/me/usuarios", Reclutador());
+        var reclutador = await _app.ClienteAutenticadoAsync("rrhh@andes.cl", Clave);
+        var grande = new byte[1024 * 1024 + 1];
+        Archivos.Png.CopyTo(grande, 0);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync("/api/empresas/me/logo")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsync("/api/empresas/me/logo", Logo(Archivos.Pdf, "image/png"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsync("/api/empresas/me/logo", Logo(grande))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reclutador.PutAsync("/api/empresas/me/logo", Logo(Archivos.Png))).StatusCode);
+
+        var subido = await admin.PutAsync("/api/empresas/me/logo", Logo(Archivos.Png));
+
+        Assert.Equal(HttpStatusCode.OK, subido.StatusCode);
+        Assert.True((await Json(subido)).GetProperty("tieneLogo").GetBoolean());
+        var descarga = await reclutador.GetAsync("/api/empresas/me/logo");
+        Assert.Equal(HttpStatusCode.OK, descarga.StatusCode);
+        Assert.Equal("image/png", descarga.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(Archivos.Png, await descarga.Content.ReadAsByteArrayAsync());
+    }
+
     [Fact]
     public async Task Vecino_no_puede_acceder_a_endpoints_de_empresa()
     {
