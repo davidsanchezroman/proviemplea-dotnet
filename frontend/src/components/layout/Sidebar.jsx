@@ -52,12 +52,13 @@ const linksAdmin = [
 ];
 
 const Sidebar = () => {
-    const { esTalento, esEmpresa, esAdmin } = useAuth();
+    const { esTalento, esEmpresa, esAdmin, identidad } = useAuth();
     const { noLeidas } = useNotificaciones();
     const location = useLocation();
 
     const links = esTalento() ? linksTalento
-        : esEmpresa() ? linksEmpresa
+        // "Equipo" solo para el administrador de la empresa (T-02).
+        : esEmpresa() ? linksEmpresa.filter(l => l.to !== '/empresa/equipo' || identidad?.rolEmpresa === 'Administrador')
             : esAdmin() ? linksAdmin
                 : [];
 
