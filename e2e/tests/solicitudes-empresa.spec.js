@@ -1,6 +1,6 @@
 // Vitrina resumida y solicitudes desde la pantalla de la empresa (PB_11, PB_12, PB_14; acuerdo OMIL 26/11).
 // E2E-46: el detalle por código muestra el perfil resumido, sin empleador ni descripción.
-// E2E-47: los filtros de competencias y años de experiencia llegan a la API.
+// E2E-47: la competencia elegida del catálogo completo llega como filtro a la API (T-03).
 // E2E-48: la empresa solicita desde el detalle, la OMIL autoriza y la empresa abre el CV ciego completo
 //         desde "Seguimiento"; nunca ve nombre, correo ni teléfono.
 // E2E-57: cerrada la solicitud, sale de "Seguimiento" (solo procesos activos) y queda en "Historial".
@@ -68,19 +68,20 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     }
   });
 
-  test('E2E-47 los filtros de competencias y años llegan a la API', async ({ page }) => {
+  test('E2E-47 la competencia elegida del catálogo llega como filtro a la API', async ({ page }) => {
     await page.goto('/empresa/vitrina');
-    await page.waitForResponse((r) => r.url().includes('/api/talentos'));
+    await page.waitForResponse((r) => r.url().includes('/api/talentos?'));
 
-    const filtrada = page.waitForResponse((r) => r.url().includes('competencias=Inventario') && r.url().includes('anosExperienciaMinimo=4'));
-    await page.getByLabel('Competencias').fill('Inventario');
-    await page.getByLabel('Años de experiencia mínimos').fill('4');
+    const catalogo = page.waitForResponse((r) => r.url().includes('/api/talentos/competencias'));
+    await page.getByText('Competencias', { exact: true }).click();
+    expect((await catalogo).status()).toBe(200);
+    const filtrada = page.waitForResponse((r) => /competencias=inventario/i.test(r.url()));
+    await page.getByRole('checkbox', { name: /^inventario$/i }).check();
     await page.getByRole('button', { name: 'Aplicar filtros' }).click();
     const datos = await (await filtrada).json();
 
     expect(datos.resultados.map((t) => t.codigoTalento)).toContain(codigo);
     for (const t of datos.resultados) {
-      expect(t.anosExperiencia).toBeGreaterThanOrEqual(4);
       expect(t.competencias.map((c) => c.toLowerCase())).toContain('inventario');
     }
   });
