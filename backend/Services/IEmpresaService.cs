@@ -12,6 +12,12 @@ public interface IEmpresaService
     /// <summary>Solo Administrador.</summary>
     Task<Resultado<EmpresaPerfilDto>> ActualizarAsync(int usuarioId, ActualizarEmpresaDto dto, CancellationToken ct = default);
 
+    /// <summary>Reemplaza el logo (solo Administrador; PNG o JPEG verificado por firma, máximo 1 MB).</summary>
+    Task<Resultado<EmpresaPerfilDto>> SubirLogoAsync(int usuarioId, IFormFile logo, CancellationToken ct = default);
+
+    /// <summary>Logo de la empresa del usuario, o NoEncontrado si no tiene.</summary>
+    Task<Resultado<ArchivoDto>> AbrirLogoAsync(int usuarioId, CancellationToken ct = default);
+
     /// <summary>Usuarios de la empresa del usuario autenticado (cualquier rol).</summary>
     Task<Resultado<IReadOnlyList<MiembroEmpresaDto>>> ListarMiembrosAsync(int usuarioId, CancellationToken ct = default);
 
