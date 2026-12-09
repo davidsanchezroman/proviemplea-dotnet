@@ -77,10 +77,11 @@ public class EmpresasController : ControllerBase
             return File(archivo.Contenido, archivo.TipoContenido);
         });
 
-    /// <summary>Usuarios de la empresa (administrador y reclutadores).</summary>
+    /// <summary>Usuarios de la empresa (solo Administrador: la lista incluye correos).</summary>
     [HttpGet("me/usuarios")]
     [Authorize(Roles = Roles.Empresa)]
     [ProducesResponseType(typeof(IReadOnlyList<MiembroEmpresaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult> ListarUsuarios(CancellationToken ct) =>
         this.Responder(await _empresas.ListarMiembrosAsync(User.Id(), ct), Ok);
 
@@ -94,7 +95,7 @@ public class EmpresasController : ControllerBase
     public async Task<ActionResult> AgregarUsuario([FromBody] NuevoReclutadorDto dto, CancellationToken ct) =>
         this.Responder(await _empresas.AgregarReclutadorAsync(User.Id(), dto, ct), m => StatusCode(StatusCodes.Status201Created, m));
 
-    /// <summary>Desactiva a un reclutador de la empresa; ya no podrá iniciar sesión (solo Administrador).</summary>
+    /// <summary>Desactiva a otro miembro de la empresa; ya no podrá iniciar sesión (solo Administrador).</summary>
     [HttpDelete("me/usuarios/{usuarioId:int}")]
     [Authorize(Roles = Roles.Empresa)]
     [ProducesResponseType(typeof(MiembroEmpresaDto), StatusCodes.Status200OK)]
@@ -102,6 +103,19 @@ public class EmpresasController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> DesactivarUsuario(int usuarioId, CancellationToken ct) =>
         this.Responder(await _empresas.DesactivarMiembroAsync(User.Id(), usuarioId, ct), Ok);
+
+    /// <summary>Cambia el rol de un miembro (solo Administrador; T-02, RF-EMP-02).</summary>
+    /// <response code="400">Rol inválido, usuario desactivado o se quedaría sin administrador activo.</response>
+    /// <response code="403">Quien llama no es Administrador.</response>
+    /// <response code="404">El usuario no pertenece a la empresa.</response>
+    [HttpPatch("me/usuarios/{usuarioId:int}/rol")]
+    [Authorize(Roles = Roles.Empresa)]
+    [ProducesResponseType(typeof(MiembroEmpresaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> CambiarRol(int usuarioId, [FromBody] CambiarRolMiembroDto dto, CancellationToken ct) =>
+        this.Responder(await _empresas.CambiarRolAsync(User.Id(), usuarioId, dto.Rol, ct), Ok);
 
     /// <summary>Solicita a la OMIL intermediar talentos seleccionados en la vitrina.</summary>
     /// <response code="201">Solicitudes registradas en estado Pendiente OMIL.</response>
