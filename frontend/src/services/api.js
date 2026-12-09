@@ -182,6 +182,14 @@ export const perfeccionamientoService = {
 export const empresaService = {
     getPerfil: () => api.get('/empresas/me'),
     updatePerfil: (datos) => api.put('/empresas/me', datos),
+    getLogo: () => api.get('/empresas/me/logo', { responseType: 'blob' }),
+    subirLogo: (archivo) => {
+        const formData = new FormData();
+        formData.append('logo', archivo);
+        return api.put('/empresas/me/logo', formData, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+        });
+    },
     getUsuarios: () => api.get('/empresas/me/usuarios'),
     addUsuario: (datos) => api.post('/empresas/me/usuarios', datos),
     deleteUsuario: (id) => api.delete(`/empresas/me/usuarios/${id}`),
