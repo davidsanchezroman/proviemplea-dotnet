@@ -34,8 +34,11 @@ public interface IIntermediacionService
         int usuarioId, long notificacionId, CancellationToken ct = default);
 
     Task<IntermediacionOmilPaginaDto> ListarOmilAsync(
-        string? estado, bool soloInclusionLey21015, string? busqueda,
+        string? estado, bool soloInclusionLey21015, string? busqueda, int? empresaId,
         int pagina, int tamanoPagina, CancellationToken ct = default);
+
+    /// <summary>Empresas que tienen al menos un caso, para filtrar la bandeja OMIL.</summary>
+    Task<IReadOnlyList<EmpresaFiltroOmilDto>> ListarEmpresasConCasosAsync(CancellationToken ct = default);
 
     Task<Resultado<IntermediacionDetalleOmilDto>> ObtenerOmilAsync(
         int adminId, int solicitudId, CancellationToken ct = default);
