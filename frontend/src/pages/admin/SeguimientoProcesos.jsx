@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import IntermediacionDetalleDrawer from '../../components/admin/IntermediacionDetalleDrawer';
-import { ESTADOS_INTERMEDIACION } from '../../constants/api';
+import { ESTADOS_INTERMEDIACION, ETAPAS_EMPRESA } from '../../constants/api';
 import { intermediacionOmilService } from '../../services/api';
 import { mapearErrorApi } from '../../utils/intermediacion';
 import { formatearFechaRelativa } from '../../utils/formatters';
@@ -27,11 +27,19 @@ const SeguimientoProcesos = () => {
     const [estado, setEstado] = useState('');
     const [soloInclusion, setSoloInclusion] = useState(false);
     const [busqueda, setBusqueda] = useState('');
+    const [empresaId, setEmpresaId] = useState('');
+    const [empresas, setEmpresas] = useState([]);
     const [respuesta, setRespuesta] = useState(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState('');
     const [casoSeleccionado, setCasoSeleccionado] = useState(null);
     const [actualizacion, setActualizacion] = useState(0);
+
+    useEffect(() => {
+        intermediacionOmilService.empresas()
+            .then(r => setEmpresas(r.data))
+            .catch(() => setEmpresas([]));   // sin lista, el filtro no se ofrece; la bandeja sigue funcionando
+    }, []);
 
     useEffect(() => {
         let activo = true;
@@ -43,6 +51,7 @@ const SeguimientoProcesos = () => {
                     estado: estado || undefined,
                     soloInclusionLey21015: soloInclusion || undefined,
                     busqueda: busqueda.trim() || undefined,
+                    empresaId: empresaId || undefined,
                     pagina,
                     tamanoPagina: TAMANO_PAGINA,
                 });
@@ -60,7 +69,7 @@ const SeguimientoProcesos = () => {
             activo = false;
             clearTimeout(temporizador);
         };
-    }, [estado, soloInclusion, busqueda, pagina, actualizacion]);
+    }, [estado, soloInclusion, busqueda, empresaId, pagina, actualizacion]);
 
     const seleccionarKpi = (filtro) => {
         setEstado(actual => actual === filtro ? '' : filtro);
@@ -71,6 +80,7 @@ const SeguimientoProcesos = () => {
         setEstado('');
         setSoloInclusion(false);
         setBusqueda('');
+        setEmpresaId('');
         setPagina(1);
     };
 
@@ -173,7 +183,23 @@ const SeguimientoProcesos = () => {
                                         <option key={valor} value={valor}>{config.label}</option>
                                     ))}
                                 </select>
-                                {(estado || soloInclusion || busqueda) && (
+                                {empresas.length > 0 && (
+                                    <>
+                                        <label htmlFor="filtro-empresa-omil" className="text-xs font-bold text-slate-500">Empresa</label>
+                                        <select
+                                            id="filtro-empresa-omil"
+                                            value={empresaId}
+                                            onChange={event => { setEmpresaId(event.target.value); setPagina(1); }}
+                                            className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#4198B4]"
+                                        >
+                                            <option value="">Todas las empresas</option>
+                                            {empresas.map(e => (
+                                                <option key={e.id} value={e.id}>{e.razonSocial} ({e.rutEmpresa})</option>
+                                            ))}
+                                        </select>
+                                    </>
+                                )}
+                                {(estado || soloInclusion || busqueda || empresaId) && (
                                     <button type="button" onClick={limpiarFiltros} className="ml-auto rounded-lg px-3 py-2 text-xs font-bold text-[#287A96] hover:bg-[#E8F4F7]">
                                         Limpiar filtros
                                     </button>
@@ -218,6 +244,11 @@ const SeguimientoProcesos = () => {
                                                         <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status?.color || 'bg-slate-100 text-slate-700'}`}>
                                                             {status?.label || solicitud.estado}
                                                         </span>
+                                                        {solicitud.etapaEmpresa && (
+                                                            <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-800">
+                                                                Empresa: {ETAPAS_EMPRESA[solicitud.etapaEmpresa]}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                     <p className="mt-2 truncate text-sm font-bold text-slate-700">{solicitud.razonSocialEmpresa}</p>
                                                     <p className="mt-0.5 text-sm text-slate-600">{solicitud.cargoReferencia || 'Cargo no especificado'}</p>
