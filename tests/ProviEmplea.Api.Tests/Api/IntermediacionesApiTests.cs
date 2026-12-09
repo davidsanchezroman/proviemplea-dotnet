@@ -330,6 +330,43 @@ public sealed class IntermediacionesApiTests : IDisposable
         Assert.DoesNotContain(texto, await (await vecino.GetAsync($"/api/vecinos/me/intermediaciones/{id}")).Content.ReadAsStringAsync());
     }
 
+    // Entrada: dos empresas con la misma razón social piden al mismo talento; una registra etapa.
+    // Acción: la OMIL filtra la bandeja por el id de cada empresa.
+    // Resultado: cada filtro trae solo su caso, con empresaId y etapa (T-08).
+    [Fact]
+    public async Task Bandeja_filtra_por_empresa_sin_mezclar_razones_sociales_iguales()
+    {
+        using var empresa = await EmpresaAsync();
+        using var admin = await AdminAsync();
+        _app.EnBd(db => CrearEmpresa(db, _rubro, "otra@intermediacion.invalid", "I-EMP-2"));
+        using var otra = await _app.ClienteAutenticadoAsync("otra@intermediacion.invalid", Clave);
+        var propia = await CrearSolicitudAsync(empresa);
+        var ajena = await CrearSolicitudAsync(otra);
+        await DerivarAsync(admin, propia);
+        await empresa.PatchAsJsonAsync($"{RutaEmpresa}/{propia}/etapa", new { etapa = "Entrevista" });
+        var (idPropia, idAjena) = (0, 0);
+        _app.EnBd(db =>
+        {
+            idPropia = db.SolicitudesTalento.Single(s => s.Id == propia).EmpresaId;
+            idAjena = db.SolicitudesTalento.Single(s => s.Id == ajena).EmpresaId;
+        });
+
+        var filtrada = (await (await admin.GetAsync($"/api/omil/intermediaciones?empresaId={idPropia}"))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("solicitudes").GetProperty("resultados");
+        var otraFiltrada = (await (await admin.GetAsync($"/api/omil/intermediaciones?empresaId={idAjena}"))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("solicitudes").GetProperty("resultados");
+
+        var fila = Assert.Single(filtrada.EnumerateArray());
+        Assert.Equal(propia, fila.GetProperty("id").GetInt32());
+        Assert.Equal(idPropia, fila.GetProperty("empresaId").GetInt32());
+        Assert.Equal("Entrevista", fila.GetProperty("etapaEmpresa").GetString());
+        Assert.Equal(ajena, Assert.Single(otraFiltrada.EnumerateArray()).GetProperty("id").GetInt32());
+        var opciones = await (await admin.GetAsync("/api/omil/intermediaciones/empresas")).Content.ReadAsStringAsync();
+        Assert.Contains("I-EMP-2", opciones);
+        Assert.DoesNotContain("@", opciones);   // solo empresa: sin correos de personas
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync("/api/omil/intermediaciones/empresas")).StatusCode);
+    }
+
     private static async Task DerivarAsync(HttpClient admin, int id)
     {
         foreach (var estado in new[] { "EnGestion", "DerivadoEmpresa" })
