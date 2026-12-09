@@ -49,6 +49,34 @@ public class EmpresasController : ControllerBase
     public async Task<ActionResult> Actualizar([FromBody] ActualizarEmpresaDto dto, CancellationToken ct) =>
         this.Responder(await _empresas.ActualizarAsync(User.Id(), dto, ct), Ok);
 
+    /// <summary>Sube o reemplaza el logo de la empresa (solo Administrador; PNG o JPEG, máximo 1 MB).</summary>
+    /// <response code="200">Perfil actualizado (tieneLogo = true).</response>
+    /// <response code="400">Archivo vacío, mayor a 1 MB o que no es PNG ni JPEG.</response>
+    /// <response code="403">El usuario no es Administrador de la empresa.</response>
+    [HttpPut("me/logo")]
+    [Authorize(Roles = Roles.Empresa)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(EmpresaService.TamanoMaximoLogo + 64 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = EmpresaService.TamanoMaximoLogo + 64 * 1024)]
+    [ProducesResponseType(typeof(EmpresaPerfilDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult> SubirLogo(IFormFile logo, CancellationToken ct) =>
+        this.Responder(await _empresas.SubirLogoAsync(User.Id(), logo, ct), Ok);
+
+    /// <summary>Logo de la empresa del usuario autenticado (cualquier miembro).</summary>
+    /// <response code="404">La empresa no tiene logo.</response>
+    [HttpGet("me/logo")]
+    [Authorize(Roles = Roles.Empresa)]
+    [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK, "image/png", "image/jpeg")]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Logo(CancellationToken ct) =>
+        this.Responder(await _empresas.AbrirLogoAsync(User.Id(), ct), archivo =>
+        {
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return File(archivo.Contenido, archivo.TipoContenido);
+        });
+
     /// <summary>Usuarios de la empresa (administrador y reclutadores).</summary>
     [HttpGet("me/usuarios")]
     [Authorize(Roles = Roles.Empresa)]
