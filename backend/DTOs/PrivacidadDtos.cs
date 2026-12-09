@@ -62,7 +62,9 @@ public sealed record EmpresaTitularDto(
     string Rubro,
     string? TipoEmpresa,
     string? Beneficios,
-    string RolEnEmpresa);
+    string RolEnEmpresa,
+    string? ResenaEmpresa,
+    string? ModalidadContratacion);
 
 /// <summary>Campos personales que el titular autenticado puede corregir en su cuenta.</summary>
 public sealed record ActualizarDatosTitularDto
