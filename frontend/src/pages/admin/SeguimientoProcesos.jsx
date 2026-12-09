@@ -249,6 +249,11 @@ const SeguimientoProcesos = () => {
                                                                 Empresa: {ETAPAS_EMPRESA[solicitud.etapaEmpresa]}
                                                             </span>
                                                         )}
+                                                        {solicitud.mensajesNoLeidos > 0 && (
+                                                            <span className="rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                                                                {solicitud.mensajesNoLeidos} mensaje{solicitud.mensajesNoLeidos > 1 ? 's' : ''} sin leer
+                                                            </span>
+                                                        )}
                                                     </div>
                                                     <p className="mt-2 truncate text-sm font-bold text-slate-700">{solicitud.razonSocialEmpresa}</p>
                                                     <p className="mt-0.5 text-sm text-slate-600">{solicitud.cargoReferencia || 'Cargo no especificado'}</p>
@@ -291,7 +296,8 @@ const SeguimientoProcesos = () => {
             {casoSeleccionado !== null && (
                 <IntermediacionDetalleDrawer
                     id={casoSeleccionado}
-                    onClose={() => setCasoSeleccionado(null)}
+                    // Al cerrar se recarga la bandeja: abrir el caso marcó como leídos los mensajes de la empresa.
+                    onClose={() => { setCasoSeleccionado(null); setActualizacion(valor => valor + 1); }}
                     onUpdated={() => setActualizacion(valor => valor + 1)}
                 />
             )}
