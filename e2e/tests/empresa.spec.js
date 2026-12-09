@@ -3,7 +3,7 @@
 // La empresa de prueba usa un dominio .invalid y al terminar la OMIL la rechaza, lo que deja
 // también a sus usuarios en estado Rechazada.
 // RUN y RUT de 8 dígitos (prefijo + sufijo de 7; uno de 9 no es válido y daría 400).
-// Prefijos usados aquí: 9 (representante), 7 (RUT de empresa), 8, 4, 5, 6 y 3 (reclutadores).
+// Prefijos usados aquí: 9 (representante), 7 (RUT de empresa), 8, 4, 5, 6, 3 y 2 (reclutadores).
 import { test, expect } from '@playwright/test';
 import { API, api, estadoAlmacenado, FRONT, loginApi, runValido, tokenDe } from '../soporte.js';
 
@@ -86,8 +86,9 @@ test.describe.serial('Cuenta de empresa', () => {
     expect(alta.status).toBe(201);
     const { token } = await loginApi(reclutador.email, CLAVE);
     expect((await api(token, 'GET', '/talentos')).status).toBe(200);
-    // El reclutador ve a su equipo, pero no administra la cuenta: no puede agregar usuarios.
+    // El reclutador no administra la cuenta: no agrega usuarios ni ve la lista del equipo (T-02).
     expect((await api(token, 'POST', '/empresas/me/usuarios', datos(`otro@${dominio}`, `5${sufijo}`))).status).toBe(403);
+    expect((await api(token, 'GET', '/empresas/me/usuarios')).status).toBe(403);
 
     const miembros = (await api(admin.token, 'GET', '/empresas/me/usuarios')).body;
     const miembro = miembros.find((m) => m.email === reclutador.email);
@@ -179,5 +180,32 @@ test.describe.serial('Cuenta de empresa', () => {
     await expect(vista.getByRole('button', { name: 'Editar' })).toHaveCount(0);
     await expect(vista.getByLabel(/Logo de la empresa/)).toHaveCount(0);
     await lectura.close();
+  });
+
+  // T-02: el administrador cambia roles desde Equipo; el reclutador no ve la pantalla.
+  test('E2E-63 el administrador cambia roles y el reclutador no accede a Equipo', async ({ browser }) => {
+    test.setTimeout(CON_LOGIN);
+    expect(admin.sesion, 'E2E-63 depende de la empresa aprobada en E2E-40').toBeDefined();
+    const email = `roles@${dominio}`;
+    const alta = await api(admin.token, 'POST', '/empresas/me/usuarios',
+      { run: runValido(`2${sufijo}`), nombreCompleto: 'Analista Roles', email, password: CLAVE, aceptaTratamientoDatos: true });
+    expect(alta.status).toBe(201);
+
+    const contexto = await browser.newContext({ storageState: estadoAlmacenado(admin.sesion) });
+    const page = await contexto.newPage();
+    await page.goto(`${FRONT}/empresa/equipo`);
+    await page.getByLabel('Rol de Analista Roles').selectOption('Administrador');
+    await expect(page.getByRole('status')).toContainText('Analista Roles ahora es Administrador');
+    await page.getByLabel('Rol de Analista Roles').selectOption('Reclutador');
+    await expect(page.getByRole('status')).toContainText('Analista Roles ahora es Reclutador');
+    await contexto.close();
+
+    const reclutador = await browser.newContext({ storageState: estadoAlmacenado(await loginApi(email, CLAVE)) });
+    const vista = await reclutador.newPage();
+    await vista.goto(`${FRONT}/empresa/equipo`);
+    await expect(vista.getByRole('note')).toContainText('Solo el administrador');
+    await expect(vista.getByRole('table')).toHaveCount(0);
+    await expect(vista.getByRole('link', { name: 'Equipo' })).toHaveCount(0);
+    await reclutador.close();
   });
 });
