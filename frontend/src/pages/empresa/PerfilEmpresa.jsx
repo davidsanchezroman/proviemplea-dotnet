@@ -353,7 +353,7 @@ const PerfilEmpresa = () => {
                         </div>
 
                         {/* Usuarios de la empresa */}
-                        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+                        {esAdministrador && <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="font-bold text-sm flex items-center gap-2"
                                     style={{ color: '#0F243E' }}>
@@ -362,12 +362,12 @@ const PerfilEmpresa = () => {
                                 </h3>
                             </div>
                             <p className="text-sm text-slate-500">
-                                Agrega reclutadores de tu empresa o desactiva sus accesos.{' '}
+                                Agrega reclutadores, cambia roles o desactiva accesos.{' '}
                                 <Link to="/empresa/equipo" className="font-bold text-[#4198B4] hover:underline">
                                     Gestionar equipo
                                 </Link>
                             </p>
-                        </div>
+                        </div>}
 
                     </main>
                 </div>
