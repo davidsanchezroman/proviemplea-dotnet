@@ -255,6 +255,21 @@ public sealed class EstadisticasApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, invertido.StatusCode);
     }
 
+    // Entrada: 6 colocados con Ley 21.015 en días distintos. Acción: pedir un rango que deja 5.
+    // Resultado: la cifra Ley sigue siendo 6 (total), así dos rangos no permiten restar y deducir a
+    // una persona; las demás cifras sí se acotan.
+    [Fact]
+    public async Task Cifra_ley21015_no_se_acota_por_rango()
+    {
+        _app.EnBd(db => { for (var i = 0; i < 6; i++) Sembrar(db, EstadosSolicitudTalento.Colocado, ley21015: true); });
+        using var admin = await AdminAsync();
+
+        var acotada = await (await admin.GetAsync($"{Ruta}?desde=2026-11-03")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(5, acotada.GetProperty("contratados").GetInt32());
+        Assert.Equal(6, acotada.GetProperty("contratadosLey21015").GetInt32());
+    }
+
     // Entrada: perfiles solicitados con carreras y competencias repetidas (con y sin tilde).
     // Resultado: rankings ordenados por cantidad y días promedio a la primera acción OMIL.
     [Fact]
