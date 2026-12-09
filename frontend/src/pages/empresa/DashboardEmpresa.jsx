@@ -21,14 +21,11 @@ import {
 import { formatearFechaRelativa } from '../../utils/formatters';
 
 const DashboardEmpresa = () => {
-    const { usuario } = useAuth();
+    // Nombre y razón social vienen de la sesión (/auth/sesion): el reclutador ya no lista al equipo.
+    const { identidad } = useAuth();
     const [solicitudes, setSolicitudes] = useState([]);
-    const [perfilEmpresa, setPerfilEmpresa] = useState(null);
-    const [usuarioEmpresa, setUsuarioEmpresa] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [errorPerfil, setErrorPerfil] = useState('');
-    const [cargandoPerfil, setCargandoPerfil] = useState(true);
 
     useEffect(() => {
         const cargar = async () => {
@@ -43,24 +40,6 @@ const DashboardEmpresa = () => {
         };
         cargar();
     }, []);
-
-    useEffect(() => {
-        let activo = true;
-        Promise.all([empresaService.getPerfil(), empresaService.getUsuarios()])
-            .then(([perfilRespuesta, usuariosRespuesta]) => {
-                if (!activo) return;
-                setPerfilEmpresa(perfilRespuesta.data);
-                setUsuarioEmpresa((usuariosRespuesta.data || [])
-                    .find(miembro => miembro.usuarioId === usuario?.id_usuario) || null);
-            })
-            .catch(err => {
-                if (activo) setErrorPerfil(mapearErrorApi(err, 'No fue posible cargar los datos de la empresa y del usuario.'));
-            })
-            .finally(() => {
-                if (activo) setCargandoPerfil(false);
-            });
-        return () => { activo = false; };
-    }, [usuario?.id_usuario]);
 
     const kpis = [
         { label: 'Solicitudes enviadas', valor: solicitudes.length, icon: Briefcase, color: '#4198B4' },
@@ -81,19 +60,12 @@ const DashboardEmpresa = () => {
                         <div className="flex items-center justify-between">
                             <div>
                                 <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
-                                    Bienvenido/a{perfilEmpresa?.razonSocial ? `, ${perfilEmpresa.razonSocial}` : ' 👋'}
+                                    Bienvenido/a{identidad?.razonSocial ? `, ${identidad.razonSocial}` : ' 👋'}
                                 </h1>
                                 <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
                                     <UserRound className="h-4 w-4" />
-                                    {cargandoPerfil
-                                        ? 'Cargando usuario…'
-                                        : usuarioEmpresa
-                                            ? usuarioEmpresa.nombreCompleto
-                                            : 'Portal Empresas'}
+                                    {identidad?.nombreCompleto || 'Portal Empresas'}
                                 </p>
-                                {errorPerfil && (
-                                    <p role="alert" className="mt-2 text-xs text-amber-800">{errorPerfil}</p>
-                                )}
                             </div>
                             <Link to="/empresa/vitrina"
                                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl
