@@ -175,7 +175,7 @@ const Estadisticas = () => {
                                     ) : (
                                         <ol className="space-y-2">
                                             {filas.map((f, i) => (
-                                                <li key={f.nombre} className="flex justify-between text-sm text-slate-700">
+                                                <li key={`${i}-${f.nombre}`} className="flex justify-between text-sm text-slate-700">
                                                     <span>{i + 1}. {f.nombre}</span>
                                                     <span className="font-bold">{f.cantidad}</span>
                                                 </li>
@@ -199,7 +199,7 @@ const Estadisticas = () => {
                                 <p className="text-xs text-purple-600 mt-1">Colocados con Ley 21.015</p>
                             </div>
                             <p className="text-xs text-purple-700 mt-3">
-                                Solo cuenta a quienes autorizaron el uso de este dato. Las cifras de 1 a 4 se
+                                Siempre considera todo el período (no se acota por fechas). Solo cuenta a quienes autorizaron el uso de este dato. Las cifras de 1 a 4 se
                                 muestran como rango para no permitir identificar a las personas.
                             </p>
                         </div>
