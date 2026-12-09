@@ -3,7 +3,7 @@ import {
     AlertCircle, BriefcaseBusiness, CheckCircle, Loader2,
     Mail, Phone, UserRound, X,
 } from 'lucide-react';
-import { ESTADOS_INTERMEDIACION } from '../../constants/api';
+import { ETAPAS_EMPRESA, ESTADOS_INTERMEDIACION } from '../../constants/api';
 import { intermediacionOmilService } from '../../services/api';
 import { ESTADOS_SUGERIDOS, mapearErrorApi } from '../../utils/intermediacion';
 import TimelineBitacora from './TimelineBitacora';
@@ -151,6 +151,11 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                     {ESTADOS_INTERMEDIACION[detalle.estado]?.label || detalle.estado}
                                 </span>
                             </div>
+                            {detalle.etapaEmpresa && (
+                                <p className="text-sm text-slate-600">
+                                    Etapa informada por la empresa: <strong>{ETAPAS_EMPRESA[detalle.etapaEmpresa]}</strong>
+                                </p>
+                            )}
 
                             <Ficha titulo="Identidad y contacto del talento">
                                 <p className="text-lg font-black text-[#0F243E]">{talento?.nombreCompleto}</p>
