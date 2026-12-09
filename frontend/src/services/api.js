@@ -257,9 +257,9 @@ export const adminService = {
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
     // Métricas reales de GET /admin/estadisticas (RF_08) más las cuentas por validar,
     // que esa ruta no incluye.
-    getEstadisticas: async () => {
+    getEstadisticas: async ({ desde, hasta } = {}) => {
         const [estadisticas, vecinosPendientes, empresasPendientes] = await Promise.all([
-            api.get('/admin/estadisticas'),
+            api.get('/admin/estadisticas', { params: { desde: desde || undefined, hasta: hasta || undefined } }),
             api.get('/admin/vecinos', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
             api.get('/admin/empresas', { params: { estado: 'Pendiente', pagina: 1, tamanoPagina: 1 } }),
         ]);
