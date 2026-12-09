@@ -7,7 +7,8 @@ namespace ProviEmplea.DTOs;
 /// <para>ContratadosLey21015 es null cuando la cifra está entre 1 y 4, para no permitir
 /// reconocer a las personas (dato de salud).</para>
 /// <para>Desde/Hasta (opcionales, días UTC) acotan las cifras de solicitudes a las creadas en el
-/// rango; talentos en vitrina y cuentas aprobadas son siempre el total actual (T-09).</para>
+/// rango; talentos en vitrina, cuentas aprobadas y ContratadosLey21015 son siempre el total
+/// actual (la cifra Ley no se acota para que dos rangos no permitan deducir a una persona).</para>
 /// </summary>
 public sealed record EstadisticasEmpleabilidadDto(
     int TalentosEnVitrina,
@@ -20,11 +21,11 @@ public sealed record EstadisticasEmpleabilidadDto(
     double? DiasPromedioSolicitudAContratacion,
     int? ContratadosLey21015,
     DateTimeOffset GeneradoUtc,
-    DateOnly? Desde = null,
-    DateOnly? Hasta = null,
-    IReadOnlyList<ConteoDto>? CarrerasMasSolicitadas = null,
-    IReadOnlyList<ConteoDto>? CompetenciasMasSolicitadas = null,
-    double? DiasPromedioPrimeraGestion = null);
+    DateOnly? Desde,
+    DateOnly? Hasta,
+    IReadOnlyList<ConteoDto> CarrerasMasSolicitadas,
+    IReadOnlyList<ConteoDto> CompetenciasMasSolicitadas,
+    double? DiasPromedioPrimeraGestion);
 
 /// <summary>Nombre y cantidad para los rankings de estadísticas.</summary>
 public sealed record ConteoDto(string Nombre, int Cantidad);
