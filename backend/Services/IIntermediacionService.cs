@@ -21,6 +21,20 @@ public interface IIntermediacionService
     Task<Resultado<NotaInternaDto>> AgregarNotaEmpresaAsync(
         int usuarioId, int solicitudId, CrearNotaInternaDto dto, CancellationToken ct = default);
 
+    /// <summary>Conversación empresa ↔ OMIL del caso; al leerla se marcan los mensajes del otro rol (T-05).</summary>
+    Task<Resultado<IReadOnlyList<MensajeIntermediacionDto>>> ListarMensajesEmpresaAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default);
+
+    Task<Resultado<MensajeIntermediacionDto>> EnviarMensajeEmpresaAsync(
+        int usuarioId, int solicitudId, EnviarMensajeIntermediacionDto dto, CancellationToken ct = default);
+
+    Task<Resultado<IReadOnlyList<MensajeIntermediacionDto>>> ListarMensajesOmilAsync(
+        int adminId, int solicitudId, CancellationToken ct = default);
+
+    /// <summary>Mensaje OMIL → empresa; pasa por DetectorPii para no revelar al vecino.</summary>
+    Task<Resultado<MensajeIntermediacionDto>> EnviarMensajeOmilAsync(
+        int adminId, int solicitudId, EnviarMensajeIntermediacionDto dto, CancellationToken ct = default);
+
     Task<Resultado<PaginaDto<IntermediacionTalentoResumenDto>>> ListarTalentoAsync(
         int usuarioId, int pagina, int tamanoPagina, CancellationToken ct = default);
 
