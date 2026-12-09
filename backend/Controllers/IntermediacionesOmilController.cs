@@ -21,7 +21,7 @@ public sealed class IntermediacionesOmilController : ControllerBase
     public IntermediacionesOmilController(IIntermediacionService intermediacion) =>
         _intermediacion = intermediacion;
 
-    /// <summary>Lista y filtra solicitudes; los KPIs se calculan sobre toda la bandeja.</summary>
+    /// <summary>Lista y filtra solicitudes (estado, inclusión, texto, empresa); los KPIs se calculan sobre toda la bandeja.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(IntermediacionOmilPaginaDto), StatusCodes.Status200OK)]
     public async Task<ActionResult> Listar(
@@ -30,11 +30,18 @@ public sealed class IntermediacionesOmilController : ControllerBase
         string? estado = null,
         [FromQuery] bool soloInclusionLey21015 = false,
         [FromQuery, StringLength(100)] string? busqueda = null,
+        [FromQuery, Range(1, int.MaxValue)] int? empresaId = null,
         [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
         [FromQuery, Range(1, 50)] int tamanoPagina = 20,
         CancellationToken ct = default) =>
         Ok(await _intermediacion.ListarOmilAsync(
-            estado, soloInclusionLey21015, busqueda, pagina, tamanoPagina, ct));
+            estado, soloInclusionLey21015, busqueda, empresaId, pagina, tamanoPagina, ct));
+
+    /// <summary>Empresas con casos, para el filtro de la bandeja (sin datos de personas, T-08).</summary>
+    [HttpGet("empresas")]
+    [ProducesResponseType(typeof(IReadOnlyList<EmpresaFiltroOmilDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult> Empresas(CancellationToken ct) =>
+        Ok(await _intermediacion.ListarEmpresasConCasosAsync(ct));
 
     /// <summary>Consulta el caso 360° y registra el acceso OMIL a la identidad del talento.</summary>
     [HttpGet("{id:int}")]
