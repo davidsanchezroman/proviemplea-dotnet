@@ -21,7 +21,7 @@ public class TalentoService : ITalentoService
     }
 
     // Igual que la vista (Latin1_General_CI_AI): "Inglés" e "ingles" son la misma competencia.
-    private static readonly StringComparer SinTildesNiMayusculas = StringComparer.Create(
+    internal static readonly StringComparer SinTildesNiMayusculas = StringComparer.Create(
         System.Globalization.CultureInfo.InvariantCulture,
         System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace);
 
