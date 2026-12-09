@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { AlertCircle, ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Inbox, Loader2 } from 'lucide-react';
 import Navbar from '../layout/Navbar';
 import Sidebar from '../layout/Sidebar';
-import { ESTADOS_INTERMEDIACION } from '../../constants/api';
+import { ESTADOS_INTERMEDIACION, ETAPAS_EMPRESA } from '../../constants/api';
 import { empresaService } from '../../services/api';
 import { esEstadoFinalIntermediacion, mapearErrorApi } from '../../utils/intermediacion';
 import { formatearFecha, formatearFechaRelativa } from '../../utils/formatters';
@@ -12,6 +12,107 @@ import { formatearFecha, formatearFechaRelativa } from '../../utils/formatters';
 const ESTADOS_CON_CV = ['EnGestion', 'DerivadoEmpresa'];
 
 const TAMANO_PAGINA = 20;
+
+// Avance de la empresa en un caso derivado (T-04): etapa, descarte con motivo y notas privadas.
+const GestionCaso = ({ solicitud, onActualizada }) => {
+    const [descartando, setDescartando] = useState(false);
+    const [motivo, setMotivo] = useState('');
+    const [notas, setNotas] = useState(null);
+    const [nota, setNota] = useState('');
+    const [ocupado, setOcupado] = useState(false);
+    const [error, setError] = useState('');
+    const codigo = solicitud.codigoTalento;
+
+    const enviarEtapa = async (etapa, motivoCierre) => {
+        setOcupado(true);
+        setError('');
+        try {
+            const { data } = await empresaService.cambiarEtapaIntermediacion(solicitud.id, etapa, motivoCierre);
+            onActualizada(data);
+        } catch (err) {
+            setError(mapearErrorApi(err, 'No fue posible registrar el avance.'));
+        } finally {
+            setOcupado(false);
+        }
+    };
+
+    const cargarNotas = async () => {
+        if (notas) return;
+        try {
+            setNotas((await empresaService.getNotasIntermediacion(solicitud.id)).data);
+        } catch (err) {
+            setError(mapearErrorApi(err, 'No fue posible cargar las notas.'));
+        }
+    };
+
+    const agregarNota = async (event) => {
+        event.preventDefault();
+        setOcupado(true);
+        setError('');
+        try {
+            const { data } = await empresaService.agregarNotaIntermediacion(solicitud.id, nota.trim());
+            setNotas(actuales => [data, ...(actuales || [])]);
+            setNota('');
+        } catch (err) {
+            setError(mapearErrorApi(err, 'No fue posible guardar la nota.'));
+        } finally {
+            setOcupado(false);
+        }
+    };
+
+    return (
+        <div className="mt-3 space-y-3 rounded-xl bg-slate-50 p-3 text-sm">
+            <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+                    Etapa
+                    <select value={solicitud.etapaEmpresa || ''} disabled={ocupado} aria-label={`Etapa de ${codigo}`}
+                        onChange={event => event.target.value && enviarEtapa(event.target.value)}
+                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
+                        <option value="">Sin registrar</option>
+                        {Object.entries(ETAPAS_EMPRESA).map(([valor, texto]) => <option key={valor} value={valor}>{texto}</option>)}
+                    </select>
+                </label>
+                <button type="button" onClick={() => setDescartando(!descartando)} className="text-xs font-bold text-red-600 hover:underline">
+                    No seleccionado
+                </button>
+            </div>
+            {descartando && (
+                <form onSubmit={event => { event.preventDefault(); enviarEtapa('NoSeleccionado', motivo.trim()); }} className="space-y-2">
+                    <label className="block text-xs font-semibold text-slate-700">
+                        Motivo del descarte (mínimo 10 caracteres; lo ve la OMIL, no el talento)
+                        <textarea value={motivo} onChange={event => setMotivo(event.target.value)} rows={2} maxLength={500}
+                            className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
+                    </label>
+                    <button type="submit" disabled={ocupado || motivo.trim().length < 10}
+                        className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">
+                        Confirmar descarte y cerrar el caso
+                    </button>
+                </form>
+            )}
+            <details onToggle={event => event.currentTarget.open && cargarNotas()}>
+                <summary className="cursor-pointer text-xs font-bold text-[#287A96]">Notas internas (solo tu empresa)</summary>
+                <form onSubmit={agregarNota} className="mt-2 flex gap-2">
+                    <input value={nota} onChange={event => setNota(event.target.value)} maxLength={1000}
+                        aria-label={`Nueva nota para ${codigo}`} placeholder="Escribe una nota…"
+                        className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
+                    <button type="submit" disabled={ocupado || nota.trim().length < 3}
+                        className="rounded-lg bg-[#4198B4] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">
+                        Agregar
+                    </button>
+                </form>
+                <ul className="mt-2 space-y-1">
+                    {(notas || []).map(n => (
+                        <li key={n.id} className="text-xs text-slate-600">
+                            <span className="font-semibold">{n.autorNombre}</span> · {formatearFecha(n.fechaUtc)}: {n.texto}
+                        </li>
+                    ))}
+                    {notas?.length === 0 && <li className="text-xs text-slate-500">Aún no hay notas.</li>}
+                </ul>
+            </details>
+            {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+        </div>
+    );
+};
 
 const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
     const [pagina, setPagina] = useState(1);
@@ -127,12 +228,21 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                                                         <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${estado?.color || 'bg-slate-100 text-slate-700'}`}>
                                                             {estado?.label || solicitud.estado}
                                                         </span>
+                                                        {solicitud.etapaEmpresa && (
+                                                            <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-800">
+                                                                {ETAPAS_EMPRESA[solicitud.etapaEmpresa]}
+                                                            </span>
+                                                        )}
                                                     </div>
                                                     <p className="mt-1 text-sm text-slate-600">{solicitud.cargoReferencia || 'Cargo no especificado'}</p>
                                                     <p className="mt-1 text-xs text-slate-500">
                                                         Enviada {formatearFecha(solicitud.fechaCreacion)}
                                                         {' · '}Actualizada {formatearFechaRelativa(solicitud.fechaUltimaActualizacion)}
                                                     </p>
+                                                    {!esHistorial && solicitud.estado === 'DerivadoEmpresa' && (
+                                                        <GestionCaso solicitud={solicitud} onActualizada={actualizada =>
+                                                            setSolicitudes(actuales => actuales.map(s => (s.id === actualizada.id ? actualizada : s)))} />
+                                                    )}
                                                 </div>
                                                 {ESTADOS_CON_CV.includes(solicitud.estado) && (
                                                     <Link
