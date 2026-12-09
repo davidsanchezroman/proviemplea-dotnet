@@ -1,5 +1,5 @@
--- Estados de intermediación (V19/V21) y etapas de la empresa (V23): dominio, coherencia con
--- ProcesoActivo, motivo de cierre, bitácora inmutable y salida de la vitrina al colocar.
+-- Estados de intermediación (V19/V21), etapas de la empresa (V23) y mensajes (V24): dominio,
+-- coherencia con ProcesoActivo, motivo de cierre, bitácora inmutable y salida de la vitrina al colocar.
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_PADDING ON;
@@ -11,9 +11,10 @@ GO
 SET NOCOUNT ON; SET XACT_ABORT OFF; USE ProviEmpleaDB;
 IF OBJECT_ID(N'dbo.BitacoraIntermediacion', N'U') IS NULL
    OR OBJECT_ID(N'dbo.NotasInternasEmpresa', N'U') IS NULL
+   OR OBJECT_ID(N'dbo.MensajesIntermediacion', N'U') IS NULL
    OR COL_LENGTH(N'dbo.PerfilesLaborales', N'FechaContratacionUtc') IS NULL
 BEGIN
-  PRINT 'ACEPTADO  falta V19/V21/V23';
+  PRINT 'ACEPTADO  falta V19/V21/V23/V24';
   RETURN;
 END
 BEGIN TRAN;
@@ -60,6 +61,10 @@ INSERT @t(prueba,sqltxt) VALUES
  N'UPDATE SolicitudesTalento SET EtapaEmpresa=''Contactado'' WHERE Id='+@ss),
 (N'CK nota interna vacía (V23)',
  N'INSERT NotasInternasEmpresa(IdSolicitud,AutorUsuarioId,Texto) VALUES('+@ss+','+@sa+',''  '')'),
+(N'CK mensaje con rol de vecino (V24)',
+ N'INSERT MensajesIntermediacion(IdSolicitud,RemitenteUsuarioId,RolRemitente,Contenido) VALUES('+@ss+','+@sa+',''Vecino'',''Hola equipo'')'),
+(N'CK mensaje vacío (V24)',
+ N'INSERT MensajesIntermediacion(IdSolicitud,RemitenteUsuarioId,RolRemitente,Contenido) VALUES('+@ss+','+@sa+',''AdminOMIL'','' '')'),
 (N'CK bitácora con tipo de acción inválido',
  N'INSERT BitacoraIntermediacion(IdSolicitud,ActorUsuarioId,ActorRol,TipoAccion,Observacion) VALUES('+@ss+','+@sa+',''AdminOMIL'',''Foo'',''Prueba'')');
 DECLARE @i INT=1,@n INT=(SELECT COUNT(*) FROM @t),@pueba NVARCHAR(120),@sql NVARCHAR(MAX);
