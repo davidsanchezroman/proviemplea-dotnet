@@ -118,6 +118,38 @@ public sealed class VitrinaApiTests : IDisposable
 
     private static string Q(string valor) => Uri.EscapeDataString(valor);
 
+    // ---------- Catálogo de competencias (T-03) ----------
+
+    // Entrada: tres perfiles publicados y dos ocultos (pendiente y desactivado) con competencias propias.
+    // Acción: GET /api/talentos/competencias como empresa aprobada.
+    // Resultado: todas las competencias publicadas, sin repetir y ordenadas; nada de los perfiles ocultos.
+    [Fact]
+    public async Task Catalogo_de_competencias_lista_solo_perfiles_publicados()
+    {
+        _app.EnBd(db => DatosPrueba.CrearVecinoConPerfil(db, "pendiente@test.cl", "Programador", "Técnica", 1,
+            "Cobol, excel", null, null, estado: "Pendiente"));
+        // "redes" sin mayúscula en otro perfil publicado: no se repite en el catálogo.
+        _app.EnBd(db => DatosPrueba.CrearVecinoConPerfil(db, "rene@test.cl", "Técnico de soporte", "Técnica", 3,
+            "redes", null, null));
+        var empresa = await EmpresaAsync();
+
+        var respuesta = await empresa.GetAsync(Ruta + "/competencias");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var catalogo = (await Json(respuesta)).EnumerateArray().Select(c => c.GetString()!).ToArray();
+        Assert.Equal(new[] { "C#", "Excel", "Redes", "SAP", "Soporte TI", "SQL Server" }, catalogo);
+    }
+
+    [Fact]
+    public async Task Catalogo_de_competencias_exige_empresa_aprobada()
+    {
+        var vecina = await _app.ClienteAutenticadoAsync("ana@test.cl", Clave);
+        var pendiente = await EmpresaAsync(aprobada: false);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await vecina.GetAsync(Ruta + "/competencias")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await pendiente.GetAsync(Ruta + "/competencias")).StatusCode);
+    }
+
     // ---------- Acceso ----------
 
     [Fact]
