@@ -106,6 +106,14 @@ public record EmpresaPerfilDto(
     string? ModalidadContratacion,
     bool TieneLogo);
 
+/// <summary>Nuevo rol de un miembro de la empresa (PATCH /api/empresas/me/usuarios/{id}/rol).</summary>
+public class CambiarRolMiembroDto
+{
+    [Required(ErrorMessage = "El rol es obligatorio.")]
+    [AllowedValues("Administrador", "Reclutador", ErrorMessage = "Rol no válido. Use: Administrador o Reclutador.")]
+    public string Rol { get; set; } = string.Empty;
+}
+
 /// <summary>Reclutador de RR.HH. que el Administrador agrega a la cuenta de la empresa.</summary>
 public class NuevoReclutadorDto
 {
