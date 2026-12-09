@@ -66,7 +66,6 @@ export const catalogoService = {
     getRubros: () => api.get('/rubros'),
     getComunass: () => api.get('/comunas'),
     getComunas: () => api.get('/comunas'),
-    getCompetencias: () => Promise.resolve({ data: [] }),
     getIdiomas: () => Promise.resolve({ data: [] }),
     getRangosRenta: () => Promise.resolve({ data: [] }),
     getEstadosSeguimiento: () => Promise.resolve({ data: [] }),
@@ -164,6 +163,8 @@ export const vitrinaService = {
     // indexes: null → competencias=a&competencias=b, el formato que entiende ASP.NET Core.
     getTalentos: (filtros) => api.get('/talentos', { params: filtros, paramsSerializer: { indexes: null } }),
     getTalento: (codigoTalento) => api.get(`/talentos/${encodeURIComponent(codigoTalento)}`),
+    // Catálogo completo de competencias publicadas (no depende de la página de resultados).
+    getCompetencias: () => api.get('/talentos/competencias'),
 };
 
 export const archivoService = {
