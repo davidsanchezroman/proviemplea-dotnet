@@ -203,6 +203,8 @@ export const empresaService = {
         api.patch(`/empresa/intermediaciones/${id}/etapa`, { etapa, motivoCierre }),
     getNotasIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/notas`),
     agregarNotaIntermediacion: (id, texto) => api.post(`/empresa/intermediaciones/${id}/notas`, { texto }),
+    getMensajesIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/mensajes`),
+    enviarMensajeIntermediacion: (id, contenido) => api.post(`/empresa/intermediaciones/${id}/mensajes`, { contenido }),
     getTodasIntermediaciones: async () => {
         const primera = await api.get('/empresa/intermediaciones', {
             params: { pagina: 1, tamanoPagina: 50 },
@@ -229,6 +231,8 @@ export const empresaService = {
 export const intermediacionOmilService = {
     listar: (filtros = {}) => api.get('/omil/intermediaciones', { params: filtros }),
     empresas: () => api.get('/omil/intermediaciones/empresas'),
+    mensajes: (id) => api.get(`/omil/intermediaciones/${id}/mensajes`),
+    enviarMensaje: (id, contenido) => api.post(`/omil/intermediaciones/${id}/mensajes`, { contenido }),
     detalle: (id) => api.get(`/omil/intermediaciones/${id}`),
     cambiarEstado: (id, datos) => api.patch(`/omil/intermediaciones/${id}/estado`, datos),
     agregarBitacora: (id, datos) => api.post(`/omil/intermediaciones/${id}/bitacora`, datos),
