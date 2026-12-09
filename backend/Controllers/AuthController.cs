@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using ProviEmplea.Auth;
 using ProviEmplea.DTOs;
 using ProviEmplea.Services;
 
@@ -8,7 +9,6 @@ namespace ProviEmplea.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[AllowAnonymous]
 public class AuthController : ControllerBase
 {
     public const string PoliticaLimiteLogin = "login";
@@ -26,6 +26,7 @@ public class AuthController : ControllerBase
     /// <response code="403">Cuenta rechazada por la OMIL.</response>
     /// <response code="429">Demasiados intentos; reintentar en un minuto.</response>
     [HttpPost("login")]
+    [AllowAnonymous]
     [EnableRateLimiting(PoliticaLimiteLogin)]
     [ProducesResponseType(typeof(LoginRespuestaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -42,4 +43,14 @@ public class AuthController : ControllerBase
             _ => Problem(resultado.Mensaje, statusCode: StatusCodes.Status401Unauthorized, title: "Credenciales inválidas"),
         };
     }
+
+    /// <summary>Nombre y rol de quien inició sesión, para identificarlo en la barra superior.</summary>
+    /// <response code="200">Identidad de la cuenta autenticada.</response>
+    /// <response code="401">Sin token o con token de una cuenta desactivada.</response>
+    [HttpGet("sesion")]
+    [Authorize]
+    [ProducesResponseType(typeof(SesionDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<SesionDto>> Sesion(CancellationToken ct) =>
+        await _authService.ObtenerSesionAsync(User.Id(), ct) is { } sesion ? Ok(sesion) : Unauthorized();
 }
