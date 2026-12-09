@@ -193,6 +193,7 @@ export const empresaService = {
     getUsuarios: () => api.get('/empresas/me/usuarios'),
     addUsuario: (datos) => api.post('/empresas/me/usuarios', datos),
     deleteUsuario: (id) => api.delete(`/empresas/me/usuarios/${id}`),
+    cambiarRolUsuario: (id, rol) => api.patch(`/empresas/me/usuarios/${id}/rol`, { rol }),
     getCvCiego: (solicitudId) => api.get(`/empresas/me/solicitudes-talento/${solicitudId}/cv-ciego`),
     crearIntermediacion: (solicitudes) =>
         api.post('/empresa/intermediaciones', { solicitudes }),
