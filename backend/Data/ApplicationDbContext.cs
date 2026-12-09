@@ -36,6 +36,7 @@ public class ApplicationDbContext : DbContext
     /// <summary>Vitrina anonimizada (vw_cv_ciego). Solo lectura.</summary>
     public DbSet<TalentoVitrina> Vitrina => Set<TalentoVitrina>();
     public DbSet<NotaInternaEmpresa> NotasInternasEmpresa => Set<NotaInternaEmpresa>();
+    public DbSet<MensajeIntermediacion> MensajesIntermediacion => Set<MensajeIntermediacion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -109,6 +110,24 @@ public class ApplicationDbContext : DbContext
             e.HasOne(n => n.Autor).WithMany()
                 .HasForeignKey(n => n.AutorUsuarioId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(n => new { n.IdSolicitud, n.FechaUtc, n.Id });
+        });
+
+        modelBuilder.Entity<MensajeIntermediacion>(e =>
+        {
+            e.ToTable("MensajesIntermediacion", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_MensajesIntermediacion_RolRemitente", "[RolRemitente] IN (N'Empresa', N'AdminOMIL')");
+                table.HasCheckConstraint(
+                    "CK_MensajesIntermediacion_Contenido", "LEN(LTRIM(RTRIM([Contenido]))) >= 2");
+            });
+            e.Property(m => m.RolRemitente).HasMaxLength(20).IsRequired();
+            e.Property(m => m.Contenido).HasMaxLength(2000).IsRequired();
+            e.HasOne(m => m.Solicitud).WithMany(s => s.Mensajes)
+                .HasForeignKey(m => m.IdSolicitud).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(m => m.Remitente).WithMany()
+                .HasForeignKey(m => m.RemitenteUsuarioId).OnDelete(DeleteBehavior.NoAction);
+            e.HasIndex(m => new { m.IdSolicitud, m.FechaEnvioUtc, m.Id });
         });
 
         modelBuilder.Entity<NotificacionIntermediacion>(e =>
