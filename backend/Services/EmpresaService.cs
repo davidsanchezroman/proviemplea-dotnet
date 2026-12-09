@@ -21,14 +21,19 @@ public class EmpresaService : IEmpresaService
     private readonly PrivacidadOptions _privacidad;
     private readonly TimeProvider _reloj;
     private readonly ILogger<EmpresaService> _logger;
+    private readonly IAlmacenamientoComprobantes _almacenamiento;
+
+    public const long TamanoMaximoLogo = 1024 * 1024;
 
     public EmpresaService(
         ApplicationDbContext db,
         IPasswordHasher<Usuario> hasher,
         IOptions<PrivacidadOptions> privacidad,
         TimeProvider reloj,
-        ILogger<EmpresaService> logger)
+        ILogger<EmpresaService> logger,
+        IAlmacenamientoComprobantes almacenamiento)
     {
+        _almacenamiento = almacenamiento;
         _db = db;
         _hasher = hasher;
         _privacidad = privacidad.Value;
@@ -119,10 +124,59 @@ public class EmpresaService : IEmpresaService
         empresa.SectorIndustrial = sector;
         empresa.TipoEmpresa = dto.TipoEmpresa;
         empresa.Beneficios = Limpiar(dto.Beneficios);
+        empresa.ResenaEmpresa = Limpiar(dto.ResenaEmpresa);
+        empresa.ModalidadContratacion = dto.ModalidadContratacion;
         AgregarAuditoria(usuarioId, membresia.Rol, "Rectificacion", "Empresa", empresa.Id.ToString(), "GestionCuenta");
         await _db.SaveChangesAsync(ct);
 
         return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
+    }
+
+    // ponytail: el logo se guarda junto a los comprobantes (mismo almacenamiento y directorio, nombre
+    // aleatorio). Separar en otro contenedor si los logos pasan a servirse públicamente.
+    public async Task<Resultado<EmpresaPerfilDto>> SubirLogoAsync(int usuarioId, IFormFile logo, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct, rastrear: true);
+        if (membresia is null) return Resultado<EmpresaPerfilDto>.NoEncontrado(MensajeSinEmpresa);
+        if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<EmpresaPerfilDto>.Prohibido(MensajeSoloAdministrador);
+
+        if (logo.Length is 0 or > TamanoMaximoLogo)
+            return Resultado<EmpresaPerfilDto>.Invalido("Logo", "El logo debe pesar como máximo 1 MB.");
+        var tipo = await _almacenamiento.DetectarTipoAsync(logo, ct);
+        if (tipo?.ContentType is not ("image/png" or "image/jpeg"))
+            return Resultado<EmpresaPerfilDto>.Invalido("Logo", "El logo debe ser una imagen PNG o JPEG.");
+
+        var empresa = membresia.Empresa;
+        var anterior = empresa.LogoArchivo;
+        empresa.LogoArchivo = await _almacenamiento.GuardarAsync(logo, tipo, ct);
+        AgregarAuditoria(usuarioId, membresia.Rol, "Rectificacion", "LogoEmpresa", empresa.Id.ToString(), "GestionCuenta");
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            _almacenamiento.Eliminar(empresa.LogoArchivo);   // no dejar archivos sin dueño
+            throw;
+        }
+        if (anterior is not null) _almacenamiento.Eliminar(anterior);
+
+        return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
+    }
+
+    public async Task<Resultado<ArchivoDto>> AbrirLogoAsync(int usuarioId, CancellationToken ct = default)
+    {
+        var membresia = await MembresiaAsync(usuarioId, ct);
+        if (membresia?.Empresa.LogoArchivo is not { } archivo)
+            return Resultado<ArchivoDto>.NoEncontrado("La empresa no tiene logo.");
+        var stream = _almacenamiento.AbrirLectura(archivo);
+        if (stream is null)
+        {
+            _logger.LogError("Falta el logo de la empresa {EmpresaId} en el almacenamiento", membresia.EmpresaId);
+            return Resultado<ArchivoDto>.NoEncontrado("La empresa no tiene logo.");
+        }
+        var tipoContenido = archivo.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
+        return Resultado<ArchivoDto>.Ok(new ArchivoDto(stream, tipoContenido, archivo));
     }
 
     public async Task<Resultado<IReadOnlyList<MiembroEmpresaDto>>> ListarMiembrosAsync(int usuarioId, CancellationToken ct = default)
@@ -254,5 +308,6 @@ public class EmpresaService : IEmpresaService
     private static EmpresaPerfilDto APerfil(UsuarioEmpresa m) => new(
         m.Empresa.Id, m.Empresa.RutEmpresa, m.Empresa.RazonSocial, m.Empresa.SectorIndustrialId,
         m.Empresa.SectorIndustrial.Nombre, m.Empresa.TipoEmpresa, m.Empresa.Beneficios,
-        m.Empresa.DominioCorreo, m.Empresa.EstadoValidacion, m.Rol);
+        m.Empresa.DominioCorreo, m.Empresa.EstadoValidacion, m.Rol,
+        m.Empresa.ResenaEmpresa, m.Empresa.ModalidadContratacion, m.Empresa.LogoArchivo is not null);
 }
