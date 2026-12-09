@@ -52,6 +52,34 @@ public sealed class IntermediacionesEmpresaController : ControllerBase
             : ResponderError(resultado.Error!.Value, resultado.Campo, resultado.Mensaje);
     }
 
+    /// <summary>Registra el avance de la empresa en un caso derivado (T-04).</summary>
+    /// <response code="400">Etapa inválida o descarte sin motivo de al menos 10 caracteres.</response>
+    /// <response code="404">La solicitud no es de la empresa.</response>
+    /// <response code="409">El caso no está derivado a la empresa, ya terminó o cambió en paralelo.</response>
+    [HttpPatch("{id:int}/etapa")]
+    [ProducesResponseType(typeof(IntermediacionEmpresaDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CambiarEtapa(int id, [FromBody] CambiarEtapaEmpresaDto dto, CancellationToken ct) =>
+        this.Responder(await _intermediacion.CambiarEtapaEmpresaAsync(User.Id(), id, dto, ct), Ok);
+
+    /// <summary>Notas privadas de la empresa sobre el caso (no las ven la OMIL ni el vecino).</summary>
+    [HttpGet("{id:int}/notas")]
+    [ProducesResponseType(typeof(IReadOnlyList<NotaInternaDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ListarNotas(int id, CancellationToken ct) =>
+        this.Responder(await _intermediacion.ListarNotasEmpresaAsync(User.Id(), id, ct), Ok);
+
+    /// <summary>Agrega una nota privada al caso.</summary>
+    [HttpPost("{id:int}/notas")]
+    [ProducesResponseType(typeof(NotaInternaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> AgregarNota(int id, [FromBody] CrearNotaInternaDto dto, CancellationToken ct) =>
+        this.Responder(await _intermediacion.AgregarNotaEmpresaAsync(User.Id(), id, dto, ct),
+            nota => StatusCode(StatusCodes.Status201Created, nota));
+
     private ActionResult ResponderError(TipoError error, string? campo, string? mensaje)
     {
         if (error == TipoError.Validacion && campo is not null)
