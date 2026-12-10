@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { adminService } from '../../services/api';
+import { adminService, catalogoService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ArrowLeft, CheckCircle, Download, History, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Download, Edit, History, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
+
+// Primer error de validación de la API o su detalle.
+const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
+    || err.response?.data?.detail || err.response?.data?.title;
+const inputClass = 'mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm';
 
 const DetalleTalentoAdmin = () => {
     const { id } = useParams();
@@ -14,6 +19,9 @@ const DetalleTalentoAdmin = () => {
     const [validando, setValidando] = useState(false);
     const [motivo, setMotivo] = useState('');
     const [mensaje, setMensaje] = useState('');
+    const [form, setForm] = useState(null);
+    const [comunas, setComunas] = useState([]);
+    const [guardando, setGuardando] = useState(false);
 
     useEffect(() => {
         adminService.getVecino(id)
@@ -38,6 +46,42 @@ const DetalleTalentoAdmin = () => {
             setMensaje(err.response?.data?.detail || err.response?.data?.title || 'Error al validar.');
         } finally {
             setValidando(false);
+        }
+    };
+
+    // T-06: corrección a pedido del vecino. RUN y correo solo los cambia el titular.
+    const editar = async () => {
+        if (!comunas.length) {
+            try {
+                setComunas((await catalogoService.getComunas()).data || []);
+            } catch {
+                setMensaje('No fue posible cargar las comunas. Intenta nuevamente.');
+                return;
+            }
+        }
+        const v = detalle.vecino;
+        setForm({ nombreCompleto: v.nombreCompleto, telefono: v.telefono || '', direccion: detalle.direccion || '', comunaId: detalle.comunaId?.toString() || '' });
+        setMensaje('');
+    };
+
+    const guardar = async (e) => {
+        e.preventDefault();
+        setGuardando(true);
+        try {
+            await adminService.rectificarVecino(id, {
+                nombreCompleto: form.nombreCompleto,
+                telefono: form.telefono || null,
+                direccion: form.direccion || null,
+                comunaId: Number(form.comunaId),
+            });
+            const res = await adminService.getVecino(id);
+            setDetalle(res.data);
+            setForm(null);
+            setMensaje('Datos corregidos. La corrección quedó registrada en la auditoría.');
+        } catch (err) {
+            setMensaje(errorApi(err) || 'No fue posible corregir los datos.');
+        } finally {
+            setGuardando(false);
         }
     };
 
@@ -77,7 +121,7 @@ const DetalleTalentoAdmin = () => {
                             </div>
                         </div>
 
-                        {mensaje && <div className="p-4 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-700">{mensaje}</div>}
+                        {mensaje && <div role="status" className="p-4 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-700">{mensaje}</div>}
 
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                             <div className="flex items-center gap-4">
@@ -110,6 +154,42 @@ const DetalleTalentoAdmin = () => {
                                 )) : <p className="text-sm text-slate-400">Sin comprobantes adjuntos.</p>}
                             </div>
                         </div>
+
+                        {vecino.activo && !form && (
+                            <button type="button" onClick={editar} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
+                                <Edit className="w-4 h-4" aria-hidden="true" /> Corregir datos
+                            </button>
+                        )}
+                        {form && (
+                            <form onSubmit={guardar} aria-label="Corregir datos del vecino" className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
+                                <p className="font-bold text-sm text-[#0F243E]">Corregir datos a pedido del vecino</p>
+                                <p className="text-xs text-slate-500">El RUN y el correo solo los cambia el vecino desde su cuenta.</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <label className="text-xs font-semibold text-slate-600">Nombre completo
+                                        <input autoFocus required minLength={3} maxLength={150} value={form.nombreCompleto} onChange={e => setForm({ ...form, nombreCompleto: e.target.value })} className={inputClass} />
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Teléfono
+                                        <input type="tel" maxLength={20} value={form.telefono} onChange={e => setForm({ ...form, telefono: e.target.value })} className={inputClass} />
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Dirección
+                                        <input maxLength={250} value={form.direccion} onChange={e => setForm({ ...form, direccion: e.target.value })} className={inputClass} />
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Comuna
+                                        <select required value={form.comunaId} onChange={e => setForm({ ...form, comunaId: e.target.value })} className={inputClass}>
+                                            <option value="">Selecciona una comuna</option>
+                                            {comunas.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                                        </select>
+                                    </label>
+                                </div>
+                                {vecino.estadoValidacion === 'Aprobada' && form.comunaId !== (detalle.comunaId?.toString() || '') && (
+                                    <p role="alert" className="text-xs text-amber-700">Al cambiar la comuna la cuenta vuelve a Pendiente y sale de la vitrina hasta revalidar la residencia.</p>
+                                )}
+                                <div className="flex gap-3">
+                                    <button type="submit" disabled={guardando} className="px-4 py-2 rounded-xl bg-[#287A96] text-white text-sm font-bold disabled:opacity-60">Guardar corrección</button>
+                                    <button type="button" onClick={() => setForm(null)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600">Cancelar</button>
+                                </div>
+                            </form>
+                        )}
 
                         <div className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
                             <p className="flex items-center gap-2 font-bold text-sm text-[#0F243E]"><History className="w-4 h-4" /> Historial de validación</p>
