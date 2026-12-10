@@ -12,6 +12,9 @@ public interface IEmpresaService
     /// <summary>Solo Administrador.</summary>
     Task<Resultado<EmpresaPerfilDto>> ActualizarAsync(int usuarioId, ActualizarEmpresaDto dto, CancellationToken ct = default);
 
+    /// <summary>La OMIL corrige el perfil de una empresa (T-06); mismos campos que su administrador.</summary>
+    Task<Resultado<bool>> RectificarPorOmilAsync(int adminId, int empresaId, ActualizarEmpresaDto dto, CancellationToken ct = default);
+
     /// <summary>Reemplaza el logo (solo Administrador; PNG o JPEG verificado por firma, máximo 1 MB).</summary>
     Task<Resultado<EmpresaPerfilDto>> SubirLogoAsync(int usuarioId, IFormFile logo, CancellationToken ct = default);
 
