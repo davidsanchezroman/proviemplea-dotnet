@@ -8,7 +8,7 @@
 // =============================================
 
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { validarCorreo, validarRequerido } from '../../utils/validators';
 import { Briefcase, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
@@ -21,11 +21,15 @@ const Login = () => {
     const [loading, setLoading] = useState(false);
     const [verPassword, setVerPassword] = useState(false);
 
-    const { login, getDashboardRuta } = useAuth();
+    const { login, getDashboardRuta, estaAutenticado } = useAuth();
     const [parametros] = useSearchParams();
     const sesionExpirada = parametros.get('sesion') === 'expirada';
     const anonimizacionSolicitada = parametros.get('anonimizacion') === 'solicitada';
     const navigate = useNavigate();
+
+    // Con sesión activa no se muestra el formulario: se va al panel del rol. Las salidas hacia
+    // /login (vencimiento, 401, anonimización) borran la sesión antes, así que no se ven afectadas.
+    if (estaAutenticado) return <Navigate to={getDashboardRuta()} replace />;
 
     const handleChange = (e) => {
         setForm({ ...form, [e.target.name]: e.target.value });
