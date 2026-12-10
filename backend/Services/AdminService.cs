@@ -56,7 +56,8 @@ public class AdminService : IAdminService
             u.PerfilLaboral is not null,
             u.ComprobantesResidencia.OrderByDescending(c => c.FechaCarga)
                 .Select(c => new ComprobanteDto(c.Id, c.NombreArchivoOriginal, c.TipoContenido, c.TamanoBytes, c.FechaCarga)).ToList(),
-            await HistorialAsync(TiposCuenta.Vecino, u.Id, ct)));
+            await HistorialAsync(TiposCuenta.Vecino, u.Id, ct),
+            u.ComunaId));
     }
 
     public async Task<Resultado<VecinoAdminDto>> CambiarEstadoVecinoAsync(int adminId, int vecinoId, CambiarEstadoDto dto, CancellationToken ct = default)
@@ -109,7 +110,10 @@ public class AdminService : IAdminService
             e.Miembros.OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
                 .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email, m.Rol, m.Usuario.Activo, m.FechaAlta))
                 .ToList(),
-            await HistorialAsync(TiposCuenta.Empresa, e.Id, ct)));
+            await HistorialAsync(TiposCuenta.Empresa, e.Id, ct),
+            e.SectorIndustrialId,
+            e.ResenaEmpresa,
+            e.ModalidadContratacion));
     }
 
     public async Task<Resultado<EmpresaAdminDto>> CambiarEstadoEmpresaAsync(int adminId, int empresaId, CambiarEstadoDto dto, CancellationToken ct = default)
