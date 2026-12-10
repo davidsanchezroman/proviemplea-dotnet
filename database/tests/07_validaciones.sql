@@ -15,13 +15,15 @@ END
 
 INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,AdminId) VALUES('Vecino',@vecino,'Aprobada',@admin);
 INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,Motivo,AdminId) VALUES('Vecino',@vecino,'Rechazada',N'Comprobante ilegible',@admin);
-PRINT 'OK  aprobación sin motivo y rechazo con motivo';
+INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,Motivo,AdminId) VALUES('Vecino',@vecino,'Pendiente',N'Comuna rectificada por la OMIL',@admin);
+PRINT 'OK  aprobación sin motivo, rechazo y vuelta a Pendiente con motivo (V25)';
 
 DECLARE @t TABLE(n INT IDENTITY, prueba NVARCHAR(120), sqltxt NVARCHAR(MAX));
 DECLARE @sa VARCHAR(10) = CAST(@admin AS varchar), @sv VARCHAR(10) = CAST(@vecino AS varchar);
 INSERT @t(prueba,sqltxt) VALUES
 (N'CK  TipoCuenta inválido', N'INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,AdminId) VALUES(''Otro'','+@sv+',''Aprobada'','+@sa+')'),
-(N'CK  EstadoNuevo Pendiente', N'INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,AdminId) VALUES(''Vecino'','+@sv+',''Pendiente'','+@sa+')'),
+(N'CK  EstadoNuevo desconocido', N'INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,Motivo,AdminId) VALUES(''Vecino'','+@sv+',''Suspendida'',''Motivo suficiente'','+@sa+')'),
+(N'CK  Pendiente sin motivo', N'INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,AdminId) VALUES(''Vecino'','+@sv+',''Pendiente'','+@sa+')'),
 (N'CK  Rechazo sin motivo', N'INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,AdminId) VALUES(''Vecino'','+@sv+',''Rechazada'','+@sa+')'),
 (N'CK  Rechazo con motivo corto', N'INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,Motivo,AdminId) VALUES(''Vecino'','+@sv+',''Rechazada'',''no'','+@sa+')'),
 (N'FK  Admin inexistente', N'INSERT ValidacionesCuenta(TipoCuenta,CuentaId,EstadoNuevo,AdminId) VALUES(''Vecino'','+@sv+',''Aprobada'',-1)');
