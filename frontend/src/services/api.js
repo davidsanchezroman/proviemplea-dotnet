@@ -255,6 +255,11 @@ export const adminService = {
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
+    // Reporte Excel de gestión (T-10): blob; la API audita cada descarga.
+    descargarReporteExcel: ({ desde, hasta } = {}) => api.get('/admin/reportes/excel', {
+        params: { desde: desde || undefined, hasta: hasta || undefined },
+        responseType: 'blob',
+    }),
     // Métricas reales de GET /admin/estadisticas (RF_08) más las cuentas por validar,
     // que esa ruta no incluye.
     getEstadisticas: async ({ desde, hasta } = {}) => {
