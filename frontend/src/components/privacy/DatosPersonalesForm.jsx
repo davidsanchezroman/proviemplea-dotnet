@@ -91,7 +91,7 @@ const DatosPersonalesForm = ({ disabled = false }) => {
 
     return (
         <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-            <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="mb-2 flex items-center justify-between gap-3 max-sm:flex-wrap">
                 <div className="flex items-center gap-2">
                     <UserRound className="h-5 w-5 text-[#287A96]" />
                     <h2 className="font-bold text-[#0F243E]">Mis datos personales</h2>
