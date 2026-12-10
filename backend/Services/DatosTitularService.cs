@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using ProviEmplea.Auth;
 using ProviEmplea.Data;
 using ProviEmplea.DTOs;
 using ProviEmplea.Models;
@@ -70,14 +71,58 @@ public sealed class DatosTitularService : IDatosTitularService
             return Resultado<DatosTitularDto>.Conflicto("El RUN o correo ya está asociado a otra cuenta.");
 
         usuario.Run = run;
-        usuario.NombreCompleto = dto.NombreCompleto.Trim();
         usuario.Email = email;
-        usuario.Telefono = Limpiar(dto.Telefono);
-        usuario.Direccion = Limpiar(dto.Direccion);
-        usuario.ComunaId = dto.ComunaId;
+        AplicarContacto(usuario, dto.NombreCompleto, dto.Telefono, dto.Direccion, dto.ComunaId);
         AgregarAuditoria(usuarioId, usuario.TipoUsuario, "Rectificacion", "DatosPersonales", usuarioId.ToString(), "DerechosTitular");
         await _db.SaveChangesAsync(ct);
         return Resultado<DatosTitularDto>.Ok(ADatos(usuario));
+    }
+
+    /// <summary>
+    /// Rectificación hecha por la OMIL a pedido del vecino (T-06): mismos campos y reglas que la del
+    /// titular, sin RUN ni correo. Si cambia la comuna de un vecino aprobado, vuelve a Pendiente: la
+    /// residencia se validó para la comuna anterior.
+    /// </summary>
+    public async Task<Resultado<bool>> RectificarPorOmilAsync(int adminId, int vecinoId, RectificarVecinoDto dto, CancellationToken ct = default)
+    {
+        var usuario = await _db.Usuarios.SingleOrDefaultAsync(u => u.Id == vecinoId && u.TipoUsuario == Roles.Vecino, ct);
+        if (usuario is null) return Resultado<bool>.NoEncontrado("No existe un vecino con ese id.");
+        if (!usuario.Activo) return Resultado<bool>.Prohibido("La cuenta está bloqueada para cambios.");
+        if (!await _db.Comunas.AnyAsync(c => c.Id == dto.ComunaId, ct))
+            return Resultado<bool>.Invalido(nameof(dto.ComunaId), "La comuna indicada no existe.");
+
+        // Una comuna antes vacía (NULL) también cuenta como cambio: es una residencia sin validar.
+        var cambiaComuna = usuario.ComunaId != dto.ComunaId;
+        AplicarContacto(usuario, dto.NombreCompleto, dto.Telefono, dto.Direccion, dto.ComunaId);
+        AgregarAuditoria(adminId, Roles.AdminOmil, "Rectificacion", "DatosPersonales", vecinoId.ToString(), "RectificacionOMIL");
+        if (cambiaComuna && usuario.EstadoValidacion == EstadosValidacion.Aprobada)
+        {
+            usuario.EstadoValidacion = EstadosValidacion.Pendiente;
+            // Queda en el historial de la ficha (V25), como las decisiones de aprobar o rechazar.
+            _db.ValidacionesCuenta.Add(new ValidacionCuenta
+            {
+                TipoCuenta = TiposCuenta.Vecino,
+                CuentaId = vecinoId,
+                EstadoNuevo = EstadosValidacion.Pendiente,
+                Motivo = MotivoComunaRectificada,
+                AdminId = adminId,
+                Fecha = _reloj.GetUtcNow().UtcDateTime,
+            });
+            AgregarAuditoria(adminId, Roles.AdminOmil, "CambioEstado", "Vecino", vecinoId.ToString(), "RectificacionOMIL");
+        }
+        await _db.SaveChangesAsync(ct);
+        return Resultado<bool>.Ok(true);
+    }
+
+    /// <summary>Motivo del historial cuando la OMIL cambia la comuna de un vecino aprobado.</summary>
+    public const string MotivoComunaRectificada = "Comuna rectificada por la OMIL: revalidar la residencia.";
+
+    private static void AplicarContacto(Usuario usuario, string nombre, string? telefono, string? direccion, int comunaId)
+    {
+        usuario.NombreCompleto = nombre.Trim();
+        usuario.Telefono = Limpiar(telefono);
+        usuario.Direccion = Limpiar(direccion);
+        usuario.ComunaId = comunaId;
     }
 
     public async Task<Resultado<ExportacionTitularDto>> ExportarAsync(int usuarioId, CancellationToken ct = default)
