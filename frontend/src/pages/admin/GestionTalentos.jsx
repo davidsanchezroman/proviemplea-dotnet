@@ -16,6 +16,7 @@ import {
     Users, Search, CheckCircle, XCircle,
     Clock, Eye, ChevronRight, Filter
 } from 'lucide-react';
+import { tablaMovil, cabeceraMovil, cuerpoMovil, filaMovil, celdaMovil, rotuloMovil } from '../../constants/tablaMovil';
 
 const estadoColors = {
     'Pendiente': 'bg-yellow-100 text-yellow-800',
@@ -78,7 +79,7 @@ const GestionTalentos = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="flex-1 space-y-6">
+                    <main className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
 
                         <div className="flex items-center justify-between">
                             <div>
@@ -138,8 +139,8 @@ const GestionTalentos = () => {
                                     <p className="text-slate-400 text-sm">No hay talentos registrados.</p>
                                 </div>
                             ) : (
-                                <table className="w-full">
-                                    <thead>
+                                <table className={`w-full ${tablaMovil}`} role="table">
+                                    <thead className={cabeceraMovil}>
                                         <tr className="border-b border-slate-100">
                                             {['Usuario', 'Estado', 'Registro', 'Acciones'].map(col => (
                                                 <th key={col} className="text-left px-5 py-3.5 text-xs font-black
@@ -149,35 +150,35 @@ const GestionTalentos = () => {
                                             ))}
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-50">
+                                    <tbody className={`divide-y divide-slate-50 ${cuerpoMovil}`} role="rowgroup">
                                         {talentosFiltrados.map((talento) => (
-                                            <tr key={talento.id} className="hover:bg-slate-50 transition-colors">
-                                                <td className="px-5 py-4">
+                                            <tr key={talento.id} role="row" className={`hover:bg-slate-50 transition-colors ${filaMovil}`}>
+                                                <td role="cell" className={`px-5 py-4 ${celdaMovil}`}>
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-9 h-9 rounded-xl flex items-center
                               justify-center text-white font-bold text-sm shrink-0"
                                                             style={{ backgroundColor: '#4198B4' }}>
                                                             {(talento.nombreCompleto || talento.email || '?').charAt(0).toUpperCase()}
                                                         </div>
-                                                        <div>
+                                                        <div className="max-lg:min-w-0">
                                                             <p className="text-sm font-bold text-slate-700">{talento.nombreCompleto}</p>
-                                                            <p className="text-xs text-slate-400">{talento.email} · ID: {talento.id}</p>
+                                                            <p className="text-xs text-slate-400 max-lg:break-all">{talento.email} · ID: {talento.id}</p>
                                                         </div>
                                                     </div>
                                                 </td>
-                                                <td className="px-5 py-4">
+                                                <td role="cell" className={`px-5 py-4 ${celdaMovil}`}>
                                                     <span className={`text-xs font-bold px-2.5 py-1 rounded-full
                             ${estadoColors[talento.estadoValidacion] || 'bg-slate-100 text-slate-600'}`}>
                                                         {talento.estadoValidacion || 'Pendiente'}
                                                     </span>
                                                 </td>
-                                                <td className="px-5 py-4">
+                                                <td role="cell" data-label="Registro" className={`px-5 py-4 ${celdaMovil} ${rotuloMovil}`}>
                                                     <p className="text-xs text-slate-500">
                                                         {formatearFechaRelativa(talento.fechaRegistro)}
                                                     </p>
                                                 </td>
-                                                <td className="px-5 py-4">
-                                                    <div className="flex items-center gap-2">
+                                                <td role="cell" className={`px-5 py-4 ${celdaMovil}`}>
+                                                    <div className="flex items-center gap-2 max-lg:flex-wrap max-lg:pt-2">
                                                         {talento.estadoValidacion === 'Pendiente' && (
                                                             <>
                                                                 <button
