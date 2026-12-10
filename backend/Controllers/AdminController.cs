@@ -20,13 +20,19 @@ public class AdminController : ControllerBase
     private readonly ISolicitudAnonimizacionService _anonimizacion;
     private readonly ISolicitudTalentoService _solicitudesTalento;
     private readonly IEstadisticasService _estadisticas;
+    private readonly IDatosTitularService _datosTitular;
+    private readonly IEmpresaService _empresas;
 
     public AdminController(
         IAdminService admin,
         ISolicitudAnonimizacionService anonimizacion,
         ISolicitudTalentoService solicitudesTalento,
-        IEstadisticasService estadisticas)
+        IEstadisticasService estadisticas,
+        IDatosTitularService datosTitular,
+        IEmpresaService empresas)
     {
+        _datosTitular = datosTitular;
+        _empresas = empresas;
         _admin = admin;
         _anonimizacion = anonimizacion;
         _solicitudesTalento = solicitudesTalento;
@@ -97,6 +103,18 @@ public class AdminController : ControllerBase
     public async Task<ActionResult> ObtenerVecino(int id, CancellationToken ct) =>
         this.Responder(await _admin.ObtenerVecinoAsync(User.Id(), id, ct), Ok);
 
+    /// <summary>
+    /// La OMIL corrige nombre, teléfono, dirección o comuna de un vecino a su pedido (T-06). RUN,
+    /// correo y consentimientos no se tocan. Cambiar la comuna de un vecino aprobado lo devuelve a
+    /// Pendiente para revalidar su residencia. Queda en AuditoriaAccesoDatos.
+    /// </summary>
+    [HttpPut("vecinos/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RectificarVecino(int id, RectificarVecinoDto dto, CancellationToken ct) =>
+        this.Responder(await _datosTitular.RectificarPorOmilAsync(User.Id(), id, dto, ct), _ => NoContent());
+
     /// <summary>Aprueba o rechaza la cuenta de un vecino. Al aprobarla, su perfil aparece en la vitrina.</summary>
     [HttpPatch("vecinos/{id:int}/estado")]
     [ProducesResponseType(typeof(VecinoAdminDto), StatusCodes.Status200OK)]
@@ -121,6 +139,17 @@ public class AdminController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> ObtenerEmpresa(int id, CancellationToken ct) =>
         this.Responder(await _admin.ObtenerEmpresaAsync(User.Id(), id, ct), Ok);
+
+    /// <summary>
+    /// La OMIL corrige el perfil de una empresa a su pedido (T-06): razón social, rubro, tipo,
+    /// beneficios, reseña y modalidad. Nunca el RUT, los correos ni el estado. Queda auditado.
+    /// </summary>
+    [HttpPut("empresas/{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> RectificarEmpresa(int id, ActualizarEmpresaDto dto, CancellationToken ct) =>
+        this.Responder(await _empresas.RectificarPorOmilAsync(User.Id(), id, dto, ct), _ => NoContent());
 
     /// <summary>Aprueba o rechaza una empresa y a todos sus usuarios. Al aprobarla, puede buscar en la vitrina.</summary>
     [HttpPatch("empresas/{id:int}/estado")]
