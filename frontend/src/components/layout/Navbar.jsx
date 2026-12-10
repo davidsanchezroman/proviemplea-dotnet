@@ -6,12 +6,13 @@
 // dinámicos según el rol del usuario.
 // =============================================
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { Bell, MessageSquare, LogOut, ChevronDown, Shield, Settings, Building2, Clock } from 'lucide-react';
+import { Bell, MessageSquare, LogOut, ChevronDown, Shield, Settings, Building2, Clock, Menu, X } from 'lucide-react';
+import { PanelNavegacion } from './Sidebar';
 import AccesibilidadWidget from '../ui/AccesibilidadWidget';
 
 const coloresTipo = {
@@ -26,6 +27,10 @@ const Navbar = () => {
     const [notifAbierto, setNotifAbierto] = useState(false);
     const [submenuAbierto, setSubmenuAbierto] = useState(false);
     const [errorOperacion, setErrorOperacion] = useState('');
+    // Menú lateral en móvil (< 1024 px): el Sidebar solo se ve en escritorio.
+    const [menuAbierto, setMenuAbierto] = useState(false);
+    const botonMenuRef = useRef(null);
+    const panelMenuRef = useRef(null);
     const { logout, identidad, esTalento, esEmpresa, esAdmin, sesionPorVencer } = useAuth();
     const {
         notificaciones: avisosTalento,
@@ -79,6 +84,31 @@ const Navbar = () => {
 
     const handleLogout = () => { logout(); navigate('/login'); };
 
+    const cerrarMenu = () => { setMenuAbierto(false); botonMenuRef.current?.focus(); };
+
+    useEffect(() => {
+        if (!menuAbierto) return undefined;
+        const panel = panelMenuRef.current;
+        panel?.querySelector('a')?.focus();
+        // Mientras el menú está abierto, el fondo no se desplaza y Tab no sale del panel.
+        const overflowPrevio = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const alTeclear = (e) => {
+            if (e.key === 'Escape') { setMenuAbierto(false); botonMenuRef.current?.focus(); return; }
+            if (e.key !== 'Tab' || !panel) return;
+            const enfocables = panel.querySelectorAll('a, button');
+            const primero = enfocables[0];
+            const ultimo = enfocables[enfocables.length - 1];
+            if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
+            else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
+        };
+        document.addEventListener('keydown', alTeclear);
+        return () => {
+            document.body.style.overflow = overflowPrevio;
+            document.removeEventListener('keydown', alTeclear);
+        };
+    }, [menuAbierto]);
+
     const getRolLabel = () => {
         if (esTalento()) return 'Vecino/a de Providencia';
         if (esEmpresa()) return identidad?.razonSocial
@@ -103,10 +133,18 @@ const Navbar = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex items-center justify-between h-16">
 
+                    <div className="flex items-center gap-2">
+                    <button ref={botonMenuRef} type="button"
+                        onClick={() => { setMenuAbierto(true); setNotifAbierto(false); setSubmenuAbierto(false); }}
+                        className="lg:hidden p-2 -ml-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white"
+                        aria-label="Abrir menú de navegación" aria-expanded={menuAbierto} aria-controls="menu-movil">
+                        <Menu className="w-6 h-6" aria-hidden="true" />
+                    </button>
                     <Link to="/">
                         <img src="/images/logo-proviemplea.png" alt="ProviEmplea"
-                            className="h-10 w-auto" style={{ mixBlendMode: 'screen' }} />
+                            className="h-10 w-auto max-sm:h-8" style={{ mixBlendMode: 'screen' }} />
                     </Link>
+                    </div>
 
                     <div className="flex items-center gap-2">
 
@@ -141,7 +179,7 @@ const Navbar = () => {
                             </button>
 
                             {notifAbierto && (
-                                <div className="absolute right-0 mt-2 w-96 bg-white rounded-2xl
+                                <div className="absolute right-0 mt-2 w-96 max-sm:fixed max-sm:inset-x-3 max-sm:top-16 max-sm:w-auto bg-white rounded-2xl
                   shadow-2xl border border-slate-100 z-50 overflow-hidden">
                                     <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
                                         <div>
@@ -283,6 +321,23 @@ const Navbar = () => {
                     </div>
                 </div>
             </div>
+            {menuAbierto && (
+                <div className="lg:hidden fixed inset-0 z-[60]">
+                    <div className="absolute inset-0 bg-slate-950/50" onClick={cerrarMenu} aria-hidden="true" />
+                    <div id="menu-movil" ref={panelMenuRef} role="dialog" aria-modal="true" aria-label="Menú de navegación"
+                        className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto overscroll-contain shadow-2xl"
+                        style={{ backgroundColor: '#0F243E' }}>
+                        <div className="flex justify-end p-2">
+                            <button type="button" onClick={cerrarMenu}
+                                className="p-2 rounded-lg text-gray-300 hover:bg-white/10 hover:text-white"
+                                aria-label="Cerrar menú">
+                                <X className="w-6 h-6" aria-hidden="true" />
+                            </button>
+                        </div>
+                        <PanelNavegacion className="px-4 pb-6" onNavegar={() => setMenuAbierto(false)} />
+                    </div>
+                </div>
+            )}
             {/* Widget Accesibilidad */}
             <AccesibilidadWidget />
             {sesionPorVencer && (
