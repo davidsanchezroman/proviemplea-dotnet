@@ -17,6 +17,7 @@ import { empresaService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { formatearFecha } from '../../utils/formatters';
 import { AlertCircle, CheckCircle, Loader2, UserPlus, Users } from 'lucide-react';
+import { tablaMovil, cabeceraMovil, cuerpoMovil, celdaMovil, rotuloMovil } from '../../constants/tablaMovil';
 
 const FORM_VACIO = { run: '', nombreCompleto: '', email: '', password: '', telefono: '', aceptaTratamientoDatos: false };
 const CAMPOS = [
@@ -113,7 +114,7 @@ const EquipoEmpresa = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main id="main-content" className="flex-1 space-y-6">
+                    <main id="main-content" className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
                         <header>
                             <h1 className="text-2xl font-black text-[#0F243E]">Equipo</h1>
                             <p className="text-slate-500 text-sm mt-1">
@@ -147,8 +148,8 @@ const EquipoEmpresa = () => {
                             {loading ? (
                                 <Loader2 className="w-6 h-6 animate-spin text-[#4198B4]" aria-label="Cargando" />
                             ) : (
-                                <table className="w-full text-sm" aria-labelledby="titulo-miembros">
-                                    <thead>
+                                <table className={`w-full text-sm ${tablaMovil}`} role="table" aria-labelledby="titulo-miembros">
+                                    <thead className={cabeceraMovil}>
                                         <tr className="text-left text-xs text-slate-500">
                                             <th scope="col" className="py-2">Nombre</th>
                                             <th scope="col">Correo</th>
@@ -158,12 +159,12 @@ const EquipoEmpresa = () => {
                                             {esAdministrador && <th scope="col"><span className="sr-only">Acciones</span></th>}
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody className={cuerpoMovil} role="rowgroup">
                                         {miembros.map((m) => (
-                                            <tr key={m.usuarioId} className="border-t border-slate-100">
-                                                <td className="py-3 font-semibold text-slate-800">{m.nombreCompleto}</td>
-                                                <td className="text-slate-600">{m.email}</td>
-                                                <td>
+                                            <tr key={m.usuarioId} role="row" className={`border-t border-slate-100 ${cuerpoMovil} max-lg:py-3`}>
+                                                <td role="cell" className={`py-3 font-semibold text-slate-800 ${celdaMovil}`}>{m.nombreCompleto}</td>
+                                                <td role="cell" data-label="Correo" className={`text-slate-600 max-lg:break-all ${celdaMovil} ${rotuloMovil}`}>{m.email}</td>
+                                                <td role="cell" data-label="Rol" className={`${celdaMovil} ${rotuloMovil}`}>
                                                     {m.activo && m.usuarioId !== usuario?.id_usuario ? (
                                                         <select value={m.rol} aria-label={`Rol de ${m.nombreCompleto}`}
                                                             onChange={(e) => cambiarRol(m, e.target.value)}
@@ -173,12 +174,12 @@ const EquipoEmpresa = () => {
                                                         </select>
                                                     ) : m.rol}
                                                 </td>
-                                                <td>{m.activo ? 'Activo' : 'Desactivado'}</td>
-                                                <td>{formatearFecha(m.fechaAltaUtc)}</td>
+                                                <td role="cell" data-label="Estado" className={`${celdaMovil} ${rotuloMovil}`}>{m.activo ? 'Activo' : 'Desactivado'}</td>
+                                                <td role="cell" data-label="Alta" className={`${celdaMovil} ${rotuloMovil}`}>{formatearFecha(m.fechaAltaUtc)}</td>
                                                 {esAdministrador && (
-                                                    <td className="text-right">
+                                                    <td role="cell" className={`text-right ${celdaMovil} max-lg:text-left max-lg:pt-2`}>
                                                         {m.activo && m.usuarioId !== usuario?.id_usuario && (porDesactivar === m.usuarioId ? (
-                                                            <span className="inline-flex gap-2">
+                                                            <span className="inline-flex gap-2 max-lg:flex-wrap">
                                                                 <button type="button" onClick={() => desactivar(m)}
                                                                     className="text-xs font-bold text-red-700 underline">
                                                                     Confirmar desactivación
