@@ -45,7 +45,7 @@ const DashboardTalento = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main id="main-content" className="flex-1 space-y-6">
+                    <main id="main-content" className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
 
                         {/* Header */}
                         <div className="flex items-center justify-between">
