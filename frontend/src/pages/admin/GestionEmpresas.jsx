@@ -12,6 +12,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import { adminService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
 import { Building2, Search, Eye, ChevronRight } from 'lucide-react';
+import { tablaMovil, cabeceraMovil, cuerpoMovil, filaMovil, celdaMovil, rotuloMovil } from '../../constants/tablaMovil';
 
 const GestionEmpresas = () => {
     const [empresas, setEmpresas] = useState([]);
@@ -53,7 +54,7 @@ const GestionEmpresas = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="flex-1 space-y-6">
+                    <main className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
 
                         <div>
                             <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
@@ -108,8 +109,8 @@ const GestionEmpresas = () => {
                                     <p className="text-slate-400 text-sm">No hay empresas registradas.</p>
                                 </div>
                             ) : (
-                                <table className="w-full">
-                                    <thead>
+                                <table className={`w-full ${tablaMovil}`} role="table">
+                                    <thead className={cabeceraMovil}>
                                         <tr className="border-b border-slate-100">
                                             {['Empresa', 'RUT', 'Correo', 'Registro', 'Acción'].map(col => (
                                                 <th key={col} className="text-left px-5 py-3.5 text-xs font-black
@@ -119,10 +120,10 @@ const GestionEmpresas = () => {
                                             ))}
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-50">
+                                    <tbody className={`divide-y divide-slate-50 ${cuerpoMovil}`} role="rowgroup">
                                         {empresasFiltradas.map((empresa) => (
-                                            <tr key={empresa.id} className="hover:bg-slate-50 transition-colors">
-                                                <td className="px-5 py-4">
+                                            <tr key={empresa.id} role="row" className={`hover:bg-slate-50 transition-colors ${filaMovil}`}>
+                                                <td role="cell" className={`px-5 py-4 ${celdaMovil}`}>
                                                     <div className="flex items-center gap-3">
                                                         <div className="w-9 h-9 rounded-xl flex items-center
                               justify-center text-white font-bold text-sm shrink-0"
@@ -134,18 +135,18 @@ const GestionEmpresas = () => {
                                                         </p>
                                                     </div>
                                                 </td>
-                                                <td className="px-5 py-4">
+                                                <td role="cell" data-label="RUT" className={`px-5 py-4 ${celdaMovil} ${rotuloMovil}`}>
                                                     <p className="text-xs text-slate-500">{empresa.rutEmpresa || '—'}</p>
                                                 </td>
-                                                <td className="px-5 py-4">
-                                                    <p className="text-xs text-slate-500">{empresa.emailAdministrador}</p>
+                                                <td role="cell" data-label="Correo" className={`px-5 py-4 ${celdaMovil} ${rotuloMovil}`}>
+                                                    <p className="text-xs text-slate-500 max-lg:break-all">{empresa.emailAdministrador}</p>
                                                 </td>
-                                                <td className="px-5 py-4">
+                                                <td role="cell" data-label="Registro" className={`px-5 py-4 ${celdaMovil} ${rotuloMovil}`}>
                                                     <p className="text-xs text-slate-400">
                                                         {formatearFechaRelativa(empresa.fechaRegistroUtc)}
                                                     </p>
                                                 </td>
-                                                <td className="px-5 py-4">
+                                                <td role="cell" className={`px-5 py-4 ${celdaMovil} max-lg:pt-2`}>
                                                     <Link to={`/admin/empresas/${empresa.id}`}
                                                         className="flex items-center gap-1 text-xs font-bold
                               px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600
