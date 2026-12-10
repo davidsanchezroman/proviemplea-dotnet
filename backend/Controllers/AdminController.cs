@@ -49,12 +49,35 @@ public class AdminController : ControllerBase
     public async Task<ActionResult<EstadisticasEmpleabilidadDto>> ObtenerEstadisticas(
         [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, CancellationToken ct)
     {
-        if (desde > hasta)
-        {
-            ModelState.AddModelError(nameof(desde), "La fecha inicial no puede ser posterior a la final.");
-            return ValidationProblem(ModelState);
-        }
+        if (desde > hasta) return RangoInvalido();
         return Ok(await _estadisticas.ObtenerAsync(desde, hasta, ct));
+    }
+
+    /// <summary>
+    /// Reporte Excel de gestión (T-10): hojas Resumen, Solicitudes, Empresas y Talentos, sin datos
+    /// personales de vecinos (talentos por código TAL). Cada descarga queda en AuditoriaAccesoDatos.
+    /// </summary>
+    /// <param name="desde">Opcional: primer día (UTC) de las solicitudes a incluir.</param>
+    /// <param name="hasta">Opcional: último día (UTC), incluido.</param>
+    /// <param name="ct">Cancelación.</param>
+    [HttpGet("reportes/excel")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, TipoExcel)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult> DescargarReporteExcel(
+        [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta, CancellationToken ct)
+    {
+        if (desde > hasta) return RangoInvalido();
+        var libro = await _estadisticas.GenerarExcelAsync(User.Id(), desde, hasta, ct);
+        Response.Headers.CacheControl = "no-store";   // reporte de gestión: sin copia en caché ni proxy
+        return File(libro, TipoExcel, "proviemplea-reporte.xlsx");
+    }
+
+    private const string TipoExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    private ActionResult RangoInvalido()
+    {
+        ModelState.AddModelError("desde", "La fecha inicial no puede ser posterior a la final.");
+        return ValidationProblem(ModelState);
     }
 
     /// <summary>Vecinos por estado de validación (por defecto, Pendiente), del más antiguo al más reciente.</summary>
