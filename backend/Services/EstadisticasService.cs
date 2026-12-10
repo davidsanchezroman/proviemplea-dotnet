@@ -1,3 +1,4 @@
+using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using ProviEmplea.Auth;
 using ProviEmplea.Data;
@@ -18,11 +19,13 @@ public sealed class EstadisticasService : IEstadisticasService
 
     private readonly ApplicationDbContext _db;
     private readonly TimeProvider _reloj;
+    private readonly IAuditoriaDatosService _auditoria;
 
-    public EstadisticasService(ApplicationDbContext db, TimeProvider reloj)
+    public EstadisticasService(ApplicationDbContext db, TimeProvider reloj, IAuditoriaDatosService auditoria)
     {
         _db = db;
         _reloj = reloj;
+        _auditoria = auditoria;
     }
 
     /// <summary>Cuántos nombres se muestran en cada ranking.</summary>
@@ -31,19 +34,7 @@ public sealed class EstadisticasService : IEstadisticasService
     public async Task<EstadisticasEmpleabilidadDto> ObtenerAsync(
         DateOnly? desde = null, DateOnly? hasta = null, CancellationToken ct = default)
     {
-        // ponytail: días en UTC (Chile está 3-4 h atrás); una solicitud de la noche puede caer en el
-        // día siguiente. Pasar a la zona America/Santiago si la OMIL lo nota en los cortes.
-        var solicitudes = _db.SolicitudesTalento.AsQueryable();
-        if (desde is { } d)
-        {
-            var inicio = new DateTimeOffset(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-            solicitudes = solicitudes.Where(s => s.FechaSolicitudUtc >= inicio);
-        }
-        if (hasta is { } h)
-        {
-            var fin = new DateTimeOffset(h.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-            solicitudes = solicitudes.Where(s => s.FechaSolicitudUtc < fin);
-        }
+        var solicitudes = SolicitudesEnRango(desde, hasta);
 
         var talentosEnVitrina = await _db.Vitrina.CountAsync(ct);
         var vecinosAprobados = await _db.Usuarios.CountAsync(u =>
@@ -140,6 +131,112 @@ public sealed class EstadisticasService : IEstadisticasService
             carreras,
             competencias,
             diasPrimeraGestion);
+    }
+
+    /// <summary>Solicitudes creadas entre desde y hasta (ambos incluidos; null = sin límite).</summary>
+    private IQueryable<SolicitudTalento> SolicitudesEnRango(DateOnly? desde, DateOnly? hasta)
+    {
+        // ponytail: días en UTC (Chile está 3-4 h atrás); una solicitud de la noche puede caer en el
+        // día siguiente. Pasar a la zona America/Santiago si la OMIL lo nota en los cortes.
+        var solicitudes = _db.SolicitudesTalento.AsQueryable();
+        if (desde is { } d)
+        {
+            var inicio = new DateTimeOffset(d.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            solicitudes = solicitudes.Where(s => s.FechaSolicitudUtc >= inicio);
+        }
+        if (hasta is { } h)
+        {
+            var fin = new DateTimeOffset(h.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            solicitudes = solicitudes.Where(s => s.FechaSolicitudUtc < fin);
+        }
+        return solicitudes;
+    }
+
+    /// <summary>
+    /// Libro con cuatro hojas: Resumen (las mismas cifras de <see cref="ObtenerAsync"/>, incluida la
+    /// regla de la Ley 21.015), Solicitudes del rango, Empresas y Talentos de la vitrina. Ninguna hoja
+    /// lleva nombre, RUN, correo ni teléfono de un vecino: los talentos van por código TAL y salen de
+    /// vw_cv_ciego, que ya excluye a quien no tiene consentimiento o no está aprobado.
+    /// </summary>
+    public async Task<byte[]> GenerarExcelAsync(int adminId, DateOnly? desde, DateOnly? hasta, CancellationToken ct = default)
+    {
+        var e = await ObtenerAsync(desde, hasta, ct);
+        var solicitudes = await SolicitudesEnRango(desde, hasta)
+            .OrderBy(s => s.Id)
+            .Select(s => new
+            {
+                s.PerfilLaboralId,
+                s.Empresa.RazonSocial,
+                s.Estado,
+                s.EtapaEmpresa,
+                s.FechaSolicitudUtc,
+                s.FechaUltimaActualizacionUtc,
+            })
+            .ToListAsync(ct);
+        var empresas = await _db.Empresas
+            .OrderBy(x => x.RazonSocial)
+            .Select(x => new { x.RazonSocial, x.RutEmpresa, x.EstadoValidacion, x.FechaRegistro })
+            .ToListAsync(ct);
+        var talentos = await _db.Vitrina
+            .OrderBy(t => t.CodigoTalento)
+            .Select(t => new { t.CodigoTalento, t.CarreraOcupacion, t.NivelEducacional, t.AnosExperiencia })
+            .ToListAsync(ct);
+
+        // ponytail: el libro se arma entero en memoria; sobra para miles de filas. Con cientos de miles,
+        // pasar a OpenXML en streaming (o al menos quitar AdjustToContents).
+        using var libro = new XLWorkbook();
+        var resumen = new List<object?[]>
+        {
+            new object?[] { "Desde", desde?.ToString("yyyy-MM-dd") ?? "Sin límite" },
+            new object?[] { "Hasta", hasta?.ToString("yyyy-MM-dd") ?? "Sin límite" },
+            new object?[] { "Generado (UTC)", e.GeneradoUtc.UtcDateTime },
+            new object?[] { "Talentos en vitrina (hoy)", e.TalentosEnVitrina },
+            new object?[] { "Vecinos aprobados (hoy)", e.VecinosAprobados },
+            new object?[] { "Empresas aprobadas (hoy)", e.EmpresasAprobadas },
+            new object?[] { "Solicitudes del rango", e.SolicitudesTotales },
+        };
+        resumen.AddRange(e.SolicitudesPorEstado.Select(p => new object?[] { $"Solicitudes {p.Key}", p.Value }));
+        resumen.Add(["Tasa de contratación", e.TasaContratacion]);
+        resumen.Add(["Días promedio a la contratación", e.DiasPromedioSolicitudAContratacion]);
+        resumen.Add(["Días promedio a la primera gestión OMIL", e.DiasPromedioPrimeraGestion]);
+        // Misma regla que el panel: todo el período y oculta de 1 a 4 (dato de salud).
+        resumen.Add(["Contratados Ley 21.015 (todo el período)",
+            e.ContratadosLey21015 is { } ley ? ley : $"Entre 1 y {UmbralSupresion} (oculto)"]);
+        resumen.Add(["Hojas Empresas y Talentos", "Total actual, sin acotar por fecha"]);
+        resumen.AddRange(e.CarrerasMasSolicitadas.Select(c => new object?[] { $"Carrera solicitada: {c.Nombre}", c.Cantidad }));
+        resumen.AddRange(e.CompetenciasMasSolicitadas.Select(c => new object?[] { $"Competencia solicitada: {c.Nombre}", c.Cantidad }));
+        Hoja(libro, "Resumen", ["Indicador", "Valor"], resumen);
+        Hoja(libro, "Solicitudes", ["Código talento", "Empresa", "Estado", "Etapa empresa", "Fecha solicitud (UTC)", "Última actualización (UTC)"],
+            solicitudes.Select(s => new object?[]
+            {
+                CodigoTalento.Formatear(s.PerfilLaboralId), s.RazonSocial, s.Estado, s.EtapaEmpresa,
+                s.FechaSolicitudUtc.UtcDateTime, s.FechaUltimaActualizacionUtc.UtcDateTime,
+            }));
+        Hoja(libro, "Empresas", ["Razón social", "RUT", "Estado", "Fecha registro (UTC)"],
+            empresas.Select(x => new object?[] { x.RazonSocial, x.RutEmpresa, x.EstadoValidacion, x.FechaRegistro }));
+        Hoja(libro, "Talentos", ["Código talento", "Carrera u ocupación", "Nivel educacional", "Años de experiencia"],
+            talentos.Select(t => new object?[] { t.CodigoTalento, t.CarreraOcupacion, t.NivelEducacional, t.AnosExperiencia }));
+
+        using var salida = new MemoryStream();
+        libro.SaveAs(salida);
+        await _auditoria.RegistrarAsync(adminId, Roles.AdminOmil, "Exportacion", "ReporteExcel",
+            $"{desde?.ToString("yyyy-MM-dd") ?? "inicio"}..{hasta?.ToString("yyyy-MM-dd") ?? "hoy"}", "ReporteGestionOMIL", ct);
+        return salida.ToArray();
+    }
+
+    // Value con texto lo guarda como texto, nunca como fórmula: "=HYPERLINK(...)" de una razón social no se ejecuta.
+    private static void Hoja(XLWorkbook libro, string nombre, string[] encabezados, IEnumerable<object?[]> filas)
+    {
+        var hoja = libro.Worksheets.Add(nombre);
+        for (var c = 0; c < encabezados.Length; c++) hoja.Cell(1, c + 1).Value = encabezados[c];
+        hoja.Row(1).Style.Font.Bold = true;
+        var f = 2;
+        foreach (var fila in filas)
+        {
+            for (var c = 0; c < fila.Length; c++) hoja.Cell(f, c + 1).Value = XLCellValue.FromObject(fila[c]);
+            f++;
+        }
+        hoja.Columns().AdjustToContents();
     }
 
     /// <summary>0 se informa tal cual; de 1 a <see cref="UmbralSupresion"/> se oculta (null).</summary>
