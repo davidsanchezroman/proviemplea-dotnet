@@ -121,9 +121,12 @@ const Login = () => {
                 <div className="w-full max-w-md space-y-8">
 
                     {/* Logo mobile */}
+                    {/* El logo es claro: en móvil va sobre el azul institucional para que se lea. */}
                     <div className="lg:hidden flex justify-center">
-                        <img src="/images/logo-proviemplea.png" alt="ProviEmplea"
-                            className="h-12 w-auto" />
+                        <div className="rounded-2xl px-5 py-3" style={{ backgroundColor: '#0F243E' }}>
+                            <img src="/images/logo-proviemplea.png" alt="ProviEmplea"
+                                className="h-12 w-auto" style={{ mixBlendMode: 'screen' }} />
+                        </div>
                     </div>
 
                     {/* Header */}
