@@ -289,7 +289,8 @@ const Login = () => {
                     </div>
 
                     {/* Links registro */}
-                    <div className="grid grid-cols-3 gap-3">
+                    {/* Las cuentas OMIL no se registran aquí: las crea la municipalidad (BL-121). */}
+                    <div className="grid grid-cols-2 gap-3">
                         <Link to="/registro/talento"
                             className="flex items-center justify-center py-2.5 px-4 rounded-xl
       border-2 text-xs font-semibold transition-all hover:bg-slate-50"
@@ -301,12 +302,6 @@ const Login = () => {
       border-2 text-xs font-semibold transition-all hover:bg-slate-50"
                             style={{ borderColor: '#4198B4', color: '#4198B4' }}>
                             Soy empresa
-                        </Link>
-                        <Link to="/registro/omil"
-                            className="flex items-center justify-center py-2.5 px-4 rounded-xl
-      border-2 text-xs font-semibold transition-all hover:bg-slate-50"
-                            style={{ borderColor: '#22C55E', color: '#22C55E' }}>
-                            OMIL Municipal
                         </Link>
                     </div>
 
