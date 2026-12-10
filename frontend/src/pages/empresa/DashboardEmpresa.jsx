@@ -54,10 +54,10 @@ const DashboardEmpresa = () => {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="flex-1 space-y-6">
+                    <main className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
 
                         {/* Header */}
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between max-sm:flex-col max-sm:items-start max-sm:gap-3">
                             <div>
                                 <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
                                     Bienvenido/a{identidad?.razonSocial ? `, ${identidad.razonSocial}` : ' 👋'}
