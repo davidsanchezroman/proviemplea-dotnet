@@ -36,7 +36,8 @@ public record VecinoDetalleAdminDto(
     string? Direccion,
     bool TienePerfil,
     IReadOnlyList<ComprobanteDto> Comprobantes,
-    IReadOnlyList<HistorialValidacionDto> Historial);
+    IReadOnlyList<HistorialValidacionDto> Historial,
+    int? ComunaId);
 
 public record EmpresaAdminDto(
     int Id, string RutEmpresa, string RazonSocial, string Rubro, string? TipoEmpresa, string? DominioCorreo,
@@ -46,4 +47,7 @@ public record EmpresaDetalleAdminDto(
     EmpresaAdminDto Empresa,
     string? Beneficios,
     IReadOnlyList<MiembroEmpresaDto> Usuarios,
-    IReadOnlyList<HistorialValidacionDto> Historial);
+    IReadOnlyList<HistorialValidacionDto> Historial,
+    int SectorIndustrialId,
+    string? ResenaEmpresa,
+    string? ModalidadContratacion);
