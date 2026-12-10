@@ -2,6 +2,7 @@
 // Crea vecinos nuevos con correo @e2e.invalid para no tocar los datos de demo y los
 // rechaza al terminar. Las pruebas no dependen de que María Contreras siga Pendiente
 // (la OMIL puede aprobarla en una demo en vivo).
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { API, api, registrarVecinoE2E as registrarVecinoPrueba, sesion, tokenDe } from '../soporte.js';
 
@@ -105,6 +106,20 @@ test.describe('Panel OMIL', () => {
     await page.getByLabel('Desde').fill('2020-01-01');
     expect((await (await acotada).json()).solicitudesTotales).toBe(0);
     await expect(page.getByRole('region', { name: 'Competencias más solicitadas' })).toContainText('Sin solicitudes en el período');
+  });
+
+  test('E2E-67 Exportación descarga el reporte Excel real del rango', async ({ page }) => {
+    await page.goto('/admin/exportacion');
+    await page.getByLabel('Hasta').fill('2026-12-31');
+    await page.getByLabel('Desde').fill('2026-11-01');
+    const descarga = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Descargar Excel' }).click();
+    const archivo = await descarga;
+    expect(archivo.suggestedFilename()).toBe('proviemplea-reporte_2026-11-01_2026-12-31.xlsx');
+    const bytes = readFileSync(await archivo.path());
+    expect(bytes.subarray(0, 2).toString('latin1')).toBe('PK');   // un .xlsx es un zip
+    // Los formatos simulados se retiraron.
+    await expect(page.getByRole('button', { name: 'CSV' })).toHaveCount(0);
   });
 
   test('E2E-56 el envío manual de talentos se retiró y lleva a Seguimiento', async ({ page }) => {
