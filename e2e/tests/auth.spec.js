@@ -84,6 +84,18 @@ test.describe('Protección de rutas por rol', () => {
   });
 });
 
+// Con sesión activa, /login lleva al panel del rol en vez de mostrar el formulario.
+for (const [rol, panel] of [['vecino', 'talento'], ['empresa', 'empresa'], ['admin', 'admin']]) {
+  test.describe(`Login con sesión (${rol})`, () => {
+    test.use({ storageState: sesion(rol) });
+
+    test(`E2E-75 ${rol} con sesión que abre /login va a su panel`, async ({ page }) => {
+      await page.goto('/login');
+      await expect(page).toHaveURL(new RegExp(`/${panel}/dashboard$`));
+    });
+  });
+}
+
 test.describe('Identidad en la barra superior', () => {
   // La barra muestra quién inició sesión (pedido del usuario, 08/12); el nombre llega de
   // /api/auth/sesion y no se guarda en localStorage.
