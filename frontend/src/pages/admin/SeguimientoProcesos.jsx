@@ -94,7 +94,7 @@ const SeguimientoProcesos = () => {
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="min-w-0 flex-1 space-y-6">
+                    <main className="min-w-0 flex-1 max-lg:pb-20 space-y-6">
                         <header className="flex flex-wrap items-start justify-between gap-4">
                             <div>
                                 <h1 className="text-2xl font-black text-[#0F243E]">Seguimiento de intermediaciones</h1>
@@ -176,7 +176,7 @@ const SeguimientoProcesos = () => {
                                     id="filtro-estado-omil"
                                     value={estado}
                                     onChange={event => { setEstado(event.target.value); setPagina(1); }}
-                                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#4198B4]"
+                                    className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#4198B4] max-lg:max-w-full"
                                 >
                                     <option value="">Todos los estados</option>
                                     {Object.entries(ESTADOS_INTERMEDIACION).map(([valor, config]) => (
@@ -190,7 +190,7 @@ const SeguimientoProcesos = () => {
                                             id="filtro-empresa-omil"
                                             value={empresaId}
                                             onChange={event => { setEmpresaId(event.target.value); setPagina(1); }}
-                                            className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#4198B4]"
+                                            className="rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-[#4198B4] max-lg:max-w-full"
                                         >
                                             <option value="">Todas las empresas</option>
                                             {empresas.map(e => (
