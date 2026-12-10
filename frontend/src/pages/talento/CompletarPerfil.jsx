@@ -131,7 +131,7 @@ const CompletarPerfil = () => {
             <div className="max-w-7xl mx-auto px-4 py-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="flex-1">
+                    <main className="flex-1 max-lg:min-w-0 max-lg:pb-20">
                         <h1 className="text-2xl font-black text-[#0F243E]">Completar perfil laboral</h1>
                         <p className="text-sm text-slate-500 mb-6">Estos datos alimentan el CV ciego de la vitrina.</p>
                         {exito && <div role="status" className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-green-200 bg-green-50 p-4 text-green-700"><CheckCircle className="h-5 w-5" />Perfil guardado correctamente. <Link to="/talento/antecedentes" className="font-bold underline">Agregar educación y experiencia</Link></div>}
