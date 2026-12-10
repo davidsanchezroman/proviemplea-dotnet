@@ -21,4 +21,13 @@ test.describe('Páginas públicas', () => {
     await page.goto('/empresa/vitrina');
     await expect(page).toHaveURL(/\/login$/);
   });
+
+  test('E2E-74 sin rutas del vecino abiertas ni registro OMIL (BL-121)', async ({ page }) => {
+    await page.goto('/talento/archivos');
+    await expect(page).toHaveURL(/\/login$/);
+    // El registro OMIL no existe: las cuentas las crea la municipalidad.
+    await expect(page.locator('a[href="/registro/omil"]')).toHaveCount(0);
+    await page.goto('/talento/validacion');
+    await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+  });
 });
