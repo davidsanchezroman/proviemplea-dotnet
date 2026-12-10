@@ -253,6 +253,9 @@ export const adminService = {
     getVecino: (id) => api.get(`/admin/vecinos/${id}`),
     getComprobante: (id) => api.get(`/admin/comprobantes/${id}/archivo`, { responseType: 'blob' }),
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
+    // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; sin RUN, correo ni estado).
+    rectificarVecino: (id, datos) => api.put(`/admin/vecinos/${id}`, datos),
+    rectificarEmpresa: (id, datos) => api.put(`/admin/empresas/${id}`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),
     // Reporte Excel de gestión (T-10): blob; la API audita cada descarga.
