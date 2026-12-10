@@ -88,6 +88,25 @@ public sealed record ActualizarDatosTitularDto
     public int ComunaId { get; init; }
 }
 
+/// <summary>
+/// Rectificación que la OMIL hace a pedido del vecino (T-06). Lista blanca: sin RUN, correo,
+/// consentimientos ni estado; esos los cambia solo el titular o la validación OMIL.
+/// </summary>
+public sealed record RectificarVecinoDto
+{
+    [Required, StringLength(150, MinimumLength = 3)]
+    public required string NombreCompleto { get; init; }
+
+    [Phone, StringLength(20)]
+    public string? Telefono { get; init; }
+
+    [StringLength(250)]
+    public string? Direccion { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int ComunaId { get; init; }
+}
+
 /// <summary>Solicitud recibida para anonimizar la cuenta y sus datos vinculables.</summary>
 public sealed record SolicitudAnonimizacionDto(
     int Id,
