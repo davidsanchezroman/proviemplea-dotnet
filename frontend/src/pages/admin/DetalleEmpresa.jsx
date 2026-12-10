@@ -2,9 +2,14 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { adminService } from '../../services/api';
+import { adminService, catalogoService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ArrowLeft, Building2, Loader2, Mail, Users, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, Building2, Edit, Loader2, Mail, Users, CheckCircle, XCircle } from 'lucide-react';
+
+const TIPOS = ['Micro', 'Pequeña', 'Mediana', 'Grande', 'Sin fines de lucro', 'Pública'];
+const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
+    || err.response?.data?.detail || err.response?.data?.title;
+const inputClass = 'mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm';
 
 const DetalleEmpresa = () => {
     const { id } = useParams();
@@ -13,6 +18,9 @@ const DetalleEmpresa = () => {
     const [loading, setLoading] = useState(true);
     const [motivo, setMotivo] = useState('');
     const [mensaje, setMensaje] = useState('');
+    const [form, setForm] = useState(null);
+    const [rubros, setRubros] = useState([]);
+    const [guardando, setGuardando] = useState(false);
 
     useEffect(() => {
         adminService.getEmpresa(id)
@@ -35,6 +43,44 @@ const DetalleEmpresa = () => {
         }
     };
 
+    // T-06: corrección a pedido de la empresa. El RUT, los correos y el estado no se editan aquí.
+    const editar = async () => {
+        if (!rubros.length) {
+            try {
+                setRubros((await catalogoService.getRubros()).data || []);
+            } catch {
+                setMensaje('No fue posible cargar los rubros. Intenta nuevamente.');
+                return;
+            }
+        }
+        const e = detalle.empresa;
+        setForm({ razonSocial: e.razonSocial, sectorIndustrialId: detalle.sectorIndustrialId.toString(), tipoEmpresa: e.tipoEmpresa || '', beneficios: detalle.beneficios || '' });
+        setMensaje('');
+    };
+
+    const guardar = async (ev) => {
+        ev.preventDefault();
+        setGuardando(true);
+        try {
+            await adminService.rectificarEmpresa(id, {
+                ...form,
+                sectorIndustrialId: Number(form.sectorIndustrialId),
+                beneficios: form.beneficios || null,
+                // Se conservan tal cual: la OMIL no los edita desde esta ficha.
+                resenaEmpresa: detalle.resenaEmpresa,
+                modalidadContratacion: detalle.modalidadContratacion,
+            });
+            const res = await adminService.getEmpresa(id);
+            setDetalle(res.data);
+            setForm(null);
+            setMensaje('Datos corregidos. La corrección quedó registrada en la auditoría.');
+        } catch (err) {
+            setMensaje(errorApi(err) || 'No fue posible corregir los datos.');
+        } finally {
+            setGuardando(false);
+        }
+    };
+
     if (loading) return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="flex h-96 items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div></div>;
     if (!detalle) return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="p-8">Empresa no encontrada.</div></div>;
 
@@ -50,7 +96,7 @@ const DetalleEmpresa = () => {
                             <button onClick={() => navigate('/admin/empresas')} className="p-2 rounded-xl border border-slate-200"><ArrowLeft className="w-4 h-4" /></button>
                             <div><h1 className="text-2xl font-black text-[#0F243E]">Detalle de empresa</h1><p className="text-sm text-slate-500">Validación OMIL</p></div>
                         </div>
-                        {mensaje && <div className="p-4 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-700">{mensaje}</div>}
+                        {mensaje && <div role="status" className="p-4 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-700">{mensaje}</div>}
 
                         <div className="bg-white rounded-2xl border border-slate-100 p-6 flex items-center gap-5">
                             <div className="w-16 h-16 rounded-2xl bg-[#0F243E] text-white flex items-center justify-center text-2xl font-black">{empresa.razonSocial.charAt(0)}</div>
@@ -72,6 +118,41 @@ const DetalleEmpresa = () => {
                                 </div>
                             </div>
                         </div>
+
+                        {!form && (
+                            <button type="button" onClick={editar} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
+                                <Edit className="w-4 h-4" aria-hidden="true" /> Corregir datos
+                            </button>
+                        )}
+                        {form && (
+                            <form onSubmit={guardar} aria-label="Corregir datos de la empresa" className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
+                                <p className="font-bold text-sm text-[#0F243E]">Corregir datos a pedido de la empresa</p>
+                                <p className="text-xs text-slate-500">El RUT y los correos no se modifican desde la OMIL.</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <label className="text-xs font-semibold text-slate-600">Razón social
+                                        <input autoFocus required minLength={2} maxLength={150} value={form.razonSocial} onChange={e => setForm({ ...form, razonSocial: e.target.value })} className={inputClass} />
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Rubro
+                                        <select required value={form.sectorIndustrialId} onChange={e => setForm({ ...form, sectorIndustrialId: e.target.value })} className={inputClass}>
+                                            {rubros.map(r => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Tipo de empresa
+                                        <select required value={form.tipoEmpresa} onChange={e => setForm({ ...form, tipoEmpresa: e.target.value })} className={inputClass}>
+                                            <option value="">Selecciona un tipo</option>
+                                            {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Beneficios
+                                        <textarea maxLength={500} value={form.beneficios} onChange={e => setForm({ ...form, beneficios: e.target.value })} className={inputClass} />
+                                    </label>
+                                </div>
+                                <div className="flex gap-3">
+                                    <button type="submit" disabled={guardando} className="px-4 py-2 rounded-xl bg-[#287A96] text-white text-sm font-bold disabled:opacity-60">Guardar corrección</button>
+                                    <button type="button" onClick={() => setForm(null)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600">Cancelar</button>
+                                </div>
+                            </form>
+                        )}
 
                         {detalle.beneficios && <div className="bg-white rounded-2xl border border-slate-100 p-5"><p className="font-bold text-sm text-[#0F243E] mb-2">Beneficios</p><p className="text-sm text-slate-600">{detalle.beneficios}</p></div>}
 
