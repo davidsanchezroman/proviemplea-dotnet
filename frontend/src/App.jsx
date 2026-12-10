@@ -41,7 +41,6 @@ const CompletarPerfil = lazy(() => import('./pages/talento/CompletarPerfil'));
 const Antecedentes = lazy(() => import('./pages/talento/Antecedentes'));
 const CVCiego = lazy(() => import('./pages/talento/CVCiego'));
 const MisSolicitudes = lazy(() => import('./pages/talento/MisSolicitudes'));
-const ValidacionCuenta = lazy(() => import('./pages/talento/ValidacionCuenta'));
 const CargaArchivos = lazy(() => import('./pages/talento/CargaArchivos'));
 const Mensajes = lazy(() => import('./pages/talento/Mensajes'));
 const Ayuda = lazy(() => import('./pages/talento/Ayuda'));
@@ -88,8 +87,8 @@ function App() {
               <PrivateRoute><PrivacidadCuenta /></PrivateRoute>} />
 
             {/* Talento */}
-            <Route path="/talento/validacion" element={<ValidacionCuenta />} />
-            <Route path="/talento/archivos" element={<CargaArchivos />} />
+            <Route path="/talento/archivos" element={
+              <PrivateRoute roles={[ROLES.TALENTO]}><CargaArchivos /></PrivateRoute>} />
             <Route path="/talento/dashboard" element={
               <PrivateRoute roles={[ROLES.TALENTO]}><DashboardTalento /></PrivateRoute>} />
             <Route path="/talento/perfil" element={
