@@ -20,5 +20,9 @@ export default defineConfig({
     video: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /movil\.spec\.js/ },
+    // Diseño móvil (BL-120): solo su spec, para no repetir los logins ni los datos de prueba.
+    { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /movil\.spec\.js/ },
+  ],
 });
