@@ -89,7 +89,7 @@ const MisSolicitudes = () => {
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="min-w-0 flex-1 space-y-6">
+                    <main className="min-w-0 flex-1 max-lg:pb-20 space-y-6">
                         <header className="flex flex-wrap items-end justify-between gap-4">
                             <div>
                                 <h1 className="text-2xl font-black text-[#0F243E]">Mis procesos</h1>
