@@ -9,7 +9,7 @@ const CargaArchivos = () => (
         <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
             <div className="flex gap-8">
                 <Sidebar />
-                <main className="flex-1 space-y-6">
+                <main className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
                     <header>
                         <h1 className="text-2xl font-black text-[#0F243E]">Documentación</h1>
                         <p className="mt-1 text-sm text-slate-500">
