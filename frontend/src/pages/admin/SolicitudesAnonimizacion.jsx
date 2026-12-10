@@ -87,7 +87,7 @@ const SolicitudesAnonimizacion = () => {
             <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
                 <div className="flex gap-8">
                     <Sidebar />
-                    <main className="min-w-0 flex-1 space-y-6">
+                    <main className="min-w-0 flex-1 max-lg:pb-20 space-y-6">
                         <header>
                             <h1 className="text-2xl font-black text-[#0F243E]">Solicitudes de anonimización</h1>
                             <p className="mt-1 text-sm text-slate-500">
@@ -192,7 +192,7 @@ const SolicitudesAnonimizacion = () => {
                         role="dialog"
                         aria-modal="true"
                         aria-labelledby="dialogo-anonimizacion-titulo"
-                        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
+                        className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl max-lg:max-h-[90vh] max-lg:overflow-y-auto max-lg:overscroll-contain"
                     >
                         <div className="mb-4 flex items-start justify-between gap-4">
                             <div>
