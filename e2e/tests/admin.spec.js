@@ -122,6 +122,44 @@ test.describe('Panel OMIL', () => {
     await expect(page.getByRole('button', { name: 'CSV' })).toHaveCount(0);
   });
 
+  test('E2E-68 la OMIL corrige los datos de un vecino y cambiar la comuna lo deja Pendiente', async ({ page }) => {
+    const vecino = await registrarVecinoPrueba();
+    const admin = tokenDe('admin');
+    try {
+      expect((await api(admin, 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Aprobada' })).status).toBe(200);
+      await page.goto(`/admin/talentos/${vecino.id}`);
+      await page.getByRole('button', { name: 'Corregir datos' }).click();
+      const form = page.getByRole('form', { name: 'Corregir datos del vecino' });
+      await expect(form.getByLabel('Nombre completo')).toHaveValue('Vecino Prueba E2E');
+      await form.getByLabel('Teléfono').fill('+56 9 2222 3333');
+      await form.getByLabel('Comuna').selectOption({ label: 'Ñuñoa' });
+      await expect(form.getByRole('alert')).toContainText('vuelve a Pendiente');
+      await form.getByRole('button', { name: 'Guardar corrección' }).click();
+
+      await expect(page.getByText('Datos corregidos.')).toBeVisible();
+      await expect(page.getByText('+56 9 2222 3333')).toBeVisible();
+      await expect(page.getByText(/RUN .* · Pendiente/)).toBeVisible();
+      await expect(page.getByText('Motivo: Comuna rectificada por la OMIL: revalidar la residencia.')).toBeVisible();
+    } finally {
+      const r = await api(admin, 'PATCH', `/admin/vecinos/${vecino.id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
+      expect(r.status).toBe(200);
+    }
+  });
+
+  test('E2E-69 la ficha de empresa abre la corrección con los datos actuales sin RUT', async ({ page }) => {
+    const { body } = await api(tokenDe('admin'), 'GET', '/admin/empresas?estado=Aprobada&tamanoPagina=1');
+    const empresa = body.resultados[0];
+    await page.goto(`/admin/empresas/${empresa.id}`);
+    await page.getByRole('button', { name: 'Corregir datos' }).click();
+    const form = page.getByRole('form', { name: 'Corregir datos de la empresa' });
+    await expect(form.getByLabel('Razón social')).toHaveValue(empresa.razonSocial);
+    await expect(form.getByLabel('Rubro')).not.toHaveValue('');
+    await expect(form.getByLabel(/RUT/)).toHaveCount(0);
+    await form.getByRole('button', { name: 'Cancelar' }).click();   // sin guardar: no toca los datos demo
+    await expect(form).toHaveCount(0);
+  });
+
   test('E2E-56 el envío manual de talentos se retiró y lleva a Seguimiento', async ({ page }) => {
     await page.goto('/admin/envio-talentos');
     await expect(page).toHaveURL(/\/admin\/seguimiento$/);
