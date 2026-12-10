@@ -114,11 +114,38 @@ public class EmpresaService : IEmpresaService
         if (membresia is null) return Resultado<EmpresaPerfilDto>.NoEncontrado(MensajeSinEmpresa);
         if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<EmpresaPerfilDto>.Prohibido(MensajeSoloAdministrador);
 
-        var sector = await _db.CategoriasEmpleo.FindAsync([dto.SectorIndustrialId], ct);
-        if (sector is null)
-            return Resultado<EmpresaPerfilDto>.Invalido(nameof(dto.SectorIndustrialId), "El rubro indicado no existe.");
+        if (!await AplicarAsync(membresia.Empresa, dto, ct))
+            return Resultado<EmpresaPerfilDto>.Invalido(nameof(dto.SectorIndustrialId), MensajeRubroInexistente);
+        AgregarAuditoria(usuarioId, membresia.Rol, "Rectificacion", "Empresa", membresia.EmpresaId.ToString(), "GestionCuenta");
+        await _db.SaveChangesAsync(ct);
 
-        var empresa = membresia.Empresa;
+        return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
+    }
+
+    /// <summary>
+    /// La OMIL corrige el perfil de una empresa a su pedido (T-06): los mismos campos que edita su
+    /// administrador; nunca el RUT, los correos ni el estado de validación.
+    /// </summary>
+    public async Task<Resultado<bool>> RectificarPorOmilAsync(int adminId, int empresaId, ActualizarEmpresaDto dto, CancellationToken ct = default)
+    {
+        var empresa = await _db.Empresas.Include(e => e.Usuario).SingleOrDefaultAsync(e => e.Id == empresaId, ct);
+        if (empresa is null) return Resultado<bool>.NoEncontrado("No existe una empresa con ese id.");
+        // Igual que con el vecino: una cuenta desactivada (p. ej. con anonimización pedida) no se edita.
+        if (!empresa.Usuario.Activo) return Resultado<bool>.Prohibido("La cuenta está bloqueada para cambios.");
+        if (!await AplicarAsync(empresa, dto, ct))
+            return Resultado<bool>.Invalido(nameof(dto.SectorIndustrialId), MensajeRubroInexistente);
+        AgregarAuditoria(adminId, Roles.AdminOmil, "Rectificacion", "Empresa", empresaId.ToString(), "RectificacionOMIL");
+        await _db.SaveChangesAsync(ct);
+        return Resultado<bool>.Ok(true);
+    }
+
+    private const string MensajeRubroInexistente = "El rubro indicado no existe.";
+
+    /// <summary>Copia los campos editables; false si el rubro no existe (no cambia nada).</summary>
+    private async Task<bool> AplicarAsync(Empresa empresa, ActualizarEmpresaDto dto, CancellationToken ct)
+    {
+        var sector = await _db.CategoriasEmpleo.FindAsync([dto.SectorIndustrialId], ct);
+        if (sector is null) return false;
         empresa.RazonSocial = dto.RazonSocial.Trim();
         empresa.SectorIndustrialId = sector.Id;
         empresa.SectorIndustrial = sector;
@@ -126,10 +153,7 @@ public class EmpresaService : IEmpresaService
         empresa.Beneficios = Limpiar(dto.Beneficios);
         empresa.ResenaEmpresa = Limpiar(dto.ResenaEmpresa);
         empresa.ModalidadContratacion = dto.ModalidadContratacion;
-        AgregarAuditoria(usuarioId, membresia.Rol, "Rectificacion", "Empresa", empresa.Id.ToString(), "GestionCuenta");
-        await _db.SaveChangesAsync(ct);
-
-        return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
+        return true;
     }
 
     // ponytail: el logo se guarda junto a los comprobantes (mismo almacenamiento y directorio, nombre
