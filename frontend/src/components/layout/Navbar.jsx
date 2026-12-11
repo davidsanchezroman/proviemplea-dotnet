@@ -142,11 +142,11 @@ const Navbar = () => {
                     </button>
                     <Link to="/">
                         <img src="/images/logo-proviemplea.png" alt="ProviEmplea"
-                            className="h-10 w-auto max-sm:h-8" style={{ mixBlendMode: 'screen' }} />
+                            className="h-10 w-auto max-sm:h-8 min-w-16 object-contain" style={{ mixBlendMode: 'screen' }} />
                     </Link>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 sm:gap-2">
 
                         {/* Avisos del vecino (empresa y OMIL aún no tienen mensajería, BL-04) */}
                         {esTalento() && <Link to="/talento/mensajes"
@@ -258,13 +258,13 @@ const Navbar = () => {
                             )}
                         </div>
 
-                        <div className="w-px h-6 bg-white/20 mx-1" />
+                        <div className="w-px h-6 bg-white/20 mx-1 max-sm:hidden" />
 
                         {/* Menú usuario */}
                         <div className="relative">
                             <button
                                 onClick={() => { setSubmenuAbierto(!submenuAbierto); setNotifAbierto(false); }}
-                                className="flex items-center gap-2.5 px-3 py-2 rounded-lg
+                                className="flex items-center gap-2.5 px-2 sm:px-3 py-2 rounded-lg
                   text-gray-300 hover:bg-white/10 transition-colors"
                                 aria-expanded={submenuAbierto}
                                 aria-label={nombre ? `Mi cuenta: ${nombre}, ${getRolLabel()}` : 'Mi cuenta'}>
@@ -281,7 +281,7 @@ const Navbar = () => {
                                         {getRolLabel()}
                                     </p>
                                 </div>
-                                <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+                                <ChevronDown className="w-3.5 h-3.5 text-gray-400 max-sm:hidden" />
                             </button>
 
                             {submenuAbierto && (
