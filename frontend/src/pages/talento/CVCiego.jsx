@@ -108,13 +108,13 @@ const CVCiego = () => {
                                 style={{ background: 'linear-gradient(135deg, #0F243E, #4198B4)' }}>
                                 <div className="flex items-start justify-between">
                                     <div>
-                                        <div className="flex items-center gap-2 mb-3">
-                                            <span className="bg-white/20 text-white text-xs font-black
+                                        <div className="flex flex-wrap items-center gap-2 mb-3">
+                                            <span className="bg-white/20 text-white text-xs font-black whitespace-nowrap
                         px-2.5 py-1 rounded-lg uppercase tracking-wider">
                                                 CV Ciego
                                             </span>
                                             {aprobado ? (
-                                                <span className="bg-green-400/20 text-green-300 text-xs font-bold px-2.5 py-1 rounded-lg">
+                                                <span className="bg-green-400/20 text-green-300 text-xs font-bold px-2.5 py-1 rounded-lg whitespace-nowrap">
                                                     ✓ Verificado OMIL
                                                 </span>
                                             ) : (
