@@ -138,7 +138,7 @@ const Landing = () => {
                     </section>
 
                     {/* MÉTRICAS */}
-                    <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
                             { count: '12.000+', label: 'Vecinos registrados', icon: Users, color: '#4198B4' },
                             { count: '450+', label: 'Empresas activas', icon: Building2, color: '#6366f1' },
@@ -238,7 +238,7 @@ const Landing = () => {
 
 
                     {/* CV CIEGO */}
-                    <section style={{ backgroundColor: '#0F243E' }} className="text-white rounded-3xl p-8 sm:p-14 shadow-xl border border-white/10">
+                    <section style={{ backgroundColor: '#0F243E' }} className="text-white rounded-3xl p-6 sm:p-14 shadow-xl border border-white/10">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
                             <div className="space-y-6">
                                 <span className="font-bold text-xs uppercase px-3 py-1 rounded-md inline-block border" style={{ backgroundColor: 'rgba(65,152,180,0.2)', color: '#4198B4', borderColor: 'rgba(65,152,180,0.3)' }}>
@@ -246,7 +246,7 @@ const Landing = () => {
                                 </span>
                                 <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">El valor del Currículum Ciego</h2>
                                 <p className="text-sm text-slate-300 leading-relaxed">ProviEmplea promueve procesos de selección más justos al ocultar información personal.</p>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="bg-black/20 p-4 rounded-xl border border-red-500/10">
                                         <span className="text-red-400 font-bold text-xs block uppercase mb-2">❌ Se oculta</span>
                                         <ul className="text-xs text-slate-300 space-y-1">{['Nombre completo', 'Edad', 'Género', 'Dirección', 'Fotografía'].map(i => <li key={i}>• {i}</li>)}</ul>
