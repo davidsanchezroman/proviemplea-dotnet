@@ -83,6 +83,26 @@ test.describe('móvil sin desborde', () => {
   }
 });
 
+test('E2E-76 la landing a 360 px apila métricas y CV ciego sin desborde', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/');
+  const pares = [
+    [page.getByText('Vecinos registrados', { exact: true }).locator('xpath=../..'),
+      page.getByText('Empresas activas', { exact: true }).locator('xpath=../..')],
+    [page.getByText('❌ Se oculta').locator('xpath=..'), page.getByText('✔ Se muestra').locator('xpath=..')],
+  ];
+  for (const [a, b] of pares) {
+    const [ca, cb] = [await a.boundingBox(), await b.boundingBox()];
+    expect(cb.x, 'apiladas en una columna').toBe(ca.x);
+    expect(cb.y).toBeGreaterThan(ca.y);
+    for (const caja of [a, b]) {
+      // El texto no sale de la caja (12.000+, "Disponibilidad").
+      expect(await caja.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+  }
+  await sinDesborde(page);
+});
+
 test.describe('escritorio desde 1024 px', () => {
   test.use({ storageState: sesion('admin'), viewport: { width: 1024, height: 768 }, isMobile: false, hasTouch: false });
 
