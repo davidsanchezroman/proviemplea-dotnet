@@ -94,7 +94,7 @@ const RegistroTalento = () => {
                         <option value="">Seleccione comuna</option>
                         {comunas.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                     </select>
-                    <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e => setComprobante(e.target.files?.[0] || null)} required className="text-sm" />
+                    <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={e => setComprobante(e.target.files?.[0] || null)} required className="text-sm w-full min-w-0" />
                     <input name="password" type="password" value={form.password} onChange={cambiar} required placeholder="Contrasena" className="border border-slate-200 rounded-xl px-4 py-3 text-sm" />
                     <input name="confirmarPassword" type="password" value={form.confirmarPassword} onChange={cambiar} required placeholder="Confirmar contrasena" className="border border-slate-200 rounded-xl px-4 py-3 text-sm" />
                     {politica && (
