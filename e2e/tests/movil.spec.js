@@ -103,6 +103,21 @@ test('E2E-76 la landing a 360 px apila métricas y CV ciego sin desborde', async
   await sinDesborde(page);
 });
 
+test('E2E-77 la tarjeta del hero a 280 px y letra al 125 % no se desborda', async ({ page }) => {
+  await page.setViewportSize({ width: 280, height: 800 });
+  await page.goto('/');
+  // Simula la letra grande del sistema en el celular.
+  await page.evaluate(() => { document.documentElement.style.fontSize = '125%'; });
+  const fuera = await page.getByText('Selección justa').locator('xpath=..').evaluate((c) => {
+    const r = c.getBoundingClientRect();
+    return [...c.querySelectorAll('*')].filter((e) => {
+      const q = e.getBoundingClientRect();
+      return q.right > r.right + 0.5 || q.left < r.left - 0.5;
+    }).map((e) => e.textContent.trim().slice(0, 30));
+  });
+  expect(fuera, 'texto fuera de la tarjeta').toEqual([]);
+});
+
 test.describe('escritorio desde 1024 px', () => {
   test.use({ storageState: sesion('admin'), viewport: { width: 1024, height: 768 }, isMobile: false, hasTouch: false });
 
