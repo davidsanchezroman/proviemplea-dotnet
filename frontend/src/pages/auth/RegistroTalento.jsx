@@ -57,7 +57,9 @@ const RegistroTalento = () => {
             setExito(true);
         } catch (err) {
             const data = err.response?.data;
-            setError(data?.detail || data?.title || 'Error al registrar el vecino.');
+            // Los 400 de validación traen el motivo en `errors`; `title` es genérico y en inglés.
+            const detalles = data?.errors ? Object.values(data.errors).flat().join(' ') : '';
+            setError(detalles || data?.detail || 'Error al registrar el vecino.');
         } finally {
             setLoading(false);
         }
