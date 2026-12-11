@@ -166,7 +166,7 @@ const Landing = () => {
                             <h2 className="text-2xl sm:text-3xl font-black" style={{ color: '#0F243E' }}>¿Cómo funciona ProviEmplea?</h2>
                             <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4198B4' }} />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                             {[
                                 { step: '01', title: 'Crea tu perfil', desc: 'Regístrate y completa tu información laboral.' },
                                 { step: '02', title: 'CV Ciego activado', desc: 'Tu experiencia visible, datos personales protegidos.' },
