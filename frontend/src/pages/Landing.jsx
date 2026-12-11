@@ -99,7 +99,7 @@ const Landing = () => {
                             <img src="/images/hero-proviemplea.webp" alt="Diseñadora trabajando en un estudio creativo" className="w-full h-full object-cover" />
                             <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(15,36,62,0.92) 0%, rgba(15,36,62,0.75) 50%, rgba(65,152,180,0.4) 100%)' }} />
                         </div>
-                        <div className="relative z-10 max-w-7xl mx-auto px-8 sm:px-14 py-16 flex flex-col lg:flex-row items-center gap-10 w-full">
+                        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-14 py-16 flex flex-col lg:flex-row items-center gap-10 w-full">
                             <div className="max-w-2xl space-y-6">
                                 <span style={{ backgroundColor: 'rgba(65,152,180,0.3)', borderColor: 'rgba(65,152,180,0.4)', color: '#eaf5fa' }} className="font-extrabold text-xs tracking-widest uppercase px-3.5 py-1.5 rounded-lg inline-flex items-center gap-2 border">
                                     🏛️ Ilustre Municipalidad de Providencia
@@ -120,18 +120,18 @@ const Landing = () => {
                                     </Link>
                                 </div>
                             </div>
-                            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-2xl max-w-sm w-full shadow-xl space-y-4">
-                                <div className="flex items-center gap-2">
-                                    <div style={{ backgroundColor: '#4198B4' }} className="text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg flex items-center gap-1">
+                            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-5 sm:p-6 rounded-2xl max-w-sm w-full shadow-xl space-y-4">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div style={{ backgroundColor: '#4198B4' }} className="text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg flex items-center gap-1 whitespace-nowrap">
                                         <Eye className="w-3 h-3" /> CV Ciego
                                     </div>
-                                    <span className="text-[11px] font-bold text-slate-100 uppercase tracking-widest">Inclusión Real</span>
+                                    <span className="text-[11px] font-bold text-slate-100 uppercase tracking-widest whitespace-nowrap">Inclusión Real</span>
                                 </div>
                                 <h3 className="text-lg font-bold text-white leading-snug">Selección justa basada en experiencia y competencias.</h3>
                                 <p className="text-xs text-slate-200 leading-relaxed">Sin nombre, foto ni datos personales. Eliminamos sesgos inconscientes.</p>
                                 <div className="bg-black/20 p-3 rounded-xl border border-white/10 text-xs text-slate-300 flex items-center gap-2">
                                     <Shield className="w-4 h-4 shrink-0" style={{ color: '#4198B4' }} />
-                                    <span>Soporte Oficial Departamento de Empleo Municipal</span>
+                                    <span className="min-w-0 break-words hyphens-auto">Soporte Oficial Departamento de Empleo Municipal</span>
                                 </div>
                             </div>
                         </div>
