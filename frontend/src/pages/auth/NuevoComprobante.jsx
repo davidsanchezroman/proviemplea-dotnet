@@ -94,7 +94,7 @@ const NuevoComprobante = () => {
                                     Comprobante de residencia (PDF, PNG o JPG, hasta 5 MB)
                                 </label>
                                 <input id="comprobante" type="file" accept=".pdf,.png,.jpg,.jpeg"
-                                    onChange={(e) => setArchivo(e.target.files?.[0] || null)} className="text-sm" />
+                                    onChange={(e) => setArchivo(e.target.files?.[0] || null)} className="text-sm w-full min-w-0" />
                             </div>
                             <button type="submit" disabled={loading}
                                 className="w-full py-3 rounded-xl text-white font-bold text-sm bg-[#4198B4]
