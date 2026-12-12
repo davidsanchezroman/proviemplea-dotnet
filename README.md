@@ -136,29 +136,21 @@ Algunas decisiones que conviene conocer antes de tocar el código:
 
 Los diagramas C4 (niveles 1 a 3), el modelo entidad-relación y el esquema físico están en el informe final del proyecto.
 
-## Preparación para Azure
+## Despliegue en Azure
 
-El backend permite configurar Azure Blob Storage mediante identidad administrada. Antes
-de producción, hay que asignar a la identidad del Container App el rol **Storage Blob
-Data Contributor** sobre una cuenta/contenedor privado y definir:
+Piloto con la OMIL, con datos ficticios y en modo `Staging`. Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones y el avance están en `.azure/plan.copilotmd`.
 
-- `Almacenamiento__Proveedor=AzureBlob`
-- `Almacenamiento__BlobServiceUri=https://<cuenta>.blob.core.windows.net`
-- `Almacenamiento__BlobContenedor=<contenedor-en-minúsculas>`
-- `Cors__AllowedOrigins__0=https://<dominio-del-frontend>`
-- `ASPNETCORE_ENVIRONMENT=Production`
+Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Bash.
 
-La cadena de conexión y `Jwt__Key` deben configurarse como secretos de Azure. En
-Production, el backend no permite almacenamiento local ni orígenes CORS HTTP.
-El plan, los avances y las decisiones pendientes están en `.azure/plan.copilotmd`.
+| Paso | Comando | Qué hace |
+|---|---|---|
+| 1 | `bash infra/desplegar.sh comprobar` | Revisa la cuenta y genera los secretos en `infra/secretos.env` (no se versiona) |
+| 2 | `bash infra/desplegar.sh simular` | Muestra los recursos que se crearían |
+| 3 | `bash infra/desplegar.sh base` | Crea registro, base de datos, almacenamiento y entorno |
+| 4 | `bash infra/desplegar.sh migrar` | Aplica las migraciones y crea la cuenta de la API, sin permisos de administrador |
+| 5 | `bash infra/desplegar.sh apps` | Publica y despliega la API y la web |
 
-Las migraciones se empaquetan en `database/Dockerfile`, por lo que la misma imagen puede
-ejecutarse como tarea controlada en Azure antes de actualizar la API. Para una base
-preaprovisionada, la tarea debe recibir `DB_HOST`, `DB_NAME`, `DB_USER` y `DB_PASSWORD`
-desde secretos, y `DB_CREATE_IF_MISSING=false`. La verificación del motor y de la
-autenticación de base de datos queda pendiente de la aprobación municipal sobre SQL Server
-2019 frente a Azure SQL Database. No ejecutar esta tarea en producción hasta validar las
-migraciones y contar con respaldo recuperable.
+`bash infra/desplegar.sh borrar` elimina todo el piloto. Para ahorrar crédito, la web, la API y la base se suspenden sin uso: el primer acceso puede tardar cerca de un minuto. Si la base agota la cuota gratuita del mes, queda en pausa hasta el mes siguiente.
 
 ## Estructura del repositorio
 
@@ -170,6 +162,7 @@ migraciones y contar con respaldo recuperable.
 | `tests/` | Pruebas xUnit de la API (`ProviEmplea.Api.Tests`), carga (`carga/`) y seguridad (`seguridad/`) |
 | `e2e/` | Pruebas de navegador con Playwright |
 | `demo/` | Carga y limpieza de datos de demostración |
+| `infra/` | Infraestructura del piloto en Azure (Bicep) y script de despliegue |
 | `docker-compose.yml` | `sqlserver` → `db-init` → `backend`, más `frontend` |
 
 ## Documentación de la API
@@ -214,6 +207,6 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 
 - Verificación por correo de la cuenta de empresa: no hay servidor de correo configurado.
 - Mensajería: el vecino todavía no participa en los mensajes del caso y falta un contador global de no leídos.
-- Despliegue en la nube y pipeline de integración continua: decisión pendiente del equipo.
+- Despliegue en Azure: infraestructura escrita en `infra/`; falta crear los recursos y que la OMIL acepte Azure SQL Database en lugar de SQL Server 2019. No hay pipeline de integración continua.
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.
