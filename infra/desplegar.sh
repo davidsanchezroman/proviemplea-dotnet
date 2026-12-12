@@ -82,12 +82,14 @@ case "${1:-}" in
     ;;
   apps)
     cuenta; secretos
-    [ -z "$(git status --porcelain -- backend frontend infra)" ] || falla "Hay cambios sin commit en backend, frontend o infra."
+    [ -z "$(git status --porcelain --untracked-files=no -- backend frontend infra)" ] || falla "Hay cambios sin commit en backend, frontend o infra."
     if [ -n "$ADMIN_EMAIL" ] && [ -z "$ADMIN_RUN" ]; then falla "Falta ADMIN_RUN en $SECRETOS."; fi
     registro="$(salida registroServidor)"; api="https://$(salida apiDominio)"
     VERSION="$(git rev-parse --short HEAD)"; export VERSION
-    docker build -t "$registro/proviemplea-api:$VERSION" backend
-    docker build -t "$registro/proviemplea-web:$VERSION" --build-arg VITE_API_URL="$api/api" frontend
+    # El contexto sale del commit, no de la carpeta: los archivos sin versionar nunca se publican.
+    fuente() { git -c core.autocrlf=false archive "HEAD:$1"; }
+    fuente backend | docker build -t "$registro/proviemplea-api:$VERSION" -
+    fuente frontend | docker build -t "$registro/proviemplea-web:$VERSION" --build-arg VITE_API_URL="$api/api" -
     az acr login -n "$(salida registroNombre)"
     docker push "$registro/proviemplea-api:$VERSION"
     docker push "$registro/proviemplea-web:$VERSION"
