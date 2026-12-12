@@ -57,7 +57,9 @@ builder.Services.AddCors(options =>
 
 // 2. Inyección de dependencias del DbContext
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    // Reintenta cortes breves: Azure SQL sin servidor rechaza conexiones mientras se reanuda.
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+        sql => sql.EnableRetryOnFailure()));
 
 // 3. Servicios de aplicación (capa Services)
 builder.Services.AddSingleton(TimeProvider.System);
