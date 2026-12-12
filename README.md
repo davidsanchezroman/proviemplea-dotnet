@@ -138,7 +138,7 @@ Los diagramas C4 (niveles 1 a 3), el modelo entidad-relación y el esquema físi
 
 ## Despliegue en Azure
 
-Piloto con la OMIL, con datos ficticios y en modo `Staging`. Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones y el avance están en `.azure/plan.copilotmd`.
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones y el avance están en `.azure/plan.copilotmd`.
 
 Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Bash.
 
@@ -207,6 +207,6 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 
 - Verificación por correo de la cuenta de empresa: no hay servidor de correo configurado.
 - Mensajería: el vecino todavía no participa en los mensajes del caso y falta un contador global de no leídos.
-- Despliegue en Azure: infraestructura escrita en `infra/`; falta crear los recursos y que la OMIL acepte Azure SQL Database en lugar de SQL Server 2019. No hay pipeline de integración continua.
+- Despliegue en Azure: infraestructura escrita en `infra/`; falta crear los recursos. La instalación final será en servidores de la OMIL y requiere permitir almacenamiento local de archivos fuera de `Development`. No hay pipeline de integración continua.
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.
