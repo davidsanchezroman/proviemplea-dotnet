@@ -4,7 +4,7 @@ import { API_BASE_URL } from '../constants/api';
 const api = axios.create({
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
-    timeout: 10000,
+    timeout: 90000, // en Azure la API y la base se suspenden sin uso: la primera respuesta puede tardar ~1 min
 });
 
 api.interceptors.request.use(
