@@ -180,10 +180,10 @@ public class EmpresaService : IEmpresaService
         }
         catch
         {
-            _almacenamiento.Eliminar(empresa.LogoArchivo);   // no dejar archivos sin dueño
+            await _almacenamiento.EliminarAsync(empresa.LogoArchivo, CancellationToken.None);   // no dejar archivos sin dueño
             throw;
         }
-        if (anterior is not null) _almacenamiento.Eliminar(anterior);
+        if (anterior is not null) await _almacenamiento.EliminarAsync(anterior, CancellationToken.None);
 
         return Resultado<EmpresaPerfilDto>.Ok(APerfil(membresia));
     }
@@ -193,7 +193,7 @@ public class EmpresaService : IEmpresaService
         var membresia = await MembresiaAsync(usuarioId, ct);
         if (membresia?.Empresa.LogoArchivo is not { } archivo)
             return Resultado<ArchivoDto>.NoEncontrado("La empresa no tiene logo.");
-        var stream = _almacenamiento.AbrirLectura(archivo);
+        var stream = await _almacenamiento.AbrirLecturaAsync(archivo, ct);
         if (stream is null)
         {
             _logger.LogError("Falta el logo de la empresa {EmpresaId} en el almacenamiento", membresia.EmpresaId);

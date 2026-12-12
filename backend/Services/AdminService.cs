@@ -144,7 +144,7 @@ public class AdminService : IAdminService
 
         AgregarAuditoria(adminId, Roles.AdminOmil, "ConsultaComprobante", "Comprobante", c.Id.ToString(), "ValidacionResidencia");
         await _db.SaveChangesAsync(ct);
-        var stream = _almacenamiento.AbrirLectura(c.RutaAlmacenamiento);
+        var stream = await _almacenamiento.AbrirLecturaAsync(c.RutaAlmacenamiento, ct);
         if (stream is null)
         {
             _logger.LogError("Falta el archivo del comprobante {ComprobanteId} en el almacenamiento", c.Id);

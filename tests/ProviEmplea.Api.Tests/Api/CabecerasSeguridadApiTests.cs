@@ -40,6 +40,10 @@ public sealed class CabecerasSeguridadApiTests : IDisposable
     {
         ["environment"] = "Production",
         ["AllowedHosts"] = hosts,
+        ["Cors:AllowedOrigins:0"] = "https://proviemplea.test",
+        ["Almacenamiento:Proveedor"] = "AzureBlob",
+        ["Almacenamiento:BlobServiceUri"] = "https://prueba.blob.core.windows.net",
+        ["Almacenamiento:BlobContenedor"] = "comprobantes",
         ["Privacidad:EsProvisional"] = "false",
         ["Privacidad:Version"] = "PRUEBA-1",
         ["Privacidad:UrlPolitica"] = "https://politica.prueba.test/",

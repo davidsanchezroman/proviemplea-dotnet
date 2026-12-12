@@ -20,6 +20,7 @@ public sealed class VecinoServiceTests : IDisposable
     private readonly ApplicationDbContext _db;
     private readonly string _directorio;
     private readonly VecinoService _servicio;
+    private readonly IAlmacenamientoComprobantes _almacenamiento;
     private readonly int _providenciaId;
 
     public VecinoServiceTests()
@@ -31,9 +32,9 @@ public sealed class VecinoServiceTests : IDisposable
 
         _directorio = Path.Combine(Path.GetTempPath(), "proviemplea-tests", Guid.NewGuid().ToString("N"));
         var opciones = Options.Create(new AlmacenamientoOptions { RutaComprobantes = _directorio });
-        var almacenamiento = new AlmacenamientoLocalComprobantes(opciones, new EntornoFalso());
+        _almacenamiento = new AlmacenamientoLocalComprobantes(opciones, new EntornoFalso());
 
-        _servicio = new VecinoService(_db, almacenamiento, new PasswordHasher<Usuario>(), opciones,
+        _servicio = new VecinoService(_db, _almacenamiento, new PasswordHasher<Usuario>(), opciones,
             Options.Create(new PrivacidadOptions()), TimeProvider.System, NullLogger<VecinoService>.Instance);
     }
 
@@ -144,6 +145,25 @@ public sealed class VecinoServiceTests : IDisposable
         var resultado = await _servicio.RegistrarAsync(Dto(archivo: Archivos.PdfDeTamano(5 * 1024 * 1024)));
 
         Assert.Null(resultado.Error);
+    }
+
+    [Fact]
+    public async Task Almacenamiento_local_abre_y_elimina_archivos_de_forma_idempotente()
+    {
+        var tipo = new TipoArchivo("application/pdf", ".pdf");
+        var nombre = await _almacenamiento.GuardarAsync(Archivos.ComoFormFile(Archivos.Pdf, "comprobante.pdf"), tipo);
+
+        await using (var lectura = await _almacenamiento.AbrirLecturaAsync(nombre))
+        {
+            Assert.NotNull(lectura);
+            using var contenido = new MemoryStream();
+            await lectura!.CopyToAsync(contenido);
+            Assert.Equal(Archivos.Pdf, contenido.ToArray());
+        }
+
+        await _almacenamiento.EliminarAsync(nombre);
+        await _almacenamiento.EliminarAsync(nombre);
+        Assert.Null(await _almacenamiento.AbrirLecturaAsync(nombre));
     }
 
     [Theory]

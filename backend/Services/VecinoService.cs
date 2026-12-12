@@ -89,12 +89,12 @@ public class VecinoService : IVecinoService
         catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 or 2601 })
         {
             // Otro registro con el mismo RUN o correo entró entre la verificación y el insert.
-            _almacenamiento.Eliminar(nombreGuardado);
+            await _almacenamiento.EliminarAsync(nombreGuardado, CancellationToken.None);
             return ResultadoRegistro.Falla(ErrorRegistro.CuentaExistente, MensajeCuentaExistente);
         }
         catch
         {
-            _almacenamiento.Eliminar(nombreGuardado);
+            await _almacenamiento.EliminarAsync(nombreGuardado, CancellationToken.None);
             throw;
         }
 
@@ -148,7 +148,7 @@ public class VecinoService : IVecinoService
         }
         catch
         {
-            _almacenamiento.Eliminar(nombreGuardado);
+            await _almacenamiento.EliminarAsync(nombreGuardado, CancellationToken.None);
             throw;
         }
 

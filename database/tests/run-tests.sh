@@ -5,7 +5,7 @@
 # Sale con código 1 si un script falla o si alguna violación fue ACEPTADA.
 set -uo pipefail
 
-SQLCMD=(/opt/mssql-tools18/bin/sqlcmd -S "${DB_HOST:-proviemplea-db}" -U sa -P "$MSSQL_SA_PASSWORD" -C -b -W -s "|")
+SQLCMD=(/opt/mssql-tools18/bin/sqlcmd -S "${DB_HOST:-proviemplea-db}" -U "${DB_USER:-sa}" -P "${DB_PASSWORD:-${MSSQL_SA_PASSWORD:?Definir DB_PASSWORD o MSSQL_SA_PASSWORD}}" -C -b -W -s "|")
 fail=0
 
 for file in $(ls /scripts/tests/[0-9]*.sql | sort -V); do

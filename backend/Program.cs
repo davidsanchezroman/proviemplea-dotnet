@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text;
 using System.Threading.RateLimiting;
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -20,12 +22,35 @@ var builder = WebApplication.CreateBuilder(args);
 if (builder.Environment.IsProduction() && (builder.Configuration["AllowedHosts"] ?? "*").Trim() == "*")
     throw new InvalidOperationException("Defina AllowedHosts con el dominio publicado; \"*\" no se admite en producción.");
 
-// 1. Configurar CORS para permitir comunicación con el Frontend React (Vite)
+// 1. Configurar CORS para el frontend permitido en cada entorno.
+var origenesCors = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if ((builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing")) && origenesCors.Length == 0)
+    origenesCors = ["http://localhost:5173", "http://localhost:3000"];
+
+if (origenesCors.Length == 0)
+    throw new InvalidOperationException("Defina Cors__AllowedOrigins para habilitar el acceso desde el frontend.");
+
+var origenesNormalizados = origenesCors.Select(origen =>
+{
+    if (!Uri.TryCreate(origen, UriKind.Absolute, out var uri)
+        || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
+        || uri.AbsolutePath != "/"
+        || !string.IsNullOrEmpty(uri.Query)
+        || !string.IsNullOrEmpty(uri.Fragment)
+        || !string.IsNullOrEmpty(uri.UserInfo)
+        || (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing") && uri.Scheme != Uri.UriSchemeHttps))
+    {
+        throw new InvalidOperationException($"Origen CORS inválido o no seguro: {origen}");
+    }
+
+    return uri.GetLeftPart(UriPartial.Authority);
+}).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp",
         policy => policy
-            .WithOrigins("http://localhost:5173", "http://localhost:3000") // Puertos comunes de React/Vite
+            .WithOrigins(origenesNormalizados)
             .AllowAnyMethod()
             .AllowAnyHeader());
 });
@@ -55,7 +80,32 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.Configure<AlmacenamientoOptions>(builder.Configuration.GetSection(AlmacenamientoOptions.Seccion));
-builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
+var proveedorAlmacenamiento = builder.Configuration["Almacenamiento:Proveedor"]
+    ?? (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing") ? "Local" : null);
+if (string.Equals(proveedorAlmacenamiento, "Local", StringComparison.OrdinalIgnoreCase))
+{
+    if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
+        throw new InvalidOperationException("El almacenamiento local solo está permitido en Development o Testing.");
+    builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
+}
+else if (string.Equals(proveedorAlmacenamiento, "AzureBlob", StringComparison.OrdinalIgnoreCase))
+{
+    var blobServiceUri = builder.Configuration["Almacenamiento:BlobServiceUri"];
+    var blobContenedor = builder.Configuration["Almacenamiento:BlobContenedor"];
+    if (!Uri.TryCreate(blobServiceUri, UriKind.Absolute, out var blobUri) || blobUri.Scheme != Uri.UriSchemeHttps)
+        throw new InvalidOperationException("Defina Almacenamiento__BlobServiceUri como una URL HTTPS válida.");
+    if (string.IsNullOrWhiteSpace(blobContenedor)
+        || !System.Text.RegularExpressions.Regex.IsMatch(blobContenedor, "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"))
+        throw new InvalidOperationException("Defina Almacenamiento__BlobContenedor con un nombre de contenedor válido.");
+
+    builder.Services.AddSingleton(new BlobServiceClient(blobUri, new DefaultAzureCredential()));
+    builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoAzureBlobComprobantes>();
+}
+else
+{
+    throw new InvalidOperationException("Defina Almacenamiento__Proveedor como Local (solo Development) o AzureBlob.");
+}
+
 builder.Services.AddOptions<PrivacidadOptions>()
     .Bind(builder.Configuration.GetSection(PrivacidadOptions.Seccion))
     .Validate(o => !builder.Environment.IsProduction() || o.TienePoliticaDefinitiva,
