@@ -138,7 +138,7 @@ Los diagramas C4 (niveles 1 a 3), el modelo entidad-relación y el esquema físi
 
 ## Despliegue en Azure
 
-Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones y el avance están en `.azure/plan.copilotmd`.
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
 
 Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Bash.
 
