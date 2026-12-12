@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 GRUPO="${GRUPO:-rg-proviemplea-piloto}"
-REGION="${REGION:-newzealandnorth}"
+REGION="${REGION:-southafricanorth}"
 SECRETOS=infra/secretos.env
 export MSYS_NO_PATHCONV=1   # Git Bash convertiría los ids de Azure ("/subscriptions/...") en rutas
 

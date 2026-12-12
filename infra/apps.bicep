@@ -28,7 +28,7 @@ param adminRun string
 
 param adminNombre string = 'Administrador OMIL'
 
-var sufijo = uniqueString(subscription().id, resourceGroup().id)
+var sufijo = uniqueString(subscription().id, resourceGroup().id, location)
 var etiquetas = { proyecto: 'proviemplea', entorno: 'piloto' }
 var apiDominio = 'proviemplea-api.${entorno.properties.defaultDomain}'
 var webOrigen = 'https://proviemplea.${entorno.properties.defaultDomain}'

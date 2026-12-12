@@ -11,7 +11,7 @@ param sqlAdminLogin string = 'proviemplea_admin'
 @minLength(16)
 param sqlAdminPassword string
 
-var sufijo = uniqueString(subscription().id, resourceGroup().id)
+var sufijo = uniqueString(subscription().id, resourceGroup().id, location)
 var etiquetas = { proyecto: 'proviemplea', entorno: 'piloto' }
 var rolAcrPull = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 var rolBlobColaborador = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
