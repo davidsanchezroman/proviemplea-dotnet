@@ -207,6 +207,6 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 
 - Verificación por correo de la cuenta de empresa: no hay servidor de correo configurado.
 - Mensajería: el vecino todavía no participa en los mensajes del caso y falta un contador global de no leídos.
-- Despliegue en Azure: infraestructura escrita en `infra/`; falta crear los recursos. La instalación final será en servidores de la OMIL y requiere permitir almacenamiento local de archivos fuera de `Development`. No hay pipeline de integración continua.
+- Despliegue en Azure: infraestructura en `infra/`; entorno de prueba publicado el 12/12/2026. La instalación final será en servidores de la OMIL y requiere permitir almacenamiento local de archivos fuera de `Development`. No hay pipeline de integración continua.
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.

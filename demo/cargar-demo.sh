@@ -18,16 +18,21 @@
 #   - Un caso de intermediación "En gestión": Empresa Reunion Demo SpA solicita a Ana Reunión y la
 #     OMIL lo autoriza, para mostrar "Ver CV ciego" (empresa) y "Mis solicitudes" (vecina)
 # Contraseña de los demás usuarios demo: Demo2026!
+# En Azure: API=https://<api> ENV_FILE=infra/secretos.env bash demo/cargar-demo.sh
 set -uo pipefail
 
 API="${API:-http://localhost:5000}"
-CLAVE="Demo2026!"
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 # En Git Bash, curl (programa de Windows) no entiende rutas /tmp dentro de "-F campo=<archivo".
 command -v cygpath > /dev/null && TMP="$(cygpath -m "$TMP")"
 
-[ -f "$RAIZ/.env" ] && { set -a; . "$RAIZ/.env"; set +a; }
+ENV_FILE="${ENV_FILE:-$RAIZ/.env}"
+[ -f "$ENV_FILE" ] && { set -a; . "$ENV_FILE"; set +a; }
+# Las claves por defecto son públicas (están en el repositorio): solo para uso local.
+# En un sitio accesible desde internet, definir DEMO_CLAVE y DEMO_CLAVE_REUNION en ENV_FILE.
+CLAVE_DEMO="${DEMO_CLAVE:-Demo2026!}"; CLAVE_REUNION="${DEMO_CLAVE_REUNION:-Reunion2026!}"; CLAVE="$CLAVE_DEMO"
+case "$API" in http://localhost*) ;; *) [ -n "${DEMO_CLAVE:-}" ] && [ -n "${DEMO_CLAVE_REUNION:-}" ] || { echo "Definir DEMO_CLAVE y DEMO_CLAVE_REUNION para cargar en $API."; exit 1; };; esac
 : "${ADMIN_EMAIL:?Definir ADMIN_EMAIL en .env}" "${ADMIN_PASSWORD:?Definir ADMIN_PASSWORD en .env}"
 
 # Los textos con tildes se escriben a archivos UTF-8: en Windows, curl no recibe UTF-8 por argumentos.
@@ -144,7 +149,7 @@ vecino 20123456 "Matías González"  matias.gonzalez@demo.cl  Aprobada "" "$(per
 vecino 21345678 "María Contreras"  maria.contreras@demo.cl  Pendiente "" "$(perfil 'Ejecutiva comercial' Media 4 700000 false '["Ventas","Atención al cliente","Caja"]' '[{"nombre":"Inglés","nivel":"Básico"}]')"
 vecino 22456789 "Luis Herrera"     luis.herrera@demo.cl     Rechazada "El comprobante corresponde a un domicilio fuera de Providencia." "$(perfil 'Bodeguero' Media 10 600000 false '["Logística","Grúa horquilla"]' '[]')"
 # Reunión con la OMIL: la clave se pasa solo a esta llamada (login() también la usa).
-CLAVE="Reunion2026!" vecino 23567891 "Ana Reunión" ana.reunion@demo.cl Aprobada "" "$(perfil 'Analista de integración' Universitaria 4 1200000 false '["Integración de sistemas","APIs REST","SQL","Postman"]' '[{"nombre":"Inglés","nivel":"Intermedio"}]' 'Analista de integración de sistemas y APIs REST.')" \
+CLAVE="$CLAVE_REUNION" vecino 23567891 "Ana Reunión" ana.reunion@demo.cl Aprobada "" "$(perfil 'Analista de integración' Universitaria 4 1200000 false '["Integración de sistemas","APIs REST","SQL","Postman"]' '[{"nombre":"Inglés","nivel":"Intermedio"}]' 'Analista de integración de sistemas y APIs REST.')" \
   "$(estudio 'Ingeniería en Informática' Universitaria 'Universidad Demo' 2014-03-01 2019-12-15)" \
   "$(experiencia 'Analista de integración' 'Integraciones Demo SpA' 'Integración de APIs REST.' 2020-08-03)" \
   "$(curso 'Integración de servicios REST' 2021)"
@@ -164,12 +169,12 @@ empresa() { # rutCuerpo razon email nombreAdmin runCuerpo tipo estado
 }
 empresa 77123456 "Andes Servicios Demo SpA"    rrhh@andesdemo.cl  "Ana Representante" 15987654 Mediana  Aprobada
 empresa 76987654 "Clínica Los Aromos SpA"      rrhh@losaromos.cl  "Carlos Vidal"      16543210 Grande   Pendiente
-CLAVE="Reunion2026!" empresa 78345612 "Empresa Reunion Demo SpA" rrhh@reunion.cl "Paula Reunión" 17345612 Pequeña Aprobada
+CLAVE="$CLAVE_REUNION" empresa 78345612 "Empresa Reunion Demo SpA" rrhh@reunion.cl "Paula Reunión" 17345612 Pequeña Aprobada
 
 echo "== Intermediación"
 # Empresa Reunion Demo SpA solicita a Ana Reunión y la OMIL lo deja En gestión (todo por la API,
 # cada paso queda en la bitácora). Si ya hay un caso activo, la API responde 409 y se omite.
-CLAVE="Reunion2026!"
+CLAVE="$CLAVE_REUNION"
 if sesion_ana=$(login ana.reunion@demo.cl) && sesion_emp=$(login rrhh@reunion.cl); then
   codigo_ana=$(campo "$(curl -s -H "Authorization: Bearer $(campo "$sesion_ana" token)" "$API/api/vecinos/me/perfil")" codigoTalento)
   r=$(json POST "{\"solicitudes\":[{\"codigoTalento\":\"$codigo_ana\",\"cargoReferencia\":\"Analista de integración\",\"mensajeEmpresa\":\"Buscamos apoyo para integrar nuestros sistemas de ventas.\"}]}"       /api/empresa/intermediaciones "$(campo "$sesion_emp" token)")
@@ -182,9 +187,9 @@ if sesion_ana=$(login ana.reunion@demo.cl) && sesion_emp=$(login rrhh@reunion.cl
 else
   echo "  ! no se pudo iniciar sesión con las cuentas de la reunión"
 fi
-CLAVE="Demo2026!"
+CLAVE="$CLAVE_DEMO"
 
 echo "== Resumen"
 r=$(curl -s -H "Authorization: Bearer $TOKEN_ADMIN" "$API/api/admin/vecinos?estado=Pendiente"); echo "  vecinos pendientes: $(campo "$r" totalResultados)"
 r=$(curl -s -H "Authorization: Bearer $TOKEN_ADMIN" "$API/api/admin/empresas?estado=Pendiente"); echo "  empresas pendientes: $(campo "$r" totalResultados)"
-echo "  Contraseña de usuarios demo: $CLAVE (cuentas de la reunión: Reunion2026!)"
+case "$API" in http://localhost*) echo "  Contraseña de usuarios demo: $CLAVE_DEMO (cuentas de la reunión: $CLAVE_REUNION)";; *) echo "  Contraseñas demo: ver $ENV_FILE";; esac
