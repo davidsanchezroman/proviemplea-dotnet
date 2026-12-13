@@ -186,7 +186,9 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                 </p>
                                 <div className="mt-2 flex flex-wrap gap-3 text-sm">
                                     {empresa?.email && <a className="text-[#287A96] hover:underline" href={`mailto:${empresa.email}`}>{empresa.email}</a>}
-                                    {empresa?.telefono && <a className="text-[#287A96] hover:underline" href={`tel:${empresa.telefono}`}>{empresa.telefono}</a>}
+                                    {empresa?.telefono
+                                        ? <a className="text-[#287A96] hover:underline" href={`tel:${empresa.telefono}`}>{empresa.telefono}</a>
+                                        : <span className="text-slate-500">Teléfono no informado</span>}
                                 </div>
                                 <div className="mt-4 rounded-xl bg-slate-50 p-3">
                                     <p className="text-xs font-bold uppercase text-slate-400">Cargo de referencia</p>

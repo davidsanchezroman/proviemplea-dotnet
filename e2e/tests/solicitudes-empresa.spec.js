@@ -5,6 +5,7 @@
 //         desde "Seguimiento"; nunca ve nombre, correo ni teléfono.
 // E2E-66: la empresa escribe a la OMIL desde Seguimiento; la OMIL responde desde su detalle (sin
 //         poder incluir el nombre del vecino) y la empresa ve el aviso de no leído (T-05).
+// E2E-78: la OMIL ve en el caso el teléfono de contacto que la empresa edita en su perfil.
 // E2E-64: con el caso derivado, la empresa registra la etapa, deja una nota interna y lo descarta
 //         con motivo desde "Seguimiento" (T-04).
 // E2E-57: cerrada la solicitud, sale de "Seguimiento" (solo procesos activos) y queda en "Historial".
@@ -156,6 +157,37 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     await fila.getByText('Mensajes con la OMIL').click();
     await expect(fila.getByRole('list', { name: `Mensajes de ${codigo}` })).toContainText('Sí, coordinamos el jueves.');
     await expect(fila).not.toContainText('sin leer');
+  });
+
+  test('E2E-78 la OMIL ve en el caso el teléfono que la empresa edita en su perfil', async ({ page, browser }) => {
+    expect(solicitudId).toBeTruthy();   // depende de E2E-48
+    const original = (await api(tokenDe('empresa'), 'GET', '/empresas/me')).body.telefono ?? '';
+    const guardar = async (telefono) => {
+      await page.goto('/empresa/perfil');
+      await page.getByRole('button', { name: 'Editar' }).click();
+      await page.getByLabel('Teléfono de contacto').fill(telefono);
+      await page.getByRole('button', { name: 'Guardar' }).click();
+      await expect(page.getByText('Perfil actualizado correctamente.')).toBeVisible();
+    };
+    const omil = await browser.newContext({ storageState: sesion('admin') });
+    try {
+      const admin = await omil.newPage();
+      const abrirCaso = async () => {
+        await admin.goto('/admin/seguimiento');
+        await admin.getByPlaceholder(/Buscar código/).fill(codigo);
+        await admin.locator('article').filter({ hasText: codigo }).getByRole('button', { name: 'Gestionar caso' }).click();
+      };
+      await guardar('+56 9 1234 5678');
+      await abrirCaso();
+      await expect(admin.getByRole('link', { name: '+56 9 1234 5678' })).toBeVisible();
+
+      await guardar('');
+      await abrirCaso();
+      await expect(admin.getByText('Teléfono no informado')).toBeVisible();
+    } finally {
+      await omil.close();
+      await guardar(original);
+    }
   });
 
   test('E2E-64 la empresa registra la etapa, anota y descarta el caso derivado', async ({ page }) => {

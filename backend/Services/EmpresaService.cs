@@ -153,6 +153,7 @@ public class EmpresaService : IEmpresaService
         empresa.Beneficios = Limpiar(dto.Beneficios);
         empresa.ResenaEmpresa = Limpiar(dto.ResenaEmpresa);
         empresa.ModalidadContratacion = dto.ModalidadContratacion;
+        if (dto.Telefono is not null) empresa.Usuario.Telefono = Limpiar(dto.Telefono);
         return true;
     }
 
@@ -329,6 +330,7 @@ public class EmpresaService : IEmpresaService
     {
         var consulta = _db.UsuariosEmpresa
             .Include(m => m.Empresa).ThenInclude(e => e.SectorIndustrial)
+            .Include(m => m.Empresa).ThenInclude(e => e.Usuario)
             .Where(m => m.UsuarioId == usuarioId && m.Usuario.Activo);
         return (rastrear ? consulta : consulta.AsNoTracking()).SingleOrDefaultAsync(ct);
     }
@@ -365,5 +367,7 @@ public class EmpresaService : IEmpresaService
         m.Empresa.Id, m.Empresa.RutEmpresa, m.Empresa.RazonSocial, m.Empresa.SectorIndustrialId,
         m.Empresa.SectorIndustrial.Nombre, m.Empresa.TipoEmpresa, m.Empresa.Beneficios,
         m.Empresa.DominioCorreo, m.Empresa.EstadoValidacion, m.Rol,
-        m.Empresa.ResenaEmpresa, m.Empresa.ModalidadContratacion, m.Empresa.LogoArchivo is not null);
+        m.Empresa.ResenaEmpresa, m.Empresa.ModalidadContratacion, m.Empresa.LogoArchivo is not null,
+        // Es un dato del representante: como los correos del equipo (T-02), el reclutador no lo recibe.
+        m.Rol == RolesEmpresa.Administrador ? m.Empresa.Usuario.Telefono : null);
 }

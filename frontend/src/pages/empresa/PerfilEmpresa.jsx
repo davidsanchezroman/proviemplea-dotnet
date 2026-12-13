@@ -40,6 +40,7 @@ const PerfilEmpresa = () => {
         tipoEmpresa: '',
         resenaEmpresa: '',
         modalidadContratacion: '',
+        telefono: '',
     });
     const esAdministrador = perfil?.miRol === 'Administrador';
 
@@ -80,6 +81,7 @@ const PerfilEmpresa = () => {
                     tipoEmpresa: datos?.tipoEmpresa || '',
                     resenaEmpresa: datos?.resenaEmpresa || '',
                     modalidadContratacion: datos?.modalidadContratacion || '',
+                    telefono: datos?.telefono || '',
                 });
             } catch {
                 setPerfil(null);
@@ -101,6 +103,7 @@ const PerfilEmpresa = () => {
                 beneficios: form.beneficios,
                 resenaEmpresa: form.resenaEmpresa,
                 modalidadContratacion: form.modalidadContratacion || null,
+                telefono: form.telefono.trim(),
             };
             const res = await empresaService.updatePerfil(payload);
             setPerfil(res.data);
@@ -258,6 +261,28 @@ const PerfilEmpresa = () => {
                                         <p className="text-sm text-slate-700">{perfil?.razonSocial || '—'}</p>
                                     )}
                                 </div>
+
+                                {/* Teléfono de contacto: el del representante, visible para la OMIL */}
+                                {esAdministrador && (
+                                    <div>
+                                        <label htmlFor="telefono" className="text-sm font-semibold text-slate-700 block mb-1.5">
+                                            Teléfono de contacto
+                                        </label>
+                                        {editando ? (
+                                            <>
+                                                <input id="telefono" type="tel" value={form.telefono} maxLength={20}
+                                                    onChange={e => setForm({ ...form, telefono: e.target.value })}
+                                                    placeholder="+56 9 8765 4321" autoComplete="tel"
+                                                    aria-describedby="telefono-ayuda" className={inputClass} />
+                                                <p id="telefono-ayuda" className="mt-1.5 text-xs text-slate-500">
+                                                    La OMIL lo usa para comunicarse contigo sobre tus solicitudes.
+                                                </p>
+                                            </>
+                                        ) : (
+                                            <p className="text-sm text-slate-700">{perfil?.telefono || '—'}</p>
+                                        )}
+                                    </div>
+                                )}
 
                                 {/* Rubro */}
                                 <div>

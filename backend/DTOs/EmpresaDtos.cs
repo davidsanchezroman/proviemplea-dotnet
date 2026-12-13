@@ -89,6 +89,15 @@ public class ActualizarEmpresaDto
     [AllowedValues(null, "Contrato directo", "EST", "Outsourcing",
         ErrorMessage = "Modalidad no válida. Use: Contrato directo, EST u Outsourcing.")]
     public string? ModalidadContratacion { get; set; }
+
+    /// <summary>
+    /// Teléfono de contacto de la empresa: es el de su representante y lo ve la OMIL al gestionar un caso.
+    /// Null (o ausente) lo deja igual; vacío lo borra.
+    /// </summary>
+    /// <example>+56 9 8765 4321</example>
+    [RegularExpression(@"^\+?[0-9 ()\-]{8,20}$", ErrorMessage = "El teléfono no es válido (ej.: +56 9 8765 4321).")]
+    [StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")]
+    public string? Telefono { get; set; }
 }
 
 public record EmpresaPerfilDto(
@@ -104,7 +113,8 @@ public record EmpresaPerfilDto(
     string MiRol,
     string? ResenaEmpresa,
     string? ModalidadContratacion,
-    bool TieneLogo);
+    bool TieneLogo,
+    string? Telefono);
 
 /// <summary>Nuevo rol de un miembro de la empresa (PATCH /api/empresas/me/usuarios/{id}/rol).</summary>
 public class CambiarRolMiembroDto
