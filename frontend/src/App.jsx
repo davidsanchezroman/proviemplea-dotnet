@@ -63,6 +63,7 @@ const PerfilTalentoAdmin = lazy(() => import('./pages/admin/PerfilTalentoAdmin')
 const NuevoTalentoAdmin = lazy(() => import('./pages/admin/NuevoTalentoAdmin'));
 const GestionEmpresas = lazy(() => import('./pages/admin/GestionEmpresas'));
 const DetalleEmpresa = lazy(() => import('./pages/admin/DetalleEmpresa'));
+const NuevaEmpresaAdmin = lazy(() => import('./pages/admin/NuevaEmpresaAdmin'));
 const SeguimientoProcesos = lazy(() => import('./pages/admin/SeguimientoProcesos'));
 const Estadisticas = lazy(() => import('./pages/admin/Estadisticas'));
 const Exportacion = lazy(() => import('./pages/admin/Exportacion'));
@@ -145,6 +146,8 @@ function App() {
               <PrivateRoute roles={[ROLES.ADMIN]}><PerfilTalentoAdmin /></PrivateRoute>} />
             <Route path="/admin/empresas" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><GestionEmpresas /></PrivateRoute>} />
+            <Route path="/admin/empresas/nueva" element={
+              <PrivateRoute roles={[ROLES.ADMIN]}><NuevaEmpresaAdmin /></PrivateRoute>} />
             <Route path="/admin/empresas/:id" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><DetalleEmpresa /></PrivateRoute>} />
             <Route path="/admin/solicitudes" element={

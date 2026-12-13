@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ProviEmplea.Models;
 using ProviEmplea.Validation;
 
 namespace ProviEmplea.DTOs;
@@ -45,7 +46,7 @@ public record VecinoDetalleAdminDto(
     string? RespaldoConsentimiento,
     string Acceso);
 
-/// <summary>Cómo ingresa el vecino a la plataforma, según la OMIL (T-07).</summary>
+/// <summary>Cómo ingresa la persona a la plataforma, según la OMIL (T-07).</summary>
 public static class AccesosCuenta
 {
     /// <summary>Sin clave: la OMIL gestiona el perfil.</summary>
@@ -53,6 +54,9 @@ public static class AccesosCuenta
     /// <summary>Clave entregada por la OMIL que la persona aún no cambia.</summary>
     public const string ClaveTemporal = "ClaveTemporal";
     public const string Activo = "Activo";
+
+    public static string De(Usuario u) =>
+        u.PasswordHash is null ? SinAcceso : u.DebeCambiarClave ? ClaveTemporal : Activo;
 }
 
 /// <summary>Alta presencial de un talento por la OMIL (multipart/form-data, T-07).</summary>
@@ -110,9 +114,15 @@ public record EmpresaAdminDto(
 public record EmpresaDetalleAdminDto(
     EmpresaAdminDto Empresa,
     string? Beneficios,
-    IReadOnlyList<MiembroEmpresaDto> Usuarios,
+    IReadOnlyList<UsuarioEmpresaAdminDto> Usuarios,
     IReadOnlyList<HistorialValidacionDto> Historial,
     int SectorIndustrialId,
     string? ResenaEmpresa,
     string? ModalidadContratacion,
-    string? Telefono);
+    string? Telefono,
+    string? CreadoPor);
+
+/// <summary>Usuario de una empresa visto por la OMIL: suma quién lo creó y cómo ingresa (T-07).</summary>
+public record UsuarioEmpresaAdminDto(
+    int UsuarioId, string NombreCompleto, string Email, string Rol, bool Activo, DateTime FechaAltaUtc,
+    string? CreadoPor, string? RespaldoConsentimiento, string Acceso);

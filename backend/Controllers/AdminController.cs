@@ -179,6 +179,34 @@ public class AdminController : ControllerBase
         this.Responder(await _admin.ObtenerEmpresaAsync(User.Id(), id, ct), Ok);
 
     /// <summary>
+    /// Alta presencial de una empresa con su primer administrador (T-07). Queda aprobada y con el ejecutivo
+    /// como autor; la respuesta incluye una clave temporal que no se vuelve a mostrar.
+    /// </summary>
+    /// <response code="409">El RUT, el RUN o el correo ya está registrado.</response>
+    [HttpPost("empresas")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CrearEmpresa(AltaEmpresaOmilDto dto, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";   // lleva la clave temporal
+        return this.Responder(await _empresas.CrearPorOmilAsync(User.Id(), dto, ct),
+            alta => CreatedAtAction(nameof(ObtenerEmpresa), new { id = alta.Id }, alta));
+    }
+
+    /// <summary>Entrega otra clave temporal a un usuario de la empresa que aún no crea la suya (T-07).</summary>
+    /// <response code="409">La persona ya tiene su propia contraseña.</response>
+    [HttpPost("empresas/{id:int}/usuarios/{usuarioId:int}/acceso")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EntregarAccesoEmpresa(int id, int usuarioId, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return this.Responder(await _empresas.EntregarAccesoAsync(User.Id(), id, usuarioId, ct), Ok);
+    }
+
+    /// <summary>
     /// La OMIL corrige el perfil de una empresa a su pedido (T-06): razón social, rubro, tipo,
     /// beneficios, reseña, modalidad y teléfono de contacto. Nunca el RUT, los correos ni el estado. Queda auditado.
     /// </summary>

@@ -64,8 +64,7 @@ public class AdminService : IAdminService
                 : await _db.Usuarios.Where(a => a.Id == u.CreadoPorAdminId).Select(a => a.NombreCompleto).SingleOrDefaultAsync(ct),
             await _db.Consentimientos.Where(c => c.UsuarioId == u.Id && c.Respaldo != null)
                 .OrderByDescending(c => c.Id).Select(c => c.Respaldo).FirstOrDefaultAsync(ct),
-            u.PasswordHash is null ? AccesosCuenta.SinAcceso
-                : u.DebeCambiarClave ? AccesosCuenta.ClaveTemporal : AccesosCuenta.Activo));
+            AccesosCuenta.De(u)));
     }
 
     public async Task<Resultado<VecinoAdminDto>> CambiarEstadoVecinoAsync(int adminId, int vecinoId, CambiarEstadoDto dto, CancellationToken ct = default)
@@ -112,17 +111,30 @@ public class AdminService : IAdminService
 
         AuditarLecturas(adminId, "Empresa", [e.Id], "RevisionOMIL");
         await _db.SaveChangesAsync(ct);
+
+        // Autores y respaldos de las altas presenciales (T-07).
+        var usuarios = e.Miembros.Select(m => m.Usuario).Append(e.Usuario).ToList();
+        var autorIds = usuarios.Select(u => u.CreadoPorAdminId).OfType<int>().Distinct().ToList();
+        var autores = await _db.Usuarios.Where(u => autorIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.NombreCompleto, ct);
+        var ids = usuarios.Select(u => u.Id).ToList();
+        var respaldos = (await _db.Consentimientos.AsNoTracking()
+                .Where(c => ids.Contains(c.UsuarioId) && c.Respaldo != null).OrderBy(c => c.Id).ToListAsync(ct))
+            .ToLookup(c => c.UsuarioId, c => c.Respaldo);
+        string? Autor(Usuario u) => u.CreadoPorAdminId is { } id ? autores.GetValueOrDefault(id) : null;
+
         return Resultado<EmpresaDetalleAdminDto>.Ok(new EmpresaDetalleAdminDto(
             AEmpresa(e),
             e.Beneficios,
             e.Miembros.OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
-                .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email!, m.Rol, m.Usuario.Activo, m.FechaAlta))
+                .Select(m => new UsuarioEmpresaAdminDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email!, m.Rol, m.Usuario.Activo, m.FechaAlta,
+                    Autor(m.Usuario), respaldos[m.UsuarioId].LastOrDefault(), AccesosCuenta.De(m.Usuario)))
                 .ToList(),
             await HistorialAsync(TiposCuenta.Empresa, e.Id, ct),
             e.SectorIndustrialId,
             e.ResenaEmpresa,
             e.ModalidadContratacion,
-            e.Usuario.Telefono));
+            e.Usuario.Telefono,
+            Autor(e.Usuario)));
     }
 
     public async Task<Resultado<EmpresaAdminDto>> CambiarEstadoEmpresaAsync(int adminId, int empresaId, CambiarEstadoDto dto, CancellationToken ct = default)

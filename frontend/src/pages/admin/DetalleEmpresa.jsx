@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import ClaveTemporal from '../../components/admin/ClaveTemporal';
 import { adminService, catalogoService } from '../../services/api';
-import { MODALIDADES_CONTRATACION } from '../../constants/api';
+import { MODALIDADES_CONTRATACION, TIPOS_EMPRESA } from '../../constants/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ArrowLeft, Building2, Edit, Loader2, Mail, Users, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, Building2, Edit, KeyRound, Loader2, Mail, Users, CheckCircle, XCircle } from 'lucide-react';
 
-const TIPOS = ['Micro', 'Pequeña', 'Mediana', 'Grande', 'Sin fines de lucro', 'Pública'];
 const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
     || err.response?.data?.detail || err.response?.data?.title;
 const inputClass = 'mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm';
@@ -22,6 +22,7 @@ const DetalleEmpresa = () => {
     const [form, setForm] = useState(null);
     const [rubros, setRubros] = useState([]);
     const [guardando, setGuardando] = useState(false);
+    const [acceso, setAcceso] = useState(null);
 
     useEffect(() => {
         adminService.getEmpresa(id)
@@ -89,6 +90,16 @@ const DetalleEmpresa = () => {
         }
     };
 
+    // T-07: otra clave temporal para quien la perdió antes de usarla; la API lo impide si ya creó la suya.
+    const entregarAcceso = async (usuarioId) => {
+        setMensaje('');
+        try {
+            setAcceso((await adminService.entregarAccesoEmpresa(id, usuarioId)).data);
+        } catch (err) {
+            setMensaje(errorApi(err) || 'No fue posible generar la clave.');
+        }
+    };
+
     if (loading) return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="flex h-96 items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div></div>;
     if (!detalle) return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="p-8">Empresa no encontrada.</div></div>;
 
@@ -105,6 +116,7 @@ const DetalleEmpresa = () => {
                             <div><h1 className="text-2xl font-black text-[#0F243E]">Detalle de empresa</h1><p className="text-sm text-slate-500">Validación OMIL</p></div>
                         </div>
                         {mensaje && <div role="status" className="p-4 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-700">{mensaje}</div>}
+                        {acceso && <ClaveTemporal key={acceso.claveTemporal} email={acceso.email} clave={acceso.claveTemporal} />}
 
                         <div className="bg-white rounded-2xl border border-slate-100 p-6 flex items-center gap-5">
                             <div className="w-16 h-16 rounded-2xl bg-[#0F243E] text-white flex items-center justify-center text-2xl font-black">{empresa.razonSocial.charAt(0)}</div>
@@ -120,11 +132,23 @@ const DetalleEmpresa = () => {
                                 <p className="text-sm text-slate-600">Teléfono: {detalle.telefono || 'No informado'}</p>
                                 <p className="flex items-center gap-2 text-sm text-slate-600"><Mail className="w-4 h-4" /> {empresa.emailAdministrador}</p>
                                 <p className="text-xs text-slate-400">Registrada {formatearFechaRelativa(empresa.fechaRegistroUtc)}</p>
+                                {detalle.creadoPor && <p className="text-xs text-slate-500">Creada por la OMIL: {detalle.creadoPor}</p>}
                             </div>
                             <div className="bg-white rounded-2xl border border-slate-100 p-5">
                                 <p className="font-bold text-sm text-[#0F243E] flex items-center gap-2"><Users className="w-4 h-4" /> Usuarios de la empresa</p>
                                 <div className="mt-3 space-y-2">
-                                    {detalle.usuarios?.map(u => <div key={u.usuarioId} className="p-3 rounded-xl bg-slate-50"><p className="text-sm font-bold text-slate-700">{u.nombreCompleto}</p><p className="text-xs text-slate-500">{u.email} · {u.rol}</p></div>)}
+                                    {detalle.usuarios?.map(u => (
+                                        <div key={u.usuarioId} className="p-3 rounded-xl bg-slate-50">
+                                            <p className="text-sm font-bold text-slate-700">{u.nombreCompleto}</p>
+                                            <p className="break-all text-xs text-slate-500">{u.email} · {u.rol}{u.activo ? '' : ' · Inactivo'}</p>
+                                            {u.creadoPor && <p className="mt-1 text-xs text-slate-500">Creado por la OMIL: {u.creadoPor}. Autorización firmada: {u.respaldoConsentimiento}</p>}
+                                            {u.activo && u.acceso === 'ClaveTemporal' && (
+                                                <button type="button" onClick={() => entregarAcceso(u.usuarioId)} className="mt-2 flex items-center gap-1 text-xs font-bold text-[#287A96]">
+                                                    <KeyRound className="h-3 w-3" aria-hidden="true" /> Generar otra clave temporal
+                                                </button>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </div>
@@ -150,7 +174,7 @@ const DetalleEmpresa = () => {
                                     <label className="text-xs font-semibold text-slate-600">Tipo de empresa
                                         <select required value={form.tipoEmpresa} onChange={e => setForm({ ...form, tipoEmpresa: e.target.value })} className={inputClass}>
                                             <option value="">Selecciona un tipo</option>
-                                            {TIPOS.map(t => <option key={t} value={t}>{t}</option>)}
+                                            {TIPOS_EMPRESA.map(t => <option key={t} value={t}>{t}</option>)}
                                         </select>
                                     </label>
                                     <label className="text-xs font-semibold text-slate-600">Beneficios

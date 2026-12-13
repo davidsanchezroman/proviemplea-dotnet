@@ -305,6 +305,56 @@ test.describe('Panel OMIL', () => {
     }
   });
 
+  test('E2E-84 la OMIL crea una empresa y su administrador cambia la clave temporal', async ({ page, browser }) => {
+    const sufijo = Date.now().toString().slice(-6);
+    const correo = `rrhh@empresa8${sufijo}.invalid`;   // patrón que borra demo/limpiar-e2e.sh
+    await page.goto('/admin/empresas');
+    await page.getByRole('link', { name: 'Crear nueva empresa' }).click();
+    const alta = page.getByRole('form', { name: 'Crear nueva empresa' });
+    await alta.getByLabel('RUT de la empresa').fill(runValido(`78${sufijo}`));
+    await alta.getByLabel('Razón social').fill(`Empresa Presencial ${sufijo}`);
+    await alta.getByLabel('Rubro').selectOption({ index: 1 });
+    await alta.getByLabel('Tipo de empresa').selectOption('Micro');
+    await alta.getByLabel('Comuna').selectOption({ label: 'Providencia' });
+    await alta.getByLabel('RUN del representante').fill(runValido(`18${sufijo}`));
+    await alta.getByLabel('Nombre completo').fill('Representante E2E');
+    await alta.getByLabel('Correo corporativo').fill('alguien@gmail.com');
+    await alta.getByLabel(/firmó la autorización/).check();
+    await alta.getByLabel('Dónde quedó el documento firmado').fill('Folio E2E 84');
+    await alta.getByRole('button', { name: 'Crear empresa' }).click();
+    await expect(alta.getByRole('alert')).toContainText('correo corporativo');
+    await alta.getByLabel('Correo corporativo').fill(correo);
+    await alta.getByRole('button', { name: 'Crear empresa' }).click();
+    const primera = await page.getByTestId('clave-temporal').innerText();
+
+    await page.getByRole('link', { name: 'Ver ficha de la empresa' }).click();
+    await expect(page.getByText(/Creada por la OMIL: /)).toBeVisible();
+    await expect(page.getByText(/Autorización firmada: Folio E2E 84/)).toBeVisible();
+    const id = page.url().split('/').pop();
+    await page.getByRole('button', { name: 'Generar otra clave temporal' }).click();
+    const clave = await page.getByTestId('clave-temporal').innerText();
+    expect(clave).not.toBe(primera);
+
+    const contexto = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const persona = await contexto.newPage();
+      await persona.goto('/login');
+      await persona.locator('#correo').fill(correo);
+      await persona.locator('#password').fill(clave);
+      await persona.locator('button[type="submit"]').click();
+      await expect(persona).toHaveURL(/\/cambiar-clave$/);
+      await persona.getByLabel('Contraseña actual').fill(clave);
+      await persona.getByLabel(/^Contraseña nueva/).fill('ClaveE2E2026!');
+      await persona.getByLabel('Repite la contraseña nueva').fill('ClaveE2E2026!');
+      await persona.getByRole('button', { name: 'Cambiar contraseña' }).click();
+      await expect(persona).toHaveURL(/\/empresa\/dashboard$/);
+    } finally {
+      await contexto.close();
+      await api(tokenDe('admin'), 'PATCH', `/admin/empresas/${id}/estado`,
+        { estado: 'Rechazada', motivo: 'Empresa de prueba E2E, se rechaza al terminar.' });
+    }
+  });
+
   test('E2E-56 el envío manual de talentos se retiró y lleva a Seguimiento', async ({ page }) => {
     await page.goto('/admin/envio-talentos');
     await expect(page).toHaveURL(/\/admin\/seguimiento$/);

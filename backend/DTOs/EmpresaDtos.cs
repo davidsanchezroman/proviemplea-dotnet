@@ -3,8 +3,8 @@ using ProviEmplea.Validation;
 
 namespace ProviEmplea.DTOs;
 
-/// <summary>Registro de una empresa y de su representante (queda como Administrador de la cuenta).</summary>
-public class RegistroEmpresaDto
+/// <summary>Datos de una empresa nueva y de su representante (queda como Administrador de la cuenta).</summary>
+public abstract class EmpresaNuevaDto
 {
     // --- Representante ---
     /// <example>15.432.876-9</example>
@@ -22,10 +22,6 @@ public class RegistroEmpresaDto
     [CorreoCorporativo]
     [StringLength(100)]
     public string Email { get; set; } = string.Empty;
-
-    [Required(ErrorMessage = "La contraseña es obligatoria.")]
-    [StringLength(128, MinimumLength = 8, ErrorMessage = "La contraseña debe tener entre 8 y 128 caracteres.")]
-    public string Password { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "El teléfono no es válido.")]
     [StringLength(20)]
@@ -58,9 +54,31 @@ public class RegistroEmpresaDto
     /// <example>Seguro complementario, horario flexible</example>
     [StringLength(500)]
     public string? Beneficios { get; set; }
+}
+
+/// <summary>Registro en línea de una empresa y su representante.</summary>
+public class RegistroEmpresaDto : EmpresaNuevaDto
+{
+    [Required(ErrorMessage = "La contraseña es obligatoria.")]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = "La contraseña debe tener entre 8 y 128 caracteres.")]
+    public string Password { get; set; } = string.Empty;
 
     /// <summary>Aceptación explícita de la finalidad de tratamiento mostrada por la API.</summary>
     public bool AceptaTratamientoDatos { get; set; }
+}
+
+/// <summary>Alta presencial de una empresa y su primer administrador por la OMIL (T-07). La clave la genera el sistema.</summary>
+public class AltaEmpresaOmilDto : EmpresaNuevaDto
+{
+    /// <summary>El representante firmó la autorización de tratamiento de datos.</summary>
+    [Range(typeof(bool), "true", "true", ErrorMessage = "El representante debe autorizar el tratamiento de sus datos para crear la cuenta.")]
+    public bool AceptaTratamientoDatos { get; set; }
+
+    /// <summary>Dónde quedó archivado el documento firmado.</summary>
+    /// <example>Folio 123, carpeta de atención presencial</example>
+    [Required(ErrorMessage = "Indica dónde quedó el documento firmado.")]
+    [StringLength(200, MinimumLength = 5, ErrorMessage = "El respaldo debe tener entre 5 y 200 caracteres.")]
+    public string RespaldoConsentimiento { get; set; } = string.Empty;
 }
 
 public record RegistroEmpresaRespuestaDto(int EmpresaId, int UsuarioId, string RazonSocial, string EstadoValidacion, string Mensaje);

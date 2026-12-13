@@ -11,7 +11,7 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { adminService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { Building2, Search, Eye, ChevronRight } from 'lucide-react';
+import { Building2, Plus, Search, Eye, ChevronRight } from 'lucide-react';
 import { tablaMovil, cabeceraMovil, cuerpoMovil, filaMovil, celdaMovil, rotuloMovil } from '../../constants/tablaMovil';
 
 const GestionEmpresas = () => {
@@ -56,13 +56,18 @@ const GestionEmpresas = () => {
                     <Sidebar />
                     <main className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
 
-                        <div>
-                            <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
-                                Gestión de Empresas
-                            </h1>
-                            <p className="text-slate-500 text-sm mt-1">
-                                Empresas registradas en ProviEmplea.
-                            </p>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
+                                    Gestión de Empresas
+                                </h1>
+                                <p className="text-slate-500 text-sm mt-1">
+                                    Empresas registradas en ProviEmplea.
+                                </p>
+                            </div>
+                            <Link to="/admin/empresas/nueva" className="inline-flex items-center gap-2 rounded-xl bg-[#287A96] px-4 py-2.5 text-sm font-bold text-white">
+                                <Plus className="h-4 w-4" aria-hidden="true" /> Crear nueva empresa
+                            </Link>
                         </div>
 
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-5">

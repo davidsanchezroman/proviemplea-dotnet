@@ -47,20 +47,87 @@ public class EmpresaService : IEmpresaService
             return Resultado<RegistroEmpresaRespuestaDto>.Invalido(nameof(dto.AceptaTratamientoDatos),
                 "El representante debe aceptar la autorización de tratamiento de datos para registrar la empresa.");
 
+        var alta = await PrepararAltaAsync(dto, EstadosValidacion.Pendiente, "RegistroEmpresa", null, ct);
+        if (!alta.Exito) return new(null, alta.Error, alta.Campo, alta.Mensaje);
+        var empresa = alta.Valor!;
+        var representante = empresa.Usuario;
+        representante.PasswordHash = _hasher.HashPassword(representante, dto.Password);
+
+        if (!await GuardarAsync(ct))
+            return Resultado<RegistroEmpresaRespuestaDto>.Conflicto(MensajeCuentaExistente);
+
+        _logger.LogInformation("Empresa {EmpresaId} registrada por el usuario {UsuarioId}", empresa.Id, representante.Id);
+        return Resultado<RegistroEmpresaRespuestaDto>.Ok(new RegistroEmpresaRespuestaDto(
+            empresa.Id, representante.Id, empresa.RazonSocial, empresa.EstadoValidacion,
+            "Registro recibido. La OMIL validará la empresa antes de habilitar la búsqueda de talentos."));
+    }
+
+    public async Task<Resultado<AccesoEntregadoDto>> CrearPorOmilAsync(int adminId, AltaEmpresaOmilDto dto, CancellationToken ct = default)
+    {
+        var alta = await PrepararAltaAsync(
+            dto, EstadosValidacion.Aprobada, VecinoService.OrigenPresencial, dto.RespaldoConsentimiento.Trim(), ct);
+        if (!alta.Exito) return new(null, alta.Error, alta.Campo, alta.Mensaje);
+        var empresa = alta.Valor!;
+        empresa.Usuario.CreadoPorAdminId = adminId;
+        var clave = ClaveTemporal.Asignar(empresa.Usuario, _hasher);
+
+        if (!await GuardarAsync(ct))
+            return Resultado<AccesoEntregadoDto>.Conflicto(MensajeCuentaExistente);
+
+        // Necesitan el id ya asignado. El autor quedó guardado con la cuenta (CreadoPorAdminId).
+        _db.ValidacionesCuenta.Add(new ValidacionCuenta
+        {
+            TipoCuenta = TiposCuenta.Empresa,
+            CuentaId = empresa.Id,
+            EstadoNuevo = EstadosValidacion.Aprobada,
+            Motivo = VecinoService.MotivoAltaPresencial,
+            AdminId = adminId,
+            Fecha = _reloj.GetUtcNow().UtcDateTime,
+        });
+        AgregarAuditoria(adminId, Roles.AdminOmil, "Creacion", "Empresa", empresa.Id.ToString(), VecinoService.OrigenPresencial);
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Admin {AdminId} creó la empresa {EmpresaId} en atención presencial", adminId, empresa.Id);
+        return Resultado<AccesoEntregadoDto>.Ok(new AccesoEntregadoDto(empresa.Id, empresa.Usuario.Email, clave));
+    }
+
+    public async Task<Resultado<AccesoEntregadoDto>> EntregarAccesoAsync(int adminId, int empresaId, int usuarioId, CancellationToken ct = default)
+    {
+        var usuario = await _db.UsuariosEmpresa.Where(m => m.EmpresaId == empresaId && m.UsuarioId == usuarioId)
+            .Select(m => m.Usuario).SingleOrDefaultAsync(ct);
+        if (usuario is null) return Resultado<AccesoEntregadoDto>.NoEncontrado("No existe ese usuario en la empresa.");
+        if (!usuario.Activo) return Resultado<AccesoEntregadoDto>.Prohibido("La cuenta está bloqueada para cambios.");
+        // Con clave propia no se reemplaza: permitiría a un ejecutivo entrar a la cuenta de otro.
+        if (usuario.PasswordHash is not null && !usuario.DebeCambiarClave)
+            return Resultado<AccesoEntregadoDto>.Conflicto("La persona ya tiene su propia contraseña.");
+
+        var clave = ClaveTemporal.Asignar(usuario, _hasher);
+        AgregarAuditoria(adminId, Roles.AdminOmil, "EntregaAcceso", "Credenciales", usuario.Id.ToString(), VecinoService.OrigenPresencial);
+        await _db.SaveChangesAsync(ct);
+        return Resultado<AccesoEntregadoDto>.Ok(new AccesoEntregadoDto(usuario.Id, usuario.Email, clave));
+    }
+
+    /// <summary>
+    /// Valida y agrega al contexto la empresa con su representante como administrador: las mismas reglas
+    /// en el registro en línea y en el alta presencial. Falta asignar la clave y guardar.
+    /// </summary>
+    private async Task<Resultado<Empresa>> PrepararAltaAsync(
+        EmpresaNuevaDto dto, string estado, string origen, string? respaldo, CancellationToken ct)
+    {
         var run = RunChileno.Normalizar(dto.Run)!;
         var rutEmpresa = RunChileno.Normalizar(dto.RutEmpresa)!;
         var email = dto.Email.Trim().ToLowerInvariant();
 
         if (!await _db.Comunas.AnyAsync(c => c.Id == dto.ComunaId, ct))
-            return Resultado<RegistroEmpresaRespuestaDto>.Invalido(nameof(dto.ComunaId), "La comuna indicada no existe.");
+            return Resultado<Empresa>.Invalido(nameof(dto.ComunaId), "La comuna indicada no existe.");
         if (!await _db.CategoriasEmpleo.AnyAsync(c => c.Id == dto.SectorIndustrialId, ct))
-            return Resultado<RegistroEmpresaRespuestaDto>.Invalido(nameof(dto.SectorIndustrialId), "El rubro indicado no existe.");
+            return Resultado<Empresa>.Invalido(nameof(dto.SectorIndustrialId), "El rubro indicado no existe.");
 
         // El RUT de una empresa es público: se puede informar que ya está registrada.
         if (await _db.Empresas.AnyAsync(e => e.RutEmpresa == rutEmpresa, ct))
-            return Resultado<RegistroEmpresaRespuestaDto>.Conflicto("Ya existe una empresa registrada con ese RUT.");
+            return Resultado<Empresa>.Conflicto("Ya existe una empresa registrada con ese RUT.");
         if (await _db.Usuarios.AnyAsync(u => u.Run == run || u.Email == email, ct))
-            return Resultado<RegistroEmpresaRespuestaDto>.Conflicto(MensajeCuentaExistente);
+            return Resultado<Empresa>.Conflicto(MensajeCuentaExistente);
 
         var representante = new Usuario
         {
@@ -70,11 +137,10 @@ public class EmpresaService : IEmpresaService
             Telefono = Limpiar(dto.Telefono),
             ComunaId = dto.ComunaId,
             TipoUsuario = Roles.Empresa,
-            EstadoValidacion = EstadosValidacion.Pendiente,
+            EstadoValidacion = estado,
         };
-        representante.PasswordHash = _hasher.HashPassword(representante, dto.Password);
         representante.Consentimientos.Add(ConsentimientoFactory.Crear(
-            representante, TiposConsentimiento.DatosPersonales, true, "RegistroEmpresa", _privacidad, _reloj.GetUtcNow()));
+            representante, TiposConsentimiento.DatosPersonales, true, origen, _privacidad, _reloj.GetUtcNow(), respaldo));
 
         var empresa = new Empresa
         {
@@ -85,18 +151,11 @@ public class EmpresaService : IEmpresaService
             TipoEmpresa = dto.TipoEmpresa,
             Beneficios = Limpiar(dto.Beneficios),
             DominioCorreo = CorreoCorporativo.Dominio(email),
-            EstadoValidacion = EstadosValidacion.Pendiente,
+            EstadoValidacion = estado,
         };
         empresa.Miembros.Add(new UsuarioEmpresa { Usuario = representante, Rol = RolesEmpresa.Administrador });
         _db.Empresas.Add(empresa);
-
-        if (!await GuardarAsync(ct))
-            return Resultado<RegistroEmpresaRespuestaDto>.Conflicto(MensajeCuentaExistente);
-
-        _logger.LogInformation("Empresa {EmpresaId} registrada por el usuario {UsuarioId}", empresa.Id, representante.Id);
-        return Resultado<RegistroEmpresaRespuestaDto>.Ok(new RegistroEmpresaRespuestaDto(
-            empresa.Id, representante.Id, empresa.RazonSocial, empresa.EstadoValidacion,
-            "Registro recibido. La OMIL validará la empresa antes de habilitar la búsqueda de talentos."));
+        return Resultado<Empresa>.Ok(empresa);
     }
 
     public async Task<Resultado<EmpresaPerfilDto>> ObtenerAsync(int usuarioId, CancellationToken ct = default)

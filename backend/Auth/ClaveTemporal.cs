@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
+using ProviEmplea.Models;
 
 namespace ProviEmplea.Auth;
 
@@ -11,4 +13,13 @@ public static class ClaveTemporal
     /// <example>k7mp-x3hd-q9wt</example>
     public static string Generar() =>
         string.Join('-', Enumerable.Range(0, 3).Select(_ => RandomNumberGenerator.GetString(Alfabeto, 4)));
+
+    /// <summary>Genera una clave y la deja en la cuenta con cambio obligatorio. Devuelve la clave sin cifrar.</summary>
+    public static string Asignar(Usuario usuario, IPasswordHasher<Usuario> hasher)
+    {
+        var clave = Generar();
+        usuario.PasswordHash = hasher.HashPassword(usuario, clave);
+        usuario.DebeCambiarClave = true;
+        return clave;
+    }
 }

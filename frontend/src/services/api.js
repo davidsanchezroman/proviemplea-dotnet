@@ -261,6 +261,8 @@ export const adminService = {
         });
         return api.post('/admin/vecinos', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
     },
+    crearEmpresa: (datos) => api.post('/admin/empresas', datos),
+    entregarAccesoEmpresa: (id, usuarioId) => api.post(`/admin/empresas/${id}/usuarios/${usuarioId}/acceso`),
     entregarAcceso: (id) => api.post(`/admin/vecinos/${id}/acceso`),
     // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; RUN y correo exigen motivo).
     rectificarVecino: (id, datos) => api.put(`/admin/vecinos/${id}`, datos),

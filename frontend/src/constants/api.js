@@ -50,6 +50,7 @@ export const ETAPAS_EMPRESA = {
 
 // Modalidades de contratación del perfil de empresa (las valida la API).
 export const MODALIDADES_CONTRATACION = ['Contrato directo', 'EST', 'Outsourcing'];
+export const TIPOS_EMPRESA = ['Micro', 'Pequeña', 'Mediana', 'Grande', 'Sin fines de lucro', 'Pública'];
 
 // ── Jornadas laborales ──
 export const JORNADAS = [

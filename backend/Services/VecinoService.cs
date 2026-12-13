@@ -168,7 +168,7 @@ public class VecinoService : IVecinoService
             EstadoValidacion = EstadosValidacion.Aprobada,   // el ejecutivo vio el comprobante
             CreadoPorAdminId = adminId,
         };
-        var clave = email is null ? null : AsignarClaveTemporal(usuario);
+        var clave = email is null ? null : ClaveTemporal.Asignar(usuario, _hasher);
 
         var respaldo = dto.RespaldoConsentimiento.Trim();
         usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
@@ -207,7 +207,7 @@ public class VecinoService : IVecinoService
         if (usuario.PasswordHash is not null && !usuario.DebeCambiarClave)
             return Resultado<AccesoEntregadoDto>.Conflicto("La persona ya tiene su propia contraseña.");
 
-        var clave = AsignarClaveTemporal(usuario);
+        var clave = ClaveTemporal.Asignar(usuario, _hasher);
         Auditar(adminId, "EntregaAcceso", "Credenciales", usuario.Id);
         await _db.SaveChangesAsync(ct);
         return Resultado<AccesoEntregadoDto>.Ok(new AccesoEntregadoDto(usuario.Id, usuario.Email, clave));
@@ -215,15 +215,7 @@ public class VecinoService : IVecinoService
 
     /// <summary>Origen del consentimiento firmado en la oficina.</summary>
     public const string OrigenPresencial = "AtencionPresencialOMIL";
-    private const string MotivoAltaPresencial = "Cuenta creada por la OMIL en atención presencial.";
-
-    private string AsignarClaveTemporal(Usuario usuario)
-    {
-        var clave = ClaveTemporal.Generar();
-        usuario.PasswordHash = _hasher.HashPassword(usuario, clave);
-        usuario.DebeCambiarClave = true;
-        return clave;
-    }
+    internal const string MotivoAltaPresencial = "Cuenta creada por la OMIL en atención presencial.";
 
     private void Auditar(int adminId, string accion, string recurso, int vecinoId) =>
         _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos

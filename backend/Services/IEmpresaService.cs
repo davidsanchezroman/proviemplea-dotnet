@@ -6,6 +6,12 @@ public interface IEmpresaService
 {
     Task<Resultado<RegistroEmpresaRespuestaDto>> RegistrarAsync(RegistroEmpresaDto dto, CancellationToken ct = default);
 
+    /// <summary>Alta presencial (T-07): empresa aprobada con su primer administrador y clave temporal.</summary>
+    Task<Resultado<AccesoEntregadoDto>> CrearPorOmilAsync(int adminId, AltaEmpresaOmilDto dto, CancellationToken ct = default);
+
+    /// <summary>La OMIL entrega otra clave temporal a un usuario de la empresa que aún no crea la suya.</summary>
+    Task<Resultado<AccesoEntregadoDto>> EntregarAccesoAsync(int adminId, int empresaId, int usuarioId, CancellationToken ct = default);
+
     /// <summary>Empresa del usuario autenticado (cualquier rol).</summary>
     Task<Resultado<EmpresaPerfilDto>> ObtenerAsync(int usuarioId, CancellationToken ct = default);
 
