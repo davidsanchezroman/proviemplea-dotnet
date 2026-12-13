@@ -35,6 +35,7 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
     const [estadoDestino, setEstadoDestino] = useState('');
     const [observacionEstado, setObservacionEstado] = useState('');
     const [motivoCierre, setMotivoCierre] = useState('');
+    const [compartirContacto, setCompartirContacto] = useState(false);
     const [tipoAccion, setTipoAccion] = useState('Llamada');
     const [observacionBitacora, setObservacionBitacora] = useState('');
     const [avisarTalento, setAvisarTalento] = useState(false);
@@ -86,6 +87,7 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
             setEstadoDestino('');
             setObservacionEstado('');
             setMotivoCierre('');
+            setCompartirContacto(false);
             setObservacionBitacora('');
             setAvisarTalento(false);
             setMensajeTalento('');
@@ -100,6 +102,8 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
     const talento = detalle?.talento;
     const cv = detalle?.cvCiego;
     const empresa = detalle?.empresa;
+    const tieneContacto = !!(talento?.email || talento?.telefono);
+    const derivando = estadoDestino === 'DerivadoEmpresa';
     // La bitácora indica si el cierre lo registró la empresa o la OMIL (T-08).
     const resultado = detalle?.bitacora?.some(b => b.actorRol === 'Empresa' && b.estadoNuevo === 'CerradoSinColocacion')
         ? DESCARTE_EMPRESA
@@ -162,6 +166,14 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                             {detalle.etapaEmpresa && (
                                 <p className="text-sm text-slate-600">
                                     Etapa informada por la empresa: <strong>{ETAPAS_EMPRESA[detalle.etapaEmpresa]}</strong>
+                                </p>
+                            )}
+                            {detalle.contactoCompartidoUtc && (
+                                <p className="text-sm text-slate-600">
+                                    Contacto del talento compartido con la empresa por <strong>{detalle.contactoCompartidoPor}</strong> el {fechaCompleta(detalle.contactoCompartidoUtc)}.
+                                    {estadosSiguientes.length === 0
+                                        ? ' El caso terminó: la empresa ya no lo ve.'
+                                        : !detalle.contactoAutorizado && ' El talento retiró su autorización: la empresa ya no lo ve.'}
                                 </p>
                             )}
 
@@ -284,6 +296,7 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                                 estado: estadoDestino,
                                                 observacion: observacionEstado.trim(),
                                                 motivoCierre: estadoDestino === 'CerradoSinColocacion' ? motivoCierre.trim() : null,
+                                                compartirContacto: derivando && compartirContacto,
                                             }));
                                         }}
                                     >
@@ -298,6 +311,32 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                             Observación obligatoria
                                             <textarea value={observacionEstado} onChange={event => setObservacionEstado(event.target.value)} required minLength={3} maxLength={1500} rows={3} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
                                         </label>
+                                        {derivando && (detalle.contactoAutorizado && tieneContacto ? (
+                                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+                                                <label className="flex items-start gap-2 font-semibold">
+                                                    <input type="checkbox" checked={compartirContacto} onChange={event => setCompartirContacto(event.target.checked)} className="mt-1" />
+                                                    Compartir los datos de contacto con {empresa?.razonSocial}
+                                                </label>
+                                                {compartirContacto && (
+                                                    <div className="mt-2 pl-5 text-xs text-slate-600">
+                                                        <p>La empresa verá exactamente esto, mientras el caso siga derivado:</p>
+                                                        <ul aria-label="Datos que verá la empresa" className="mt-1 list-disc break-words pl-4">
+                                                            <li>{talento.nombreCompleto}</li>
+                                                            <li>{talento.email || 'Correo no informado'}</li>
+                                                            <li>{talento.telefono || 'Teléfono no informado'}</li>
+                                                        </ul>
+                                                        <p className="mt-1">El talento recibirá un aviso con el nombre de la empresa.</p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                                                {detalle.contactoAutorizado
+                                                    ? 'El talento no tiene correo ni teléfono registrados.'
+                                                    : 'El talento no ha autorizado compartir su contacto con empresas. Puede hacerlo en “Privacidad y mis datos”.'}
+                                                {' '}Si derivas ahora, la empresa no recibirá sus datos.
+                                            </p>
+                                        ))}
                                         {estadoDestino === 'CerradoSinColocacion' && (
                                             <label className="block text-xs font-bold text-slate-600">
                                                 Motivo de cierre (mínimo 10 caracteres)
@@ -366,7 +405,7 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
 
                             <Ficha titulo="Mensajes con la empresa">
                                 <p className="mb-3 text-xs text-slate-500">
-                                    La empresa ve estos mensajes: no incluyas nombre, RUN ni datos de contacto del talento.
+                                    La empresa ve estos mensajes: no incluyas nombre, RUN ni datos de contacto del talento. El contacto solo se comparte al derivar.
                                 </p>
                                 <Conversacion cargar={cargarMensajes} enviar={enviarMensaje} rolPropio="AdminOMIL"
                                     etiqueta="Mensajes con la empresa" puedeEscribir={estadosSiguientes.length > 0} />

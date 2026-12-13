@@ -31,7 +31,14 @@ public sealed record IntermediacionEmpresaDto(
     DateTimeOffset FechaCreacion,
     DateTimeOffset FechaUltimaActualizacion,
     string? EtapaEmpresa = null,
-    int MensajesNoLeidos = 0);
+    int MensajesNoLeidos = 0,
+    bool ContactoDisponible = false);
+
+/// <summary>Contacto del talento que la OMIL compartió con la empresa derivada. Sin RUN ni dirección.</summary>
+public sealed record ContactoTalentoDto(
+    string NombreCompleto,
+    string? Email,
+    string? Telefono);
 
 /// <summary>Resumen de una solicitud en la bandeja OMIL, sin PII del talento.</summary>
 public sealed record IntermediacionOmilResumenDto(
@@ -115,7 +122,10 @@ public sealed record IntermediacionDetalleOmilDto(
     TalentoIntermediacionPiiDto Talento,
     TalentoDto? CvCiego,
     EmpresaContactoIntermediacionDto Empresa,
-    IReadOnlyList<BitacoraIntermediacionDto> Bitacora);
+    IReadOnlyList<BitacoraIntermediacionDto> Bitacora,
+    bool ContactoAutorizado,
+    DateTimeOffset? ContactoCompartidoUtc,
+    string? ContactoCompartidoPor);
 
 /// <summary>Resumen de un proceso de intermediación visible a su propio talento.</summary>
 public sealed record IntermediacionTalentoResumenDto(
@@ -180,8 +190,15 @@ public sealed record CambiarEstadoIntermediacionDto : IValidatableObject
     [StringLength(500)]
     public string? MotivoCierre { get; init; }
 
+    /// <summary>Al derivar, entrega a la empresa el nombre, correo y teléfono. Exige la autorización del talento.</summary>
+    public bool CompartirContacto { get; init; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (CompartirContacto && Estado != "DerivadoEmpresa")
+            yield return new ValidationResult(
+                "El contacto solo se comparte al derivar el caso a la empresa.",
+                [nameof(CompartirContacto)]);
         if (Estado == "CerradoSinColocacion" && (MotivoCierre?.Trim().Length ?? 0) < 10)
             yield return new ValidationResult(
                 "Al cerrar sin colocación debe indicar un motivo de al menos 10 caracteres.",

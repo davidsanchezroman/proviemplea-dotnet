@@ -33,7 +33,7 @@ public sealed class AltaPresencialApiTests : IDisposable
     public async Task Con_correo_crea_la_cuenta_aprobada_y_auditada_con_clave_temporal()
     {
         using var admin = await AdminAsync();
-        var r = await admin.PostAsync(Alta, Formulario(("Email", "Nueva@Alta.invalid"), ("AceptaInclusion", "true")));
+        var r = await admin.PostAsync(Alta, Formulario(("Email", "Nueva@Alta.invalid"), ("AceptaInclusion", "true"), ("AceptaContactoEmpresas", "true")));
         Assert.Equal(HttpStatusCode.Created, r.StatusCode);
         Assert.True(r.Headers.CacheControl!.NoStore);
         var alta = await Json(r);
@@ -48,7 +48,7 @@ public sealed class AltaPresencialApiTests : IDisposable
             Assert.NotEqual(alta.GetProperty("claveTemporal").GetString(), u.PasswordHash);
             Assert.Single(db.ComprobantesResidencia, c => c.UsuarioId == id);
             var consentimientos = db.Consentimientos.Where(c => c.UsuarioId == id).ToList();
-            Assert.Equal(["DatosPersonales", "InclusionLaboral"], consentimientos.Select(c => c.Tipo).Order());
+            Assert.Equal(["ContactoEmpresas", "DatosPersonales", "InclusionLaboral"], consentimientos.Select(c => c.Tipo).Order());
             Assert.All(consentimientos, c => Assert.Equal(("AtencionPresencialOMIL", "Folio 123"), (c.Origen, c.Respaldo)));
             Assert.Single(db.AuditoriaAccesoDatos, a => a.Accion == "Creacion" && a.Recurso == "Vecino"
                 && a.ActorUsuarioId == _adminId && a.RecursoId == id.ToString());

@@ -44,6 +44,16 @@ public sealed class ConsentimientosController : ControllerBase
         Responder(await _consentimientos.ActualizarAsync(
             User.Id(), RolActual(), TiposConsentimiento.InclusionLaboral, dto.Acepta, ct));
 
+    /// <summary>Registra la decisión opcional de entregar el contacto a las empresas a las que derive la OMIL.</summary>
+    /// <remarks>Al revocarla, las empresas dejan de ver de inmediato los datos ya compartidos.</remarks>
+    [HttpPut("contacto-empresas")]
+    [Authorize(Roles = Roles.Vecino)]
+    [ProducesResponseType(typeof(EstadoConsentimientoDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult> ActualizarContacto(
+        [FromBody] CambiarConsentimientoDto dto, CancellationToken ct) =>
+        Responder(await _consentimientos.ActualizarAsync(
+            User.Id(), RolActual(), TiposConsentimiento.ContactoEmpresas, dto.Acepta, ct));
+
     private string RolActual() =>
         User.FindFirst(TokenService.ClaimRol)?.Value ?? "Desconocido";
 

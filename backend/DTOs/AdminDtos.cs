@@ -97,6 +97,9 @@ public class AltaVecinoOmilDto
     /// <summary>Opcional y separada: la persona autorizó el dato de inclusión (Ley 21.015).</summary>
     public bool AceptaInclusion { get; set; }
 
+    /// <summary>Opcional y separada: la persona autorizó entregar su contacto a las empresas derivadas.</summary>
+    public bool AceptaContactoEmpresas { get; set; }
+
     /// <summary>Dónde quedó archivado el documento firmado.</summary>
     /// <example>Folio 123, carpeta de atención presencial</example>
     [Required(ErrorMessage = "Indica dónde quedó el documento firmado.")]

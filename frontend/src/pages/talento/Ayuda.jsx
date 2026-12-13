@@ -53,7 +53,7 @@ const categorias = [
             },
             {
                 q: '¿Las empresas pueden ver mis datos personales?',
-                a: 'No. La API no entrega tu nombre, correo ni teléfono a las empresas. La OMIL realiza directamente la intermediación y coordinación del contacto.',
+                a: 'No en la búsqueda: ahí solo ven tu CV ciego. Si la OMIL te deriva a una empresa, puede entregarle tu nombre, correo y teléfono únicamente cuando tú lo autorizaste en "Privacidad y mis datos". Es opcional y puedes retirarlo cuando quieras.',
             },
         ],
     },
@@ -65,7 +65,7 @@ const categorias = [
         preguntas: [
             {
                 q: '¿Qué pasa cuando una empresa se interesa en mi perfil?',
-                a: 'La empresa envía una solicitud a la OMIL. El equipo la revisa y coordina la intermediación; autorizar la solicitud no libera tus datos de contacto a la empresa.',
+                a: 'La empresa envía una solicitud a la OMIL. El equipo la revisa y decide si te deriva. Si autorizaste compartir tu contacto, la OMIL puede entregarlo a esa empresa al derivarte y recibirás un aviso con su nombre. Sin tu autorización, la empresa no recibe esos datos.',
             },
             {
                 q: '¿Cuánto dura un proceso de selección?',
@@ -85,7 +85,7 @@ const categorias = [
         preguntas: [
             {
                 q: '¿Quién puede ver mi información?',
-                a: 'Las empresas aprobadas pueden consultar tu CV ciego, sin nombre, correo ni teléfono. Los funcionarios OMIL gestionan las solicitudes y la intermediación.',
+                a: 'Las empresas aprobadas pueden consultar tu CV ciego, sin nombre, correo ni teléfono. Solo la empresa a la que te derive la OMIL puede ver tu contacto, si lo autorizaste y mientras el proceso siga abierto. Los funcionarios OMIL gestionan las solicitudes y la intermediación.',
             },
             {
                 q: '¿Puedo eliminar mi cuenta?',

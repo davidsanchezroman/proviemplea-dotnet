@@ -121,7 +121,7 @@ Cuidados al probar:
 Navegador ──HTTP──> frontend (nginx, React)       puerto 3000
           ──JSON + JWT──> backend (.NET 8 Web API) puerto 5000 ──EF Core──> sqlserver (SQL Server 2019)
                                                     └── volumen comprobantes_data (PDF, PNG, JPG)
-db-init (sqlcmd) aplica las migraciones V1 a V26 y termina
+db-init (sqlcmd) aplica las migraciones V1 a V27 y termina
 ```
 
 La API sigue tres capas: los controladores reciben y validan la petición y revisan el rol; los servicios (`I*Service`, registrados en `Program.cs`) aplican las reglas de negocio; `ApplicationDbContext` lee y escribe en la base. Los DTO definen qué datos entran y salen, de modo que las entidades nunca se exponen.
@@ -157,7 +157,7 @@ Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Ba
 | Carpeta | Contenido |
 |---|---|
 | `backend/` | Web API: `Controllers` → `Services` → `Data`, con `DTOs`, `Models` y `Validation`. Ejemplos de peticiones en los archivos `.http` |
-| `database/` | Migraciones `V1` a `V26`, `migrate.sh` y pruebas de integridad en `tests/` |
+| `database/` | Migraciones `V1` a `V27`, `migrate.sh` y pruebas de integridad en `tests/` |
 | `frontend/` | Interfaz React. Cliente HTTP en `src/services/api.js`, sesión en `src/context/AuthContext.jsx`, rutas protegidas con `components/layout/PrivateRoute.jsx` |
 | `tests/` | Pruebas xUnit de la API (`ProviEmplea.Api.Tests`), carga (`carga/`) y seguridad (`seguridad/`) |
 | `e2e/` | Pruebas de navegador con Playwright |
@@ -167,7 +167,7 @@ Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Ba
 
 ## Documentación de la API
 
-En `Development`, Swagger documenta los 99 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
+En `Development`, Swagger documenta los 101 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
 
 | Grupo | Rutas principales | Rol |
 |---|---|---|
@@ -184,7 +184,8 @@ Hay ejemplos listos para usar en `backend/perfil-ciego.http`, `backend/solicitud
 
 - Registrarse exige aceptar el tratamiento de datos. Sin ese consentimiento vigente, el vecino no aparece en la vitrina y la empresa no puede buscar.
 - El dato de discapacidad (Ley 21.015) es sensible: requiere un consentimiento aparte y voluntario, y sin él la vitrina no lo muestra.
-- La empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. El CV ciego completo solo se entrega con el caso en gestión o derivado, y cada lectura queda auditada.
+- En la búsqueda la empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. Al derivar un caso, la OMIL puede compartir nombre, correo y teléfono (nunca el RUN) si el vecino dio esa autorización aparte, voluntaria y revocable. La empresa los ve solo en ese caso y mientras siga derivado; el vecino recibe un aviso y cada consulta queda en `AuditoriaAccesoDatos`. No se envían por correo.
+- El CV ciego completo solo se entrega con el caso en gestión o derivado, y cada lectura queda auditada.
 - El titular puede revisar, corregir, descargar y pedir la eliminación de sus datos desde "Privacidad y datos".
 - **Los textos de la política y de los consentimientos son provisionales.** La OMIL y el área jurídica municipal deben entregar la versión final. Mientras tanto, la API se niega a arrancar en `Production`: es intencional.
 

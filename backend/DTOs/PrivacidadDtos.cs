@@ -10,6 +10,7 @@ public sealed record PoliticaPrivacidadDto(
     string UrlPolitica,
     string TextoConsentimientoDatos,
     string TextoConsentimientoInclusion,
+    string TextoConsentimientoContacto,
     int DiasInactividadMuestra,
     bool RetencionAutomaticaHabilitada);
 

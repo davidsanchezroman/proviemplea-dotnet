@@ -16,6 +16,27 @@ import {
 const errorApi = (error, alternativa) =>
     error.response?.data?.detail || error.response?.data?.title || alternativa;
 
+// Textos de cada autorización: confirmación al retirarla y resultado.
+const AUTORIZACIONES = {
+    DatosPersonales: {
+        nombre: 'Datos personales',
+        guardar: privacidadService.actualizarConsentimientoGeneral,
+        confirmar: 'Al retirar esta autorización, tu perfil dejará de estar disponible para la intermediación laboral. ¿Deseas continuar?',
+    },
+    InclusionLaboral: {
+        nombre: 'Inclusión laboral',
+        guardar: privacidadService.actualizarConsentimientoInclusion,
+        confirmar: 'Al retirar esta autorización, se eliminará el indicador de inclusión laboral de tu perfil. ¿Deseas continuar?',
+        revocada: 'La revocación quedó registrada y el indicador de inclusión dejará de mostrarse en tu perfil.',
+    },
+    ContactoEmpresas: {
+        nombre: 'Contacto con empresas',
+        guardar: privacidadService.actualizarConsentimientoContacto,
+        confirmar: 'Las empresas dejarán de ver tu nombre, correo y teléfono en la plataforma, aunque podrían haberlos copiado antes. ¿Deseas continuar?',
+        revocada: 'La revocación quedó registrada. Las empresas ya no pueden ver tu contacto en la plataforma.',
+    },
+};
+
 const PrivacidadCuenta = () => {
     const { esTalento, logout } = useAuth();
     const [cargando, setCargando] = useState(true);
@@ -58,34 +79,25 @@ const PrivacidadCuenta = () => {
         consentimientos.find(item => item.tipo === tipo)?.aceptado ?? false;
 
     const actualizarConsentimiento = async (tipo) => {
-        const esInclusion = tipo === 'InclusionLaboral';
+        const { guardar, confirmar, revocada } = AUTORIZACIONES[tipo];
         const actual = consentimientoAceptado(tipo);
         const nuevoValor = !actual;
-        const etiqueta = esInclusion ? 'inclusion' : 'datos';
         setError('');
         setMensaje('');
 
-        if (actual && !window.confirm(
-            esInclusion
-                ? 'Al retirar esta autorización, se eliminará el indicador de inclusión laboral de tu perfil. ¿Deseas continuar?'
-                : 'Al retirar esta autorización, tu perfil dejará de estar disponible para la intermediación laboral. ¿Deseas continuar?'
-        )) return;
+        if (actual && !window.confirm(confirmar)) return;
 
-        setAccionConsentimiento(etiqueta);
+        setAccionConsentimiento(tipo);
         try {
-            if (esInclusion) {
-                await privacidadService.actualizarConsentimientoInclusion(nuevoValor);
-            } else {
-                await privacidadService.actualizarConsentimientoGeneral(nuevoValor);
-            }
+            await guardar(nuevoValor);
             setConsentimientos(prev => [
                 { tipo, aceptado: nuevoValor },
                 ...prev.filter(item => item.tipo !== tipo),
             ]);
             setMensaje(nuevoValor
                 ? 'La autorización quedó registrada con su fecha y versión.'
-                : esInclusion
-                    ? 'La revocación quedó registrada y el indicador de inclusión dejará de mostrarse en tu perfil.'
+                : revocada
+                    ? revocada
                     : esTalento()
                         ? 'La revocación quedó registrada. Tu perfil dejará de aparecer en la vitrina y no podrá participar en nuevas búsquedas.'
                         : 'La revocación quedó registrada; las operaciones que requieran esta autorización pueden quedar bloqueadas.');
@@ -151,6 +163,7 @@ const PrivacidadCuenta = () => {
 
     const consentimientoDatos = consentimientoAceptado('DatosPersonales');
     const consentimientoInclusion = consentimientoAceptado('InclusionLaboral');
+    const consentimientoContacto = consentimientoAceptado('ContactoEmpresas');
 
     return (
         <div className="min-h-screen bg-[#F8FAFC]">
@@ -231,12 +244,40 @@ const PrivacidadCuenta = () => {
                                                         onClick={() => actualizarConsentimiento('DatosPersonales')}
                                                         className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${consentimientoDatos ? 'bg-slate-600' : 'bg-[#287A96]'}`}
                                                     >
-                                                        {accionConsentimiento === 'datos'
+                                                        {accionConsentimiento === 'DatosPersonales'
                                                             ? 'Guardando…'
                                                             : consentimientoDatos ? 'Revocar autorización' : 'Aceptar autorización'}
                                                     </button>
                                                 </div>
                                             </div>
+
+                                            {esTalento() && (
+                                                <div className="rounded-xl border border-slate-200 p-4">
+                                                    <PoliticaAviso
+                                                        politica={politica}
+                                                        texto={politica.textoConsentimientoContacto}
+                                                        titulo="Compartir mi contacto con empresas derivadas"
+                                                    />
+                                                    <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                                                        <p className="text-sm text-slate-600">
+                                                            {consentimientoContacto
+                                                                ? 'Autorización vigente. Te avisaremos qué empresa recibe tus datos.'
+                                                                : 'Opcional y desactivada: las empresas no reciben tu nombre, correo ni teléfono.'}
+                                                        </p>
+                                                        <button
+                                                            type="button"
+                                                            disabled={!!accionConsentimiento}
+                                                            onClick={() => actualizarConsentimiento('ContactoEmpresas')}
+                                                            aria-label={consentimientoContacto ? 'Revocar compartir mi contacto' : 'Aceptar compartir mi contacto'}
+                                                            className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${consentimientoContacto ? 'bg-slate-600' : 'bg-[#287A96]'}`}
+                                                        >
+                                                            {accionConsentimiento === 'ContactoEmpresas'
+                                                                ? 'Guardando…'
+                                                                : consentimientoContacto ? 'Revocar autorización' : 'Aceptar autorización'}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
 
                                             {esTalento() && (
                                                 <div className="rounded-xl border border-slate-200 p-4">
@@ -257,7 +298,7 @@ const PrivacidadCuenta = () => {
                                                             onClick={() => actualizarConsentimiento('InclusionLaboral')}
                                                             className={`rounded-xl px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 ${consentimientoInclusion ? 'bg-slate-600' : 'bg-[#287A96]'}`}
                                                         >
-                                                            {accionConsentimiento === 'inclusion'
+                                                            {accionConsentimiento === 'InclusionLaboral'
                                                                 ? 'Guardando…'
                                                                 : consentimientoInclusion ? 'Revocar autorización' : 'Aceptar autorización'}
                                                         </button>
@@ -327,7 +368,7 @@ const PrivacidadCuenta = () => {
                                                 <li key={`${evento.tipo}-${evento.fechaUtc}-${indice}`} className="rounded-xl bg-slate-50 p-4">
                                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                                         <p className="text-sm font-semibold text-slate-800">
-                                                            {evento.tipo === 'InclusionLaboral' ? 'Inclusión laboral' : 'Datos personales'}
+                                                            {AUTORIZACIONES[evento.tipo]?.nombre || evento.tipo}
                                                             {' — '}{evento.aceptado ? 'Aceptado' : 'Revocado'}
                                                         </p>
                                                         <span className="text-xs text-slate-500">{formatearFecha(evento.fechaUtc)}</span>

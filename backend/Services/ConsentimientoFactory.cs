@@ -18,9 +18,13 @@ internal static class ConsentimientoFactory
         Aceptado = aceptado,
         VersionDocumento = opciones.Version,
         UrlDocumento = opciones.UrlPolitica,
-        TextoConsentimiento = tipo == TiposConsentimiento.InclusionLaboral
-            ? opciones.TextoConsentimientoInclusion
-            : opciones.TextoConsentimientoDatos,
+        TextoConsentimiento = tipo switch
+        {
+            TiposConsentimiento.DatosPersonales => opciones.TextoConsentimientoDatos,
+            TiposConsentimiento.InclusionLaboral => opciones.TextoConsentimientoInclusion,
+            TiposConsentimiento.ContactoEmpresas => opciones.TextoConsentimientoContacto,
+            _ => throw new ArgumentOutOfRangeException(nameof(tipo), tipo, "Tipo de consentimiento desconocido."),
+        },
         FechaUtc = fechaUtc.UtcDateTime,
         Origen = origen,
         Respaldo = respaldo,

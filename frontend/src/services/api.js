@@ -79,6 +79,8 @@ export const privacidadService = {
         api.put('/consentimientos/me/datos-personales', { acepta }),
     actualizarConsentimientoInclusion: (acepta) =>
         api.put('/consentimientos/me/inclusion-laboral', { acepta }),
+    actualizarConsentimientoContacto: (acepta) =>
+        api.put('/consentimientos/me/contacto-empresas', { acepta }),
     getDatosTitular: () => api.get('/usuarios/me'),
     actualizarDatosTitular: (datos) => api.put('/usuarios/me', datos),
     exportarDatosTitular: () => api.get('/usuarios/me/exportacion'),
@@ -201,6 +203,8 @@ export const empresaService = {
         api.get('/empresa/intermediaciones', { params: { pagina, tamanoPagina } }),
     cambiarEtapaIntermediacion: (id, etapa, motivoCierre) =>
         api.patch(`/empresa/intermediaciones/${id}/etapa`, { etapa, motivoCierre }),
+    // Cada llamada queda registrada en la API: pedirlo solo cuando la persona pulsa "Ver contacto".
+    getContactoIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/contacto`),
     getNotasIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/notas`),
     agregarNotaIntermediacion: (id, texto) => api.post(`/empresa/intermediaciones/${id}/notas`, { texto }),
     getMensajesIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/mensajes`),

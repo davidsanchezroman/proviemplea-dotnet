@@ -176,6 +176,9 @@ public class VecinoService : IVecinoService
         if (dto.AceptaInclusion)
             usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
                 usuario, TiposConsentimiento.InclusionLaboral, true, OrigenPresencial, _privacidad, _reloj.GetUtcNow(), respaldo));
+        if (dto.AceptaContactoEmpresas)
+            usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
+                usuario, TiposConsentimiento.ContactoEmpresas, true, OrigenPresencial, _privacidad, _reloj.GetUtcNow(), respaldo));
 
         if (!await GuardarNuevoAsync(usuario, dto.Comprobante, tipo, ct))
             return Resultado<AccesoEntregadoDto>.Conflicto(MensajeCuentaExistente);

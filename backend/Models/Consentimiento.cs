@@ -21,4 +21,6 @@ public static class TiposConsentimiento
 {
     public const string DatosPersonales = "DatosPersonales";
     public const string InclusionLaboral = "InclusionLaboral";
+    /// <summary>Entregar nombre, correo y teléfono a las empresas a las que derive la OMIL (V27).</summary>
+    public const string ContactoEmpresas = "ContactoEmpresas";
 }

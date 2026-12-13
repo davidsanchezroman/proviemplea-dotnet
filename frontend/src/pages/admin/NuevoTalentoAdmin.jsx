@@ -10,7 +10,7 @@ import { adminService, catalogoService } from '../../services/api';
 
 const VACIO = {
     run: '', nombreCompleto: '', email: '', telefono: '', direccion: '', comunaId: '',
-    respaldoConsentimiento: '', aceptaTratamientoDatos: false, aceptaInclusion: false,
+    respaldoConsentimiento: '', aceptaTratamientoDatos: false, aceptaInclusion: false, aceptaContactoEmpresas: false,
 };
 const inputClass = 'mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-normal';
 const labelClass = 'text-xs font-semibold text-slate-600';
@@ -125,6 +125,11 @@ const NuevoTalentoAdmin = () => {
                                         <label className={casillaClass}>
                                             <input name="aceptaInclusion" type="checkbox" checked={form.aceptaInclusion} onChange={cambiar} className="mt-1 h-4 w-4 accent-[#287A96]" />
                                             <span>Opcional: la persona también firmó la autorización de inclusión laboral.</span>
+                                        </label>
+                                        <PoliticaAviso politica={politica} titulo="Autorización opcional para compartir el contacto con empresas derivadas" texto={politica.textoConsentimientoContacto} />
+                                        <label className={casillaClass}>
+                                            <input name="aceptaContactoEmpresas" type="checkbox" checked={form.aceptaContactoEmpresas} onChange={cambiar} className="mt-1 h-4 w-4 accent-[#287A96]" />
+                                            <span>Opcional: la persona también firmó la autorización para entregar su nombre, correo y teléfono.</span>
                                         </label>
                                         <label className={`${labelClass} block`}>Dónde quedó el documento firmado
                                             <input name="respaldoConsentimiento" required minLength={5} maxLength={200} value={form.respaldoConsentimiento} onChange={cambiar} placeholder="Ejemplo: folio 123, carpeta de atención presencial" className={`${inputClass} bg-white`} />
