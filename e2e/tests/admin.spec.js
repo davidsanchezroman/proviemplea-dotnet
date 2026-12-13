@@ -305,7 +305,7 @@ test.describe('Panel OMIL', () => {
     }
   });
 
-  test('E2E-84 la OMIL crea una empresa y su administrador cambia la clave temporal', async ({ page, browser }) => {
+  test('E2E-84 la OMIL crea una empresa, suma un usuario y el administrador cambia la clave temporal', async ({ page, browser }) => {
     const sufijo = Date.now().toString().slice(-6);
     const correo = `rrhh@empresa8${sufijo}.invalid`;   // patrón que borra demo/limpiar-e2e.sh
     await page.goto('/admin/empresas');
@@ -334,6 +334,22 @@ test.describe('Panel OMIL', () => {
     await page.getByRole('button', { name: 'Generar otra clave temporal' }).click();
     const clave = await page.getByTestId('clave-temporal').innerText();
     expect(clave).not.toBe(primera);
+
+    await page.getByRole('button', { name: 'Crear nuevo usuario' }).click();
+    const nuevo = page.getByRole('form', { name: 'Crear nuevo usuario' });
+    await nuevo.getByLabel('RUN').fill(runValido(`17${sufijo}`));
+    await nuevo.getByLabel('Nombre completo').fill('Reclutadora E2E');
+    await nuevo.getByLabel('Correo corporativo').fill('alguien@otro-dominio.cl');
+    await nuevo.getByLabel('Rol').selectOption('Reclutador');
+    await nuevo.getByLabel(/firmó la autorización/).check();
+    await nuevo.getByLabel('Dónde quedó el documento firmado').fill('Folio E2E 84-B');
+    await nuevo.getByRole('button', { name: 'Crear usuario' }).click();
+    await expect(nuevo.getByRole('alert')).toContainText('dominio de la empresa');
+    await nuevo.getByLabel('Correo corporativo').fill(`equipo@empresa8${sufijo}.invalid`);
+    await nuevo.getByRole('button', { name: 'Crear usuario' }).click();
+    await expect(nuevo).toBeHidden();
+    await expect(page.getByTestId('clave-temporal')).not.toHaveText(clave);
+    await expect(page.getByText(`equipo@empresa8${sufijo}.invalid · Reclutador`)).toBeVisible();
 
     const contexto = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     try {

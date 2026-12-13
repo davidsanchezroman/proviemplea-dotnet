@@ -6,7 +6,7 @@ using ProviEmplea.Api.Tests.Soporte;
 namespace ProviEmplea.Api.Tests.Api;
 
 /// <summary>
-/// POST /api/admin/empresas y /usuarios/{id}/acceso (T-07). Entrada: empresa atendida en la oficina.
+/// POST /api/admin/empresas, /{id}/usuarios y /{id}/usuarios/{usuarioId}/acceso (T-07). Entrada: empresa atendida en la oficina.
 /// Acción: la OMIL la crea con su primer administrador. Resultado: aprobada, con el ejecutivo como autor
 /// y las mismas reglas del registro en línea.
 /// </summary>
@@ -15,6 +15,7 @@ public sealed class AltaEmpresaPresencialApiTests : IDisposable
     private const string Clave = "Clave2026!";
     private const string EmailAdmin = "admin@omil.altaempresa.invalid";
     private const string EmailRepresentante = "rrhh@nueva-empresa.cl";
+    private const string EmailPersona = "pedro@nueva-empresa.cl";
     private const string Alta = "/api/admin/empresas";
     private readonly ApiFactory _app = new();
     private readonly int _adminId, _rubroId, _comunaId;
@@ -109,6 +110,88 @@ public sealed class AltaEmpresaPresencialApiTests : IDisposable
         using var vecino = await _app.ClienteAutenticadoAsync("vecino@altaempresa.invalid", Clave);
         Assert.Equal(HttpStatusCode.Forbidden, (await vecino.PostAsJsonAsync(Alta, Empresa())).StatusCode);
     }
+
+    [Theory]
+    [InlineData("Administrador", HttpStatusCode.OK)]
+    [InlineData("Reclutador", HttpStatusCode.Forbidden)]
+    public async Task Suma_un_usuario_a_la_empresa_con_su_rol_autor_y_clave_temporal(string rol, HttpStatusCode verEquipo)
+    {
+        using var admin = await AdminAsync();
+        var id = (await Json(await admin.PostAsJsonAsync(Alta, Empresa()))).GetProperty("id").GetInt32();
+        // El representante dejó la empresa: la OMIL igual debe poder sumar a otra persona.
+        _app.EnBd(db =>
+        {
+            db.Usuarios.Single(u => u.Email == EmailRepresentante).Activo = false;
+            db.SaveChanges();
+        });
+
+        var r = await admin.PostAsJsonAsync($"{Alta}/{id}/usuarios", Persona(rol: rol));
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        Assert.True(r.Headers.CacheControl!.NoStore);
+        var alta = await Json(r);
+        var usuarioId = alta.GetProperty("id").GetInt32();
+        var temporal = alta.GetProperty("claveTemporal").GetString()!;
+
+        _app.EnBd(db =>
+        {
+            var u = db.Usuarios.Single(x => x.Id == usuarioId);
+            Assert.Equal(("Empresa", "Aprobada", _adminId, _comunaId), (u.TipoUsuario, u.EstadoValidacion, u.CreadoPorAdminId, u.ComunaId));
+            var m = db.UsuariosEmpresa.Single(x => x.UsuarioId == usuarioId);
+            Assert.Equal((id, rol), (m.EmpresaId, m.Rol));
+            var c = db.Consentimientos.Single(x => x.UsuarioId == usuarioId);
+            Assert.Equal(("DatosPersonales", "AtencionPresencialOMIL", "Folio 789"), (c.Tipo, c.Origen, c.Respaldo));
+            Assert.Single(db.AuditoriaAccesoDatos, a => a.Accion == "AltaMiembro" && a.ActorUsuarioId == _adminId
+                && a.RecursoId == usuarioId.ToString());
+        });
+        var ficha = await admin.GetFromJsonAsync<JsonElement>($"{Alta}/{id}");
+        var fila = ficha.GetProperty("usuarios").EnumerateArray().Single(x => x.GetProperty("usuarioId").GetInt32() == usuarioId);
+        Assert.Equal(("Ejecutiva OMIL", "ClaveTemporal"), (fila.GetProperty("creadoPor").GetString(), fila.GetProperty("acceso").GetString()));
+
+        using var persona = await _app.ClienteAutenticadoAsync(EmailPersona, temporal);
+        Assert.Equal(HttpStatusCode.Forbidden, (await persona.GetAsync("/api/empresas/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await persona.PutAsJsonAsync("/api/usuarios/me/contrasena",
+            new { contrasenaActual = temporal, contrasenaNueva = "MiClavePropia1" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await persona.GetAsync("/api/empresas/me")).StatusCode);
+        Assert.Equal(verEquipo, (await persona.GetAsync("/api/empresas/me/usuarios")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Rechaza_usuarios_invalidos_y_empresas_sin_aprobar()
+    {
+        using var admin = await AdminAsync();
+        var id = (await Json(await admin.PostAsJsonAsync(Alta, Empresa()))).GetProperty("id").GetInt32();
+        var ruta = $"{Alta}/{id}/usuarios";
+        foreach (var invalida in new[]
+        {
+            Persona(email: "persona@otra-empresa.cl"), Persona(run: "11.111.111-2"), Persona(rol: "AdminOMIL"),
+            Persona(rol: ""), Persona(respaldo: ""), Persona(acepta: false),
+        })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync(ruta, invalida)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync(ruta, Persona(email: EmailRepresentante))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync(ruta, Persona(run: "12.345.678-5"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsJsonAsync($"{Alta}/9999/usuarios", Persona())).StatusCode);
+
+        foreach (var estado in new[] { "Pendiente", "Rechazada" })
+        {
+            _app.EnBd(db =>
+            {
+                db.Empresas.Single(e => e.Id == id).EstadoValidacion = estado;
+                db.SaveChanges();
+            });
+            Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync(ruta, Persona())).StatusCode);
+        }
+        _app.EnBd(db => Assert.Single(db.UsuariosEmpresa));
+
+        _app.CrearUsuario("vecino@altaempresa.invalid", Clave, estado: "Aprobada");
+        using var vecino = await _app.ClienteAutenticadoAsync("vecino@altaempresa.invalid", Clave);
+        Assert.Equal(HttpStatusCode.Forbidden, (await vecino.PostAsJsonAsync(ruta, Persona())).StatusCode);
+    }
+
+    private static object Persona(string email = EmailPersona, string run = "11.111.111-1", string rol = "Reclutador",
+        string respaldo = "Folio 789", bool acepta = true) => new
+    {
+        run, nombreCompleto = "Pedro Rojas", email, rol, aceptaTratamientoDatos = acepta, respaldoConsentimiento = respaldo,
+    };
 
     private Task<HttpClient> AdminAsync() => _app.ClienteAutenticadoAsync(EmailAdmin, Clave);
 

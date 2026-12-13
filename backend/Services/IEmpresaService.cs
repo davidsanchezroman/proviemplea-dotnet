@@ -9,6 +9,9 @@ public interface IEmpresaService
     /// <summary>Alta presencial (T-07): empresa aprobada con su primer administrador y clave temporal.</summary>
     Task<Resultado<AccesoEntregadoDto>> CrearPorOmilAsync(int adminId, AltaEmpresaOmilDto dto, CancellationToken ct = default);
 
+    /// <summary>Alta presencial (T-07): suma un administrador o reclutador a una empresa aprobada, con clave temporal.</summary>
+    Task<Resultado<AccesoEntregadoDto>> CrearUsuarioPorOmilAsync(int adminId, int empresaId, AltaUsuarioEmpresaOmilDto dto, CancellationToken ct = default);
+
     /// <summary>La OMIL entrega otra clave temporal a un usuario de la empresa que aún no crea la suya.</summary>
     Task<Resultado<AccesoEntregadoDto>> EntregarAccesoAsync(int adminId, int empresaId, int usuarioId, CancellationToken ct = default);
 

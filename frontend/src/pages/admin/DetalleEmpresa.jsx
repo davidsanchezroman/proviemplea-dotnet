@@ -3,10 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import ClaveTemporal from '../../components/admin/ClaveTemporal';
+import NuevoUsuarioEmpresa from '../../components/admin/NuevoUsuarioEmpresa';
 import { adminService, catalogoService } from '../../services/api';
 import { MODALIDADES_CONTRATACION, TIPOS_EMPRESA } from '../../constants/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ArrowLeft, Building2, Edit, KeyRound, Loader2, Mail, Users, CheckCircle, XCircle } from 'lucide-react';
+import { ArrowLeft, Building2, Edit, KeyRound, Loader2, Mail, UserPlus, Users, CheckCircle, XCircle } from 'lucide-react';
 
 const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
     || err.response?.data?.detail || err.response?.data?.title;
@@ -23,6 +24,7 @@ const DetalleEmpresa = () => {
     const [rubros, setRubros] = useState([]);
     const [guardando, setGuardando] = useState(false);
     const [acceso, setAcceso] = useState(null);
+    const [creandoUsuario, setCreandoUsuario] = useState(false);
 
     useEffect(() => {
         adminService.getEmpresa(id)
@@ -100,6 +102,19 @@ const DetalleEmpresa = () => {
         }
     };
 
+    // La clave se muestra antes de recargar la ficha: si la recarga falla, no se pierde.
+    const usuarioCreado = async (datos, nombre) => {
+        setAcceso(datos);
+        setCreandoUsuario(false);
+        setMensaje(`Se creó la cuenta de ${nombre}.`);
+        window.scrollTo(0, 0);
+        try {
+            setDetalle((await adminService.getEmpresa(id)).data);
+        } catch {
+            setMensaje(`Se creó la cuenta de ${nombre}. Entrega la clave y recarga la página para verla en la lista.`);
+        }
+    };
+
     if (loading) return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="flex h-96 items-center justify-center"><Loader2 className="w-8 h-8 animate-spin" /></div></div>;
     if (!detalle) return <div className="min-h-screen bg-[#F8FAFC]"><Navbar /><div className="p-8">Empresa no encontrada.</div></div>;
 
@@ -150,8 +165,17 @@ const DetalleEmpresa = () => {
                                         </div>
                                     ))}
                                 </div>
+                                {empresa.estadoValidacion === 'Aprobada' && !creandoUsuario && (
+                                    <button type="button" onClick={() => setCreandoUsuario(true)} className="mt-3 flex items-center gap-2 rounded-xl bg-[#287A96] px-4 py-2 text-sm font-bold text-white">
+                                        <UserPlus className="h-4 w-4" aria-hidden="true" /> Crear nuevo usuario
+                                    </button>
+                                )}
                             </div>
                         </div>
+
+                        {creandoUsuario && (
+                            <NuevoUsuarioEmpresa empresaId={id} dominio={empresa.dominioCorreo} onCreado={usuarioCreado} onCancelar={() => setCreandoUsuario(false)} />
+                        )}
 
                         {!form && (
                             <button type="button" onClick={editar} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">

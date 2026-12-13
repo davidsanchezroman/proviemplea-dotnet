@@ -167,7 +167,7 @@ Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Ba
 
 ## Documentación de la API
 
-En `Development`, Swagger documenta los 79 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
+En `Development`, Swagger documenta los 99 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
 
 | Grupo | Rutas principales | Rol |
 |---|---|---|

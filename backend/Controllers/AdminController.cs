@@ -194,6 +194,23 @@ public class AdminController : ControllerBase
             alta => CreatedAtAction(nameof(ObtenerEmpresa), new { id = alta.Id }, alta));
     }
 
+    /// <summary>
+    /// Alta presencial de un administrador o reclutador en una empresa aprobada (T-07). Queda con el
+    /// ejecutivo como autor; la respuesta incluye una clave temporal que no se vuelve a mostrar.
+    /// </summary>
+    /// <response code="409">La empresa no está aprobada, o el RUN o el correo ya está registrado.</response>
+    [HttpPost("empresas/{id:int}/usuarios")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CrearUsuarioEmpresa(int id, AltaUsuarioEmpresaOmilDto dto, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";   // lleva la clave temporal
+        return this.Responder(await _empresas.CrearUsuarioPorOmilAsync(User.Id(), id, dto, ct),
+            alta => CreatedAtAction(nameof(ObtenerEmpresa), new { id }, alta));
+    }
+
     /// <summary>Entrega otra clave temporal a un usuario de la empresa que aún no crea la suya (T-07).</summary>
     /// <response code="409">La persona ya tiene su propia contraseña.</response>
     [HttpPost("empresas/{id:int}/usuarios/{usuarioId:int}/acceso")]

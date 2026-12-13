@@ -91,6 +91,33 @@ public class EmpresaService : IEmpresaService
         return Resultado<AccesoEntregadoDto>.Ok(new AccesoEntregadoDto(empresa.Id, empresa.Usuario.Email, clave));
     }
 
+    public async Task<Resultado<AccesoEntregadoDto>> CrearUsuarioPorOmilAsync(
+        int adminId, int empresaId, AltaUsuarioEmpresaOmilDto dto, CancellationToken ct = default)
+    {
+        // No se exige que el representante siga activo: si dejó la empresa, hace falta otro administrador.
+        var empresa = await _db.Empresas.AsNoTracking().Include(e => e.Usuario).SingleOrDefaultAsync(e => e.Id == empresaId, ct);
+        if (empresa is null) return Resultado<AccesoEntregadoDto>.NoEncontrado("No existe una empresa con ese id.");
+        if (empresa.EstadoValidacion != EstadosValidacion.Aprobada)
+            return Resultado<AccesoEntregadoDto>.Conflicto("La empresa debe estar aprobada para crear usuarios.");
+
+        var alta = await PrepararMiembroAsync(empresa, dto, dto.Rol, empresa.Usuario.ComunaId,
+            VecinoService.OrigenPresencial, dto.RespaldoConsentimiento.Trim(), ct);
+        if (!alta.Exito) return new(null, alta.Error, alta.Campo, alta.Mensaje);
+        var usuario = alta.Valor!.Usuario;
+        usuario.CreadoPorAdminId = adminId;
+        var clave = ClaveTemporal.Asignar(usuario, _hasher);
+
+        if (!await GuardarAsync(ct))
+            return Resultado<AccesoEntregadoDto>.Conflicto(MensajeCuentaExistente);
+
+        // Necesita el id ya asignado. El autor quedó guardado con la cuenta (CreadoPorAdminId).
+        AgregarAuditoria(adminId, Roles.AdminOmil, "AltaMiembro", "Usuario", usuario.Id.ToString(), VecinoService.OrigenPresencial);
+        await _db.SaveChangesAsync(ct);
+        _logger.LogInformation("Admin {AdminId} creó al usuario {UsuarioId} en la empresa {EmpresaId} en atención presencial",
+            adminId, usuario.Id, empresaId);
+        return Resultado<AccesoEntregadoDto>.Ok(new AccesoEntregadoDto(usuario.Id, usuario.Email, clave));
+    }
+
     public async Task<Resultado<AccesoEntregadoDto>> EntregarAccesoAsync(int adminId, int empresaId, int usuarioId, CancellationToken ct = default)
     {
         var usuario = await _db.UsuariosEmpresa.Where(m => m.EmpresaId == empresaId && m.UsuarioId == usuarioId)
@@ -156,6 +183,39 @@ public class EmpresaService : IEmpresaService
         empresa.Miembros.Add(new UsuarioEmpresa { Usuario = representante, Rol = RolesEmpresa.Administrador });
         _db.Empresas.Add(empresa);
         return Resultado<Empresa>.Ok(empresa);
+    }
+
+    /// <summary>
+    /// Valida y agrega al contexto un usuario de una empresa existente: las mismas reglas si lo suma su
+    /// administrador o la OMIL. Falta asignar la clave y guardar.
+    /// </summary>
+    private async Task<Resultado<UsuarioEmpresa>> PrepararMiembroAsync(
+        Empresa empresa, MiembroNuevoDto dto, string rol, int? comunaId, string origen, string? respaldo, CancellationToken ct)
+    {
+        var email = dto.Email.Trim().ToLowerInvariant();
+        if (empresa.DominioCorreo is null || CorreoCorporativo.Dominio(email) != empresa.DominioCorreo)
+            return Resultado<UsuarioEmpresa>.Invalido(nameof(dto.Email),
+                $"El correo debe ser del dominio de la empresa (@{empresa.DominioCorreo}).");
+
+        var run = RunChileno.Normalizar(dto.Run)!;
+        if (await _db.Usuarios.AnyAsync(u => u.Run == run || u.Email == email, ct))
+            return Resultado<UsuarioEmpresa>.Conflicto(MensajeCuentaExistente);
+
+        var usuario = new Usuario
+        {
+            Run = run,
+            NombreCompleto = dto.NombreCompleto.Trim(),
+            Email = email,
+            Telefono = Limpiar(dto.Telefono),
+            ComunaId = comunaId,
+            TipoUsuario = Roles.Empresa,
+            EstadoValidacion = empresa.EstadoValidacion,
+        };
+        usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
+            usuario, TiposConsentimiento.DatosPersonales, true, origen, _privacidad, _reloj.GetUtcNow(), respaldo));
+        var membresia = new UsuarioEmpresa { Usuario = usuario, EmpresaId = empresa.Id, Rol = rol };
+        _db.UsuariosEmpresa.Add(membresia);
+        return Resultado<UsuarioEmpresa>.Ok(membresia);
     }
 
     public async Task<Resultado<EmpresaPerfilDto>> ObtenerAsync(int usuarioId, CancellationToken ct = default)
@@ -292,33 +352,13 @@ public class EmpresaService : IEmpresaService
         if (membresia is null) return Resultado<MiembroEmpresaDto>.NoEncontrado(MensajeSinEmpresa);
         if (membresia.Rol != RolesEmpresa.Administrador) return Resultado<MiembroEmpresaDto>.Prohibido(MensajeSoloAdministrador);
 
-        var email = dto.Email.Trim().ToLowerInvariant();
-        var dominioEmpresa = membresia.Empresa.DominioCorreo;
-        if (dominioEmpresa is null || CorreoCorporativo.Dominio(email) != dominioEmpresa)
-            return Resultado<MiembroEmpresaDto>.Invalido(nameof(dto.Email),
-                $"El correo del reclutador debe ser del dominio de la empresa (@{dominioEmpresa}).");
-
-        var run = RunChileno.Normalizar(dto.Run)!;
-        if (await _db.Usuarios.AnyAsync(u => u.Run == run || u.Email == email, ct))
-            return Resultado<MiembroEmpresaDto>.Conflicto(MensajeCuentaExistente);
-
-        // El reclutador hereda la comuna del administrador y el estado de validación de la empresa.
+        // El reclutador hereda la comuna del administrador.
         var comunaId = await _db.Usuarios.Where(u => u.Id == usuarioId).Select(u => u.ComunaId).SingleAsync(ct);
-        var reclutador = new Usuario
-        {
-            Run = run,
-            NombreCompleto = dto.NombreCompleto.Trim(),
-            Email = email,
-            Telefono = Limpiar(dto.Telefono),
-            ComunaId = comunaId,
-            TipoUsuario = Roles.Empresa,
-            EstadoValidacion = membresia.Empresa.EstadoValidacion,
-        };
+        var alta = await PrepararMiembroAsync(membresia.Empresa, dto, RolesEmpresa.Reclutador, comunaId, "AltaReclutador", null, ct);
+        if (!alta.Exito) return new(null, alta.Error, alta.Campo, alta.Mensaje);
+        var nuevaMembresia = alta.Valor!;
+        var reclutador = nuevaMembresia.Usuario;
         reclutador.PasswordHash = _hasher.HashPassword(reclutador, dto.Password);
-        reclutador.Consentimientos.Add(ConsentimientoFactory.Crear(
-            reclutador, TiposConsentimiento.DatosPersonales, true, "AltaReclutador", _privacidad, _reloj.GetUtcNow()));
-        var nuevaMembresia = new UsuarioEmpresa { Usuario = reclutador, EmpresaId = membresia.EmpresaId, Rol = RolesEmpresa.Reclutador };
-        _db.UsuariosEmpresa.Add(nuevaMembresia);
 
         if (!await GuardarAsync(ct))
             return Resultado<MiembroEmpresaDto>.Conflicto(MensajeCuentaExistente);
@@ -328,7 +368,7 @@ public class EmpresaService : IEmpresaService
         _logger.LogInformation("Usuario {AdminId} agregó al reclutador {UsuarioId} a la empresa {EmpresaId}",
             usuarioId, reclutador.Id, membresia.EmpresaId);
         return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
-            reclutador.Id, reclutador.NombreCompleto, reclutador.Email, nuevaMembresia.Rol, reclutador.Activo, nuevaMembresia.FechaAlta));
+            reclutador.Id, reclutador.NombreCompleto, reclutador.Email!, nuevaMembresia.Rol, reclutador.Activo, nuevaMembresia.FechaAlta));
     }
 
     public async Task<Resultado<MiembroEmpresaDto>> DesactivarMiembroAsync(int usuarioId, int miembroId, CancellationToken ct = default)
