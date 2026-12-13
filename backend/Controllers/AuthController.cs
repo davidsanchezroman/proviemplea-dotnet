@@ -49,6 +49,7 @@ public class AuthController : ControllerBase
     /// <response code="401">Sin token o con token de una cuenta desactivada.</response>
     [HttpGet("sesion")]
     [Authorize]
+    [PermiteClaveTemporal]
     [ProducesResponseType(typeof(SesionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<SesionDto>> Sesion(CancellationToken ct) =>

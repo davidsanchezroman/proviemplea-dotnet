@@ -10,7 +10,8 @@ internal static class ConsentimientoFactory
         bool aceptado,
         string origen,
         PrivacidadOptions opciones,
-        DateTimeOffset fechaUtc) => new()
+        DateTimeOffset fechaUtc,
+        string? respaldo = null) => new()
     {
         Usuario = usuario,
         Tipo = tipo,
@@ -22,5 +23,6 @@ internal static class ConsentimientoFactory
             : opciones.TextoConsentimientoDatos,
         FechaUtc = fechaUtc.UtcDateTime,
         Origen = origen,
+        Respaldo = respaldo,
     };
 }

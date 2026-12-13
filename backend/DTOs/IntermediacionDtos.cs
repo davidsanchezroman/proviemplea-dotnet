@@ -77,7 +77,7 @@ public sealed record TalentoIntermediacionPiiDto(
     int Id,
     string Run,
     string NombreCompleto,
-    string Email,
+    string? Email,
     string? Telefono);
 
 /// <summary>Contacto corporativo de la empresa para la gestión OMIL.</summary>

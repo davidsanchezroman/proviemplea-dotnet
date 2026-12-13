@@ -211,6 +211,10 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(c => c.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Autor de un alta presencial (T-07), sin navegación: evita otra relación de Usuario consigo mismo.
+        modelBuilder.Entity<Usuario>()
+            .HasOne<Usuario>().WithMany().HasForeignKey(u => u.CreadoPorAdminId).OnDelete(DeleteBehavior.NoAction);
+
         modelBuilder.Entity<ValidacionCuenta>(e =>
         {
             e.ToTable("ValidacionesCuenta");

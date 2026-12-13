@@ -29,7 +29,7 @@ const validar = ({ contrasenaActual, contrasenaNueva, confirmacion }) => {
     return errores;
 };
 
-const CambiarContrasenaForm = () => {
+const CambiarContrasenaForm = ({ alCambiar }) => {
     const [form, setForm] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [error, setError] = useState('');
@@ -65,6 +65,7 @@ const CambiarContrasenaForm = () => {
             });
             setForm(VACIO);
             setListo(true);
+            alCambiar?.();
         } catch (err) {
             const data = err.response?.data;
             const api = data?.errors ?? {};

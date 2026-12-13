@@ -121,7 +121,7 @@ Cuidados al probar:
 Navegador ──HTTP──> frontend (nginx, React)       puerto 3000
           ──JSON + JWT──> backend (.NET 8 Web API) puerto 5000 ──EF Core──> sqlserver (SQL Server 2019)
                                                     └── volumen comprobantes_data (PDF, PNG, JPG)
-db-init (sqlcmd) aplica las migraciones V1 a V25 y termina
+db-init (sqlcmd) aplica las migraciones V1 a V26 y termina
 ```
 
 La API sigue tres capas: los controladores reciben y validan la petición y revisan el rol; los servicios (`I*Service`, registrados en `Program.cs`) aplican las reglas de negocio; `ApplicationDbContext` lee y escribe en la base. Los DTO definen qué datos entran y salen, de modo que las entidades nunca se exponen.
@@ -157,7 +157,7 @@ Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Ba
 | Carpeta | Contenido |
 |---|---|
 | `backend/` | Web API: `Controllers` → `Services` → `Data`, con `DTOs`, `Models` y `Validation`. Ejemplos de peticiones en los archivos `.http` |
-| `database/` | Migraciones `V1` a `V25`, `migrate.sh` y pruebas de integridad en `tests/` |
+| `database/` | Migraciones `V1` a `V26`, `migrate.sh` y pruebas de integridad en `tests/` |
 | `frontend/` | Interfaz React. Cliente HTTP en `src/services/api.js`, sesión en `src/context/AuthContext.jsx`, rutas protegidas con `components/layout/PrivateRoute.jsx` |
 | `tests/` | Pruebas xUnit de la API (`ProviEmplea.Api.Tests`), carga (`carga/`) y seguridad (`seguridad/`) |
 | `e2e/` | Pruebas de navegador con Playwright |

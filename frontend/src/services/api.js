@@ -253,6 +253,15 @@ export const adminService = {
     getVecino: (id) => api.get(`/admin/vecinos/${id}`),
     getComprobante: (id) => api.get(`/admin/comprobantes/${id}/archivo`, { responseType: 'blob' }),
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
+    // T-07: alta presencial. La respuesta trae la clave temporal, que no se vuelve a entregar.
+    crearVecino: (datos) => {
+        const formData = new FormData();
+        Object.entries(datos).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') formData.append(key, value);
+        });
+        return api.post('/admin/vecinos', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
+    entregarAcceso: (id) => api.post(`/admin/vecinos/${id}/acceso`),
     // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; RUN y correo exigen motivo).
     rectificarVecino: (id, datos) => api.put(`/admin/vecinos/${id}`, datos),
     // T-06: CV del vecino editado en atención presencial; mismos métodos que talentoService.

@@ -4,7 +4,7 @@
 // (la OMIL puede aprobarla en una demo en vivo).
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { API, api, registrarVecinoE2E as registrarVecinoPrueba, sesion, tokenDe } from '../soporte.js';
+import { API, PDF_MINIMO, api, registrarVecinoE2E as registrarVecinoPrueba, runValido, sesion, tokenDe } from '../soporte.js';
 
 test.use({ storageState: sesion('admin') });
 
@@ -249,6 +249,59 @@ test.describe('Panel OMIL', () => {
         telefono: original.telefono ?? '',
       });
       expect(r.status).toBe(204);
+    }
+  });
+
+  test('E2E-83 la OMIL crea un talento sin correo, le agrega el correo y la persona cambia su clave', async ({ page, browser }) => {
+    const sufijo = Date.now().toString().slice(-7);
+    const correo = `presencial.${sufijo}@e2e.invalid`;
+    await page.goto('/admin/talentos');
+    await page.getByRole('link', { name: 'Crear nuevo talento' }).click();
+    const alta = page.getByRole('form', { name: 'Crear nuevo talento' });
+    await alta.getByLabel('RUN').fill(runValido(`2${sufijo}`));
+    await alta.getByLabel('Nombre completo').fill('Talento Presencial E2E');
+    await alta.getByLabel('Comuna').selectOption({ label: 'Providencia' });
+    await alta.getByLabel(/Comprobante/).setInputFiles({ name: 'boleta.pdf', mimeType: 'application/pdf', buffer: PDF_MINIMO });
+    await alta.getByLabel(/firmó la autorización de tratamiento/).check();
+    await alta.getByLabel('Dónde quedó el documento firmado').fill('Folio E2E 83');
+    await alta.getByRole('button', { name: 'Crear talento' }).click();
+    await expect(page.getByText('Se creó la cuenta de Talento Presencial E2E.')).toBeVisible();
+    await expect(page.getByTestId('clave-temporal')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Ver ficha' }).click();
+    await expect(page.getByText(/Creado por la OMIL: .*Folio E2E 83/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Entregar acceso' })).toHaveCount(0);
+    const id = page.url().split('/').pop();
+    await page.getByRole('button', { name: 'Corregir datos' }).click();
+    const correccion = page.getByRole('form', { name: 'Corregir datos del vecino' });
+    await correccion.getByLabel('Correo', { exact: true }).fill(correo);
+    await correccion.getByLabel(/Motivo/).fill('La persona abrió un correo nuevo.');
+    await correccion.getByRole('button', { name: 'Guardar corrección' }).click();
+    await page.getByRole('button', { name: 'Entregar acceso' }).click();
+    const clave = await page.getByTestId('clave-temporal').innerText();
+
+    const contexto = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const persona = await contexto.newPage();
+      await persona.goto('/login');
+      await persona.locator('#correo').fill(correo);
+      await persona.locator('#password').fill(clave);
+      await persona.locator('button[type="submit"]').click();
+      await expect(persona).toHaveURL(/\/cambiar-clave$/);
+      await persona.goto('/talento/dashboard');
+      await expect(persona).toHaveURL(/\/cambiar-clave$/);
+      await persona.getByLabel('Contraseña actual').fill(clave);
+      await persona.getByLabel(/^Contraseña nueva/).fill('ClaveE2E2026!');
+      await persona.getByLabel('Repite la contraseña nueva').fill('ClaveE2E2026!');
+      await persona.getByRole('button', { name: 'Cambiar contraseña' }).click();
+      await expect(persona).toHaveURL(/\/talento\/dashboard$/);
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Corregir datos' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Entregar acceso|clave temporal/ })).toHaveCount(0);
+    } finally {
+      await contexto.close();
+      await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
     }
   });
 

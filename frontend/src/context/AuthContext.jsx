@@ -71,12 +71,20 @@ export const AuthProvider = ({ children }) => {
             tipoUsuario: sesion.tipoUsuario,
             estadoValidacion: sesion.estadoValidacion,
             expiraEnUtc: sesion.expiraEnUtc,
+            debeCambiarClave: sesion.debeCambiarClave,
         };
         const token = sesion.token;
         localStorage.setItem('token', token);
         localStorage.setItem('usuario', JSON.stringify(usuario));
         setUsuario(usuario);
         return usuario;
+    };
+
+    // T-07: la persona reemplazó la clave temporal; el mismo token sirve para el resto de la plataforma.
+    const claveCambiada = () => {
+        const actual = { ...usuario, debeCambiarClave: false };
+        localStorage.setItem('usuario', JSON.stringify(actual));
+        setUsuario(actual);
     };
 
     const logout = () => {
@@ -121,7 +129,7 @@ export const AuthProvider = ({ children }) => {
 
     return (
         <AuthContext.Provider value={{
-            usuario, identidad, cargando, login, logout, sesionPorVencer,
+            usuario, identidad, cargando, login, logout, claveCambiada, sesionPorVencer,
             esTalento, esEmpresa, esAdmin,
             getDashboardRuta,
             estaAutenticado: !!usuario,

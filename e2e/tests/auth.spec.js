@@ -66,7 +66,7 @@ test.describe('Inicio de sesión', () => {
     const usuario = await page.evaluate(() => localStorage.getItem('usuario'));
     expect(usuario).not.toContain('@');
     expect(Object.keys(JSON.parse(usuario)).sort())
-      .toEqual(['estadoValidacion', 'expiraEnUtc', 'id_rol', 'id_usuario', 'tipoUsuario']);
+      .toEqual(['debeCambiarClave', 'estadoValidacion', 'expiraEnUtc', 'id_rol', 'id_usuario', 'tipoUsuario']);
   });
 });
 

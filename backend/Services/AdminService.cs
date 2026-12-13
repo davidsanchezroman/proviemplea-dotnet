@@ -59,7 +59,13 @@ public class AdminService : IAdminService
             await HistorialAsync(TiposCuenta.Vecino, u.Id, ct),
             u.ComunaId,
             await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.DatosPersonales, ct),
-            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.InclusionLaboral, ct)));
+            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.InclusionLaboral, ct),
+            u.CreadoPorAdminId is null ? null
+                : await _db.Usuarios.Where(a => a.Id == u.CreadoPorAdminId).Select(a => a.NombreCompleto).SingleOrDefaultAsync(ct),
+            await _db.Consentimientos.Where(c => c.UsuarioId == u.Id && c.Respaldo != null)
+                .OrderByDescending(c => c.Id).Select(c => c.Respaldo).FirstOrDefaultAsync(ct),
+            u.PasswordHash is null ? AccesosCuenta.SinAcceso
+                : u.DebeCambiarClave ? AccesosCuenta.ClaveTemporal : AccesosCuenta.Activo));
     }
 
     public async Task<Resultado<VecinoAdminDto>> CambiarEstadoVecinoAsync(int adminId, int vecinoId, CambiarEstadoDto dto, CancellationToken ct = default)
@@ -90,7 +96,7 @@ public class AdminService : IAdminService
             .OrderBy(e => e.FechaRegistro).ThenBy(e => e.Id)
             .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
             .Select(e => new EmpresaAdminDto(e.Id, e.RutEmpresa, e.RazonSocial, e.SectorIndustrial.Nombre, e.TipoEmpresa,
-                e.DominioCorreo, e.Usuario.NombreCompleto, e.Usuario.Email, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count))
+                e.DominioCorreo, e.Usuario.NombreCompleto, e.Usuario.Email!, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count))
             .ToListAsync(ct);
         AuditarLecturas(adminId, "Empresa", filas.Select(f => f.Id), "RevisionOMIL");
         await _db.SaveChangesAsync(ct);
@@ -110,7 +116,7 @@ public class AdminService : IAdminService
             AEmpresa(e),
             e.Beneficios,
             e.Miembros.OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
-                .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email, m.Rol, m.Usuario.Activo, m.FechaAlta))
+                .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email!, m.Rol, m.Usuario.Activo, m.FechaAlta))
                 .ToList(),
             await HistorialAsync(TiposCuenta.Empresa, e.Id, ct),
             e.SectorIndustrialId,
@@ -207,7 +213,7 @@ public class AdminService : IAdminService
 
     private static EmpresaAdminDto AEmpresa(Empresa e) => new(
         e.Id, e.RutEmpresa, e.RazonSocial, e.SectorIndustrial.Nombre, e.TipoEmpresa, e.DominioCorreo,
-        e.Usuario.NombreCompleto, e.Usuario.Email, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count);
+        e.Usuario.NombreCompleto, e.Usuario.Email!, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count);
 
     private static PaginaDto<T> Pagina<T>(IReadOnlyList<T> filas, int total, int pagina, int tamano) =>
         new(pagina, tamano, total, (int)Math.Ceiling(total / (double)tamano), filas);

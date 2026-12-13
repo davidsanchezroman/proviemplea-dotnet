@@ -10,7 +10,7 @@ namespace ProviEmplea.Controllers;
 public class VecinosController : ControllerBase
 {
     // 5 MB de archivo + margen para los demás campos del formulario.
-    private const long LimiteFormulario = 6 * 1024 * 1024;
+    internal const long LimiteFormulario = 6 * 1024 * 1024;
 
     private readonly IVecinoService _vecinoService;
 

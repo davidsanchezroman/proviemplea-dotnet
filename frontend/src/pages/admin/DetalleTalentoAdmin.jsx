@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import ClaveTemporal from '../../components/admin/ClaveTemporal';
 import { adminService, catalogoService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ArrowLeft, Briefcase, CheckCircle, Download, Edit, History, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
+import { ArrowLeft, Briefcase, CheckCircle, Download, Edit, History, KeyRound, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
 
 // Primer error de validación de la API o su detalle.
 const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
@@ -22,6 +23,7 @@ const DetalleTalentoAdmin = () => {
     const [form, setForm] = useState(null);
     const [comunas, setComunas] = useState([]);
     const [guardando, setGuardando] = useState(false);
+    const [acceso, setAcceso] = useState(null);
 
     useEffect(() => {
         adminService.getVecino(id)
@@ -60,11 +62,11 @@ const DetalleTalentoAdmin = () => {
             }
         }
         const v = detalle.vecino;
-        setForm({ run: v.run, email: v.email, motivo: '', nombreCompleto: v.nombreCompleto, telefono: v.telefono || '', direccion: detalle.direccion || '', comunaId: detalle.comunaId?.toString() || '' });
+        setForm({ run: v.run, email: v.email || '', motivo: '', nombreCompleto: v.nombreCompleto, telefono: v.telefono || '', direccion: detalle.direccion || '', comunaId: detalle.comunaId?.toString() || '' });
         setMensaje('');
     };
 
-    const cambiaIdentidad = form && (form.run !== detalle.vecino.run || form.email !== detalle.vecino.email);
+    const cambiaIdentidad = form && (form.run !== detalle.vecino.run || form.email !== (detalle.vecino.email || ''));
 
     const guardar = async (e) => {
         e.preventDefault();
@@ -72,7 +74,7 @@ const DetalleTalentoAdmin = () => {
         try {
             await adminService.rectificarVecino(id, {
                 run: form.run,
-                email: form.email,
+                email: form.email || null,
                 motivo: cambiaIdentidad ? form.motivo : null,
                 nombreCompleto: form.nombreCompleto,
                 telefono: form.telefono || null,
@@ -87,6 +89,18 @@ const DetalleTalentoAdmin = () => {
             setMensaje(errorApi(err) || 'No fue posible corregir los datos.');
         } finally {
             setGuardando(false);
+        }
+    };
+
+    // T-07: clave temporal para quien no tiene una propia; la API lo impide si ya la tiene.
+    const entregarAcceso = async () => {
+        setMensaje('');
+        try {
+            const { data } = await adminService.entregarAcceso(id);
+            setAcceso(data);
+            setDetalle(prev => ({ ...prev, acceso: 'ClaveTemporal' }));
+        } catch (err) {
+            setMensaje(errorApi(err) || 'No fue posible entregar el acceso.');
         }
     };
 
@@ -127,6 +141,7 @@ const DetalleTalentoAdmin = () => {
                         </div>
 
                         {mensaje && <div role="status" className="p-4 rounded-xl bg-blue-50 border border-blue-100 text-sm text-blue-700">{mensaje}</div>}
+                        {acceso && <ClaveTemporal key={acceso.claveTemporal} email={acceso.email} clave={acceso.claveTemporal} />}
 
                         <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
                             <div className="flex items-center gap-4">
@@ -143,10 +158,13 @@ const DetalleTalentoAdmin = () => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
                                 <p className="font-bold text-sm text-[#0F243E]">Datos de contacto</p>
-                                <p className="flex items-center gap-2 text-sm text-slate-600"><Mail className="w-4 h-4" /> {vecino.email}</p>
+                                <p className="flex items-center gap-2 text-sm text-slate-600"><Mail className="w-4 h-4" /> {vecino.email || 'Sin correo: no puede ingresar a la plataforma'}</p>
                                 <p className="flex items-center gap-2 text-sm text-slate-600"><Phone className="w-4 h-4" /> {vecino.telefono || 'No registrado'}</p>
                                 <p className="flex items-center gap-2 text-sm text-slate-600"><MapPin className="w-4 h-4" /> {detalle.direccion || vecino.comuna}</p>
                                 <p className="text-xs text-slate-400">Registrado {formatearFechaRelativa(vecino.fechaRegistro)}</p>
+                                {detalle.creadoPor && (
+                                    <p className="text-xs text-slate-500">Creado por la OMIL: {detalle.creadoPor}. Autorización firmada: {detalle.respaldoConsentimiento}</p>
+                                )}
                             </div>
 
                             <div className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
@@ -165,6 +183,11 @@ const DetalleTalentoAdmin = () => {
                                 <button type="button" onClick={editar} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
                                     <Edit className="w-4 h-4" aria-hidden="true" /> Corregir datos
                                 </button>
+                                {vecino.email && detalle.acceso !== 'Activo' && (
+                                    <button type="button" onClick={entregarAcceso} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
+                                        <KeyRound className="w-4 h-4" aria-hidden="true" /> {detalle.acceso === 'SinAcceso' ? 'Entregar acceso' : 'Generar otra clave temporal'}
+                                    </button>
+                                )}
                                 {detalle.datosPersonalesAutorizados ? (
                                     <Link to={`/admin/talentos/${id}/perfil`} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
                                         <Briefcase className="w-4 h-4" aria-hidden="true" /> {detalle.tienePerfil ? 'Editar perfil laboral' : 'Crear perfil laboral'}
@@ -186,7 +209,7 @@ const DetalleTalentoAdmin = () => {
                                         <input required maxLength={12} value={form.run} onChange={e => setForm({ ...form, run: e.target.value })} className={inputClass} />
                                     </label>
                                     <label className="text-xs font-semibold text-slate-600">Correo
-                                        <input type="email" required maxLength={100} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inputClass} />
+                                        <input type="email" required={Boolean(vecino.email)} maxLength={100} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inputClass} />
                                     </label>
                                     <label className="text-xs font-semibold text-slate-600">Teléfono
                                         <input type="tel" maxLength={20} value={form.telefono} onChange={e => setForm({ ...form, telefono: e.target.value })} className={inputClass} />

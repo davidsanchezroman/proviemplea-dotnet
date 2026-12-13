@@ -37,7 +37,6 @@ INSERT @t(prueba,sqltxt) VALUES
 (N'CK  EstadoValidacion invalido', N'UPDATE Empresas SET EstadoValidacion=''Quizas'' WHERE Id='+CAST(@e AS varchar)),
 (N'CK  Estado de postulacion invalido', N'UPDATE Postulaciones SET Estado=''Contratado'' WHERE OfertaLaboralId='+@so1),
 (N'CK  MetodoEvaluacion invalido', N'UPDATE Postulaciones SET MetodoEvaluacion=''OtroModelo'' WHERE OfertaLaboralId='+@so1),
-(N'NN  Usuario sin Email', N'INSERT Usuarios(Run,NombreCompleto,Email,ComunaId,TipoUsuario) VALUES(''T-7'',''x'',NULL,'+@sc+',''Vecino'')'),
 (N'DEL Borrar Region con Comunas (NO ACTION)', N'DELETE Regiones WHERE Id='+CAST(@r AS varchar)),
 (N'DEL Borrar Oferta con Postulaciones (NO ACTION)', N'DELETE OfertasLaborales WHERE Id='+@so1),
 (N'DEL Borrar Usuario vecino con perfil postulado', N'DELETE Usuarios WHERE Id='+CAST(@u1 AS varchar)),

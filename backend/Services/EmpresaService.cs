@@ -215,7 +215,7 @@ public class EmpresaService : IEmpresaService
         var miembros = await _db.UsuariosEmpresa.AsNoTracking()
             .Where(m => m.EmpresaId == membresia.EmpresaId)
             .OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
-            .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email, m.Rol, m.Usuario.Activo, m.FechaAlta))
+            .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email!, m.Rol, m.Usuario.Activo, m.FechaAlta))
             .ToListAsync(ct);
         foreach (var miembro in miembros)
             AgregarAuditoria(usuarioId, membresia.Rol, "ConsultaMiembro", "Usuario", miembro.UsuarioId.ToString(), "AdministracionEmpresa");
@@ -292,7 +292,7 @@ public class EmpresaService : IEmpresaService
         _logger.LogInformation("Usuario {AdminId} desactivó al miembro {UsuarioId}", usuarioId, miembroId);
 
         return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
-            objetivo.UsuarioId, objetivo.Usuario.NombreCompleto, objetivo.Usuario.Email, objetivo.Rol, false, objetivo.FechaAlta));
+            objetivo.UsuarioId, objetivo.Usuario.NombreCompleto, objetivo.Usuario.Email!, objetivo.Rol, false, objetivo.FechaAlta));
     }
 
     public async Task<Resultado<MiembroEmpresaDto>> CambiarRolAsync(int usuarioId, int miembroId, string rol, CancellationToken ct = default)
@@ -322,7 +322,7 @@ public class EmpresaService : IEmpresaService
             _logger.LogInformation("Usuario {AdminId} cambió el rol de {UsuarioId} a {Rol}", usuarioId, miembroId, rol);
         }
         return Resultado<MiembroEmpresaDto>.Ok(new MiembroEmpresaDto(
-            objetivo.UsuarioId, objetivo.Usuario.NombreCompleto, objetivo.Usuario.Email, objetivo.Rol, true, objetivo.FechaAlta));
+            objetivo.UsuarioId, objetivo.Usuario.NombreCompleto, objetivo.Usuario.Email!, objetivo.Rol, true, objetivo.FechaAlta));
     }
 
     /// <summary>Membresía del usuario si está activo; incluye empresa y rubro.</summary>

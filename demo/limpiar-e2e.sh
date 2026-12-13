@@ -80,7 +80,7 @@ SELECT 'Listo: datos E2E eliminados' AS Resultado;
 "
 sql() {
   MSYS_NO_PATHCONV=1 docker exec -i proviemplea-db bash -c \
-    '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -d ProviEmpleaDB -b -W -s " | " -Q "$(cat)"' <<< "$1"
+    '/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -C -I -d ProviEmpleaDB -b -W -s " | " -Q "$(cat)"' <<< "$1"
 }
 
 if [ "${1:-}" = "--aplicar" ]; then

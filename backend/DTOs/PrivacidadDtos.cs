@@ -49,7 +49,7 @@ public sealed record DatosTitularDto(
     string TipoUsuario,
     string Run,
     string NombreCompleto,
-    string Email,
+    string? Email,
     string? Telefono,
     string? Direccion,
     int? ComunaId,

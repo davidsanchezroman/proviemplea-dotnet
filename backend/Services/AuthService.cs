@@ -66,7 +66,7 @@ public class AuthService : IAuthService
         usuario.FechaUltimaActividadUtc = _reloj.GetUtcNow().UtcDateTime;
         await _db.SaveChangesAsync(ct);
         var (token, expira) = _tokens.Emitir(usuario);
-        return ResultadoLogin.Ok(new LoginRespuestaDto(token, expira, usuario.Id, usuario.TipoUsuario, usuario.EstadoValidacion));
+        return ResultadoLogin.Ok(new LoginRespuestaDto(token, expira, usuario.Id, usuario.TipoUsuario, usuario.EstadoValidacion, usuario.DebeCambiarClave));
     }
 
     /// <summary>

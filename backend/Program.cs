@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -145,9 +146,12 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             OnTokenValidated = async contexto =>
             {
                 var db = contexto.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
-                var activa = int.TryParse(contexto.Principal?.FindFirst(TokenService.ClaimId)?.Value, out var id)
-                    && await db.Usuarios.AnyAsync(u => u.Id == id && u.Activo, contexto.HttpContext.RequestAborted);
-                if (!activa) contexto.Fail("La cuenta está desactivada.");
+                var cuenta = int.TryParse(contexto.Principal?.FindFirst(TokenService.ClaimId)?.Value, out var id)
+                    ? await db.Usuarios.Where(u => u.Id == id && u.Activo).Select(u => new { u.DebeCambiarClave })
+                        .SingleOrDefaultAsync(contexto.HttpContext.RequestAborted)
+                    : null;
+                if (cuenta is null) contexto.Fail("La cuenta está desactivada.");
+                else if (cuenta.DebeCambiarClave) contexto.HttpContext.Items[nameof(PermiteClaveTemporalAttribute)] = true;
             },
         };
     });
@@ -235,6 +239,20 @@ app.UseCors("AllowReactApp");
 // app.UseHttpsRedirection(); //comentada porque no se está usando HTTPS en desarrollo
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Con clave temporal (T-07) solo se puede ver la sesión y cambiar la clave: la regla vale en la API,
+// no solo en la pantalla que la pide.
+app.Use((contexto, siguiente) =>
+{
+    var endpoint = contexto.GetEndpoint();
+    return contexto.Items.ContainsKey(nameof(PermiteClaveTemporalAttribute))
+        && endpoint?.Metadata.GetMetadata<IAuthorizeData>() is not null
+        && endpoint.Metadata.GetMetadata<PermiteClaveTemporalAttribute>() is null
+        ? Results.Problem("Cambia tu contraseña temporal para usar la plataforma.",
+            statusCode: StatusCodes.Status403Forbidden, title: "Cambio de contraseña obligatorio").ExecuteAsync(contexto)
+        : siguiente();
+});
+
 app.UseRateLimiter(); // después de autenticar: el límite del cambio de contraseña usa la cuenta del token
 
 app.MapControllers();

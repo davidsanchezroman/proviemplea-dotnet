@@ -553,7 +553,7 @@ public sealed class IntermediacionService : IIntermediacionService
                 solicitud.Empresa.RutEmpresa,
                 solicitud.Empresa.RazonSocial,
                 solicitud.Empresa.Usuario.NombreCompleto,
-                solicitud.Empresa.Usuario.Email,
+                solicitud.Empresa.Usuario.Email!,   // solo los vecinos pueden no tener correo
                 solicitud.Empresa.Usuario.Telefono),
             solicitud.Bitacora.OrderBy(b => b.FechaRegistro).ThenBy(b => b.Id)
                 .Select(b => new BitacoraIntermediacionDto(

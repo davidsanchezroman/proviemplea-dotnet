@@ -22,6 +22,7 @@ public class AdminController : ControllerBase
     private readonly IEstadisticasService _estadisticas;
     private readonly IDatosTitularService _datosTitular;
     private readonly IEmpresaService _empresas;
+    private readonly IVecinoService _vecinos;
 
     public AdminController(
         IAdminService admin,
@@ -29,8 +30,10 @@ public class AdminController : ControllerBase
         ISolicitudTalentoService solicitudesTalento,
         IEstadisticasService estadisticas,
         IDatosTitularService datosTitular,
-        IEmpresaService empresas)
+        IEmpresaService empresas,
+        IVecinoService vecinos)
     {
+        _vecinos = vecinos;
         _datosTitular = datosTitular;
         _empresas = empresas;
         _admin = admin;
@@ -102,6 +105,40 @@ public class AdminController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> ObtenerVecino(int id, CancellationToken ct) =>
         this.Responder(await _admin.ObtenerVecinoAsync(User.Id(), id, ct), Ok);
+
+    /// <summary>
+    /// Alta presencial de un talento (T-07). La cuenta queda aprobada y con el ejecutivo como autor. Si
+    /// trae correo, la respuesta incluye una clave temporal que no se vuelve a mostrar.
+    /// </summary>
+    /// <response code="409">El RUN o el correo ya tiene cuenta.</response>
+    [HttpPost("vecinos")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(VecinosController.LimiteFormulario)]
+    [RequestFormLimits(MultipartBodyLengthLimit = VecinosController.LimiteFormulario)]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CrearVecino([FromForm] AltaVecinoOmilDto dto, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";   // lleva la clave temporal
+        return this.Responder(await _vecinos.CrearPorOmilAsync(User.Id(), dto, ct),
+            alta => CreatedAtAction(nameof(ObtenerVecino), new { id = alta.Id }, alta));
+    }
+
+    /// <summary>
+    /// Entrega una clave temporal a un vecino sin clave propia (T-07): se agregó su correo después del
+    /// alta o perdió la clave temporal antes de usarla.
+    /// </summary>
+    /// <response code="409">Sin correo, o la persona ya tiene su propia contraseña.</response>
+    [HttpPost("vecinos/{id:int}/acceso")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EntregarAcceso(int id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return this.Responder(await _vecinos.EntregarAccesoAsync(User.Id(), id, ct), Ok);
+    }
 
     /// <summary>
     /// La OMIL corrige los datos personales de un vecino a su pedido (T-06). Cambiar el RUN o el correo

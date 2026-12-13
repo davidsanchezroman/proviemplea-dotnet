@@ -40,6 +40,7 @@ public sealed class DatosTitularService : IDatosTitularService
             return Resultado<bool>.Invalido(nameof(dto.ContrasenaNueva), "La contraseña nueva debe ser distinta de la actual.");
 
         usuario.PasswordHash = _hasher.HashPassword(usuario, dto.ContrasenaNueva);
+        usuario.DebeCambiarClave = false;
         AgregarAuditoria(usuarioId, usuario.TipoUsuario, "Modificacion", "Credenciales", usuarioId.ToString(), "GestionCuenta");
         await _db.SaveChangesAsync(ct);
         return Resultado<bool>.Ok(true);
@@ -101,7 +102,7 @@ public sealed class DatosTitularService : IDatosTitularService
             var motivo = dto.Motivo?.Trim() ?? "";
             if (motivo.Length < 10)
                 return Resultado<bool>.Invalido(nameof(dto.Motivo), "Para cambiar el RUN o el correo indica un motivo de al menos 10 caracteres.");
-            if (await _db.Usuarios.AnyAsync(u => u.Id != vecinoId && (u.Run == run || u.Email == email), ct))
+            if (await _db.Usuarios.AnyAsync(u => u.Id != vecinoId && (u.Run == run || (email != null && u.Email == email)), ct))
                 return Resultado<bool>.Conflicto("El RUN o correo ya está asociado a otra cuenta.");
 
             usuario.Run = run;
