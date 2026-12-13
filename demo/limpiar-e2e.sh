@@ -1,8 +1,9 @@
 #!/bin/bash
 # Quita de la BD local los datos que dejan las pruebas E2E antes de una demo (BL-67, BL-75, BL-82):
-# vecinos @e2e.invalid y empresas de prueba (usuarios @empresa<n>.invalid, E2E-40/41/62/63), con sus
+# vecinos @e2e.invalid y empresas de prueba (usuarios @empresa<n>.invalid, E2E-40/41/62/63/84), con sus
 # perfiles, solicitudes de talento, bitácora, mensajes, notas, avisos, consentimientos,
-# validaciones y auditoría. No toca datos demo, los vecinos 26/27 ni Andes SpA.
+# validaciones y auditoría. No toca datos demo, el seed
+# de CV (rrhh0X@empresa0X.demo.invalid), los vecinos 26/27 ni Andes SpA.
 #
 # Uso desde la raíz del repo:
 #   bash demo/limpiar-e2e.sh            # solo cuenta lo que se borraría
@@ -20,7 +21,8 @@ SET NOCOUNT ON; SET XACT_ABORT ON; SET QUOTED_IDENTIFIER ON;  -- índice filtrad
 DECLARE @u TABLE (Id INT PRIMARY KEY);
 INSERT @u SELECT Id FROM dbo.Usuarios WHERE Email LIKE '%@e2e.invalid' AND TipoUsuario = 'Vecino';
 DECLARE @eu TABLE (Id INT PRIMARY KEY);
-INSERT @eu SELECT Id FROM dbo.Usuarios WHERE Email LIKE '%@empresa%.invalid' AND TipoUsuario = 'Empresa';
+INSERT @eu SELECT Id FROM dbo.Usuarios WHERE TipoUsuario = 'Empresa'
+  AND Email LIKE '%@empresa[0-9]%.invalid' AND Email NOT LIKE '%@empresa%.%.invalid';  -- sin subdominio: excluye el seed
 DECLARE @e TABLE (Id INT PRIMARY KEY, IdTexto VARCHAR(20));
 INSERT @e SELECT Id, CAST(Id AS VARCHAR(20)) FROM dbo.Empresas
   WHERE UsuarioId IN (SELECT Id FROM @eu) OR Id IN (SELECT EmpresaId FROM dbo.UsuariosEmpresa WHERE UsuarioId IN (SELECT Id FROM @eu));
