@@ -11,7 +11,7 @@ public class Usuario
     public string? Direccion { get; set; }
     public int? ComunaId { get; set; }
     public string TipoUsuario { get; set; } = "Vecino";
-    public DateTime FechaRegistro { get; set; } = DateTime.Now;
+    public DateTime FechaRegistro { get; set; } = DateTime.UtcNow;
     public DateTime? FechaUltimaActividadUtc { get; set; }
     public bool Activo { get; set; } = true;
     public string? PasswordHash { get; set; }
