@@ -37,7 +37,9 @@ public record VecinoDetalleAdminDto(
     bool TienePerfil,
     IReadOnlyList<ComprobanteDto> Comprobantes,
     IReadOnlyList<HistorialValidacionDto> Historial,
-    int? ComunaId);
+    int? ComunaId,
+    bool DatosPersonalesAutorizados,
+    bool InclusionAutorizada);
 
 public record EmpresaAdminDto(
     int Id, string RutEmpresa, string RazonSocial, string Rubro, string? TipoEmpresa, string? DominioCorreo,

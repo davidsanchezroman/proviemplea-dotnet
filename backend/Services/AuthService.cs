@@ -101,7 +101,9 @@ public class AuthService : IAuthService
         if (cuentaId is null) return null;
 
         return await _db.ValidacionesCuenta
-            .Where(v => v.TipoCuenta == tipo && v.CuentaId == cuentaId && v.EstadoNuevo == EstadosValidacion.Rechazada)
+            .Where(v => v.TipoCuenta == tipo && v.CuentaId == cuentaId && v.EstadoNuevo == EstadosValidacion.Rechazada
+                // Corregir el RUN o el correo de una cuenta rechazada no es un motivo de rechazo.
+                && !v.Motivo!.StartsWith(DatosTitularService.PrefijoIdentidad))
             .OrderByDescending(v => v.Fecha).ThenByDescending(v => v.Id)
             .Select(v => v.Motivo)
             .FirstOrDefaultAsync(ct);

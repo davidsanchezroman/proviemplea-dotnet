@@ -153,7 +153,10 @@ public sealed partial class AuditoriaPiiApiTests : IDisposable
     /// <summary>Reemplaza los parámetros conocidos; uno nuevo hace fallar la prueba para que se agregue aquí.</summary>
     private string Concretar(string plantilla, int id)
     {
-        var ruta = "/" + plantilla.Replace("{id:int}", id.ToString()).Replace("{codigo}", _codigo);
+        var vecinoId = 0;
+        _app.EnBd(db => vecinoId = db.PerfilesLaborales.First().UsuarioId);
+        var ruta = "/" + plantilla.Replace("{id:int}", id.ToString()).Replace("{codigo}", _codigo)
+            .Replace("{vecinoId:int}", vecinoId.ToString());
         Assert.False(ruta.Contains('{'), $"Parámetro de ruta sin valor de prueba: {plantilla}");
         return ruta;
     }

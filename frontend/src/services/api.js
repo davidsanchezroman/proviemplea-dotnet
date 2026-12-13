@@ -253,8 +253,29 @@ export const adminService = {
     getVecino: (id) => api.get(`/admin/vecinos/${id}`),
     getComprobante: (id) => api.get(`/admin/comprobantes/${id}/archivo`, { responseType: 'blob' }),
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
-    // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; sin RUN, correo ni estado).
+    // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; RUN y correo exigen motivo).
     rectificarVecino: (id, datos) => api.put(`/admin/vecinos/${id}`, datos),
+    // T-06: CV del vecino editado en atención presencial; mismos métodos que talentoService.
+    perfilDeVecino: (vecinoId) => {
+        const ruta = `/admin/vecinos/${vecinoId}/perfil`;
+        return {
+            getPerfil: () => api.get(ruta),
+            updatePerfil: (datos) => api.put(ruta, datos),
+            cambiarDisponibilidad: (disponible) => api.patch(`${ruta}/disponibilidad`, { disponible }),
+            getEstudios: () => api.get(`${ruta}/estudios`),
+            addEducacion: (datos) => api.post(`${ruta}/estudios`, datos),
+            updateEducacion: (id, datos) => api.put(`${ruta}/estudios/${id}`, datos),
+            deleteEducacion: (id) => api.delete(`${ruta}/estudios/${id}`),
+            getExperiencias: () => api.get(`${ruta}/experiencias`),
+            addLaboral: (datos) => api.post(`${ruta}/experiencias`, datos),
+            updateLaboral: (id, datos) => api.put(`${ruta}/experiencias/${id}`, datos),
+            deleteLaboral: (id) => api.delete(`${ruta}/experiencias/${id}`),
+            getCursos: () => api.get(`${ruta}/cursos`),
+            addCurso: (datos) => api.post(`${ruta}/cursos`, datos),
+            updateCurso: (id, datos) => api.put(`${ruta}/cursos/${id}`, datos),
+            deleteCurso: (id) => api.delete(`${ruta}/cursos/${id}`),
+        };
+    },
     rectificarEmpresa: (id, datos) => api.put(`/admin/empresas/${id}`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),

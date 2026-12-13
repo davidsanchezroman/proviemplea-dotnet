@@ -147,6 +147,68 @@ test.describe('Panel OMIL', () => {
     }
   });
 
+  test('E2E-81 la OMIL crea el perfil laboral y los antecedentes de un vecino en atención presencial', async ({ page }) => {
+    const vecino = await registrarVecinoPrueba();
+    const admin = tokenDe('admin');
+    page.on('dialog', (dialogo) => dialogo.accept());   // confirmación de eliminar
+    try {
+      await page.goto(`/admin/talentos/${vecino.id}`);
+      await page.getByRole('link', { name: 'Crear perfil laboral' }).click();
+      await expect(page.getByText('Guarda primero el perfil laboral')).toBeVisible();
+
+      const perfil = page.getByRole('region', { name: 'Perfil laboral' });
+      await expect(perfil.getByLabel('Marca de inclusión laboral Ley 21.015')).toBeDisabled();   // la autoriza solo el vecino
+      await perfil.getByLabel('Carrera u ocupación').fill('Llamar al +56 9 1234 5678');
+      await perfil.getByRole('button', { name: 'Guardar perfil' }).click();
+      await expect(perfil.getByRole('alert')).toContainText('no puede incluir datos personales');
+      await perfil.getByLabel('Carrera u ocupación').fill('Jardinero');
+      await perfil.getByLabel('Nivel educacional').selectOption('Media');
+      await perfil.getByRole('button', { name: 'Guardar perfil' }).click();
+      await expect(page.getByText('Perfil laboral guardado.')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Agregar experiencia' }).click();
+      await page.getByLabel('Cargo').fill('Ayudante de jardín');
+      await page.getByLabel('Empresa', { exact: true }).fill('Vivero del Sur');
+      await page.getByLabel('Fecha de inicio').fill('2022-03-01');
+      await page.getByLabel('Es el trabajo actual').check();
+      await page.getByRole('button', { name: 'Guardar experiencia' }).click();
+      await expect(page.getByText('Experiencia laboral agregada.')).toBeVisible();
+      await page.getByRole('button', { name: 'Agregar curso' }).click();
+      await page.getByLabel('Nombre del curso').fill('Riego tecnificado');
+      await page.getByRole('button', { name: 'Guardar curso' }).click();
+      await expect(page.getByText('Curso complementario agregado.')).toBeVisible();
+      await page.getByRole('button', { name: 'Eliminar Riego tecnificado' }).click();
+      await expect(page.getByText('Curso complementario eliminado.')).toBeVisible();
+
+      await page.reload();
+      await expect(perfil.getByLabel('Carrera u ocupación')).toHaveValue('Jardinero');
+      await expect(page.getByRole('heading', { name: 'Ayudante de jardín' })).toBeVisible();
+    } finally {
+      await api(admin, 'PATCH', `/admin/vecinos/${vecino.id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
+    }
+  });
+
+  test('E2E-82 cambiar el correo de un vecino pide un motivo y queda en el historial', async ({ page }) => {
+    const vecino = await registrarVecinoPrueba();
+    const correo = `corregido.${Date.now()}@e2e.invalid`;
+    try {
+      await page.goto(`/admin/talentos/${vecino.id}`);
+      await page.getByRole('button', { name: 'Corregir datos' }).click();
+      const form = page.getByRole('form', { name: 'Corregir datos del vecino' });
+      await expect(form.getByLabel(/Motivo/)).toHaveCount(0);
+      await form.getByLabel('Correo', { exact: true }).fill(correo);
+      await form.getByLabel(/Motivo/).fill('El correo se escribió mal al registrarse.');
+      await form.getByRole('button', { name: 'Guardar corrección' }).click();
+      await expect(page.getByText('Datos corregidos.')).toBeVisible();
+      await expect(page.getByText(correo)).toBeVisible();
+      await expect(page.getByText('Corrección de la OMIL: Correo. El correo se escribió mal al registrarse.')).toBeVisible();
+    } finally {
+      await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
+    }
+  });
+
   test('E2E-69 la ficha de empresa abre la corrección con los datos actuales sin RUT', async ({ page }) => {
     const { body } = await api(tokenDe('admin'), 'GET', '/admin/empresas?estado=Aprobada&tamanoPagina=1');
     const empresa = body.resultados[0];

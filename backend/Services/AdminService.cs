@@ -57,7 +57,9 @@ public class AdminService : IAdminService
             u.ComprobantesResidencia.OrderByDescending(c => c.FechaCarga)
                 .Select(c => new ComprobanteDto(c.Id, c.NombreArchivoOriginal, c.TipoContenido, c.TamanoBytes, c.FechaCarga)).ToList(),
             await HistorialAsync(TiposCuenta.Vecino, u.Id, ct),
-            u.ComunaId));
+            u.ComunaId,
+            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.DatosPersonales, ct),
+            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.InclusionLaboral, ct)));
     }
 
     public async Task<Resultado<VecinoAdminDto>> CambiarEstadoVecinoAsync(int adminId, int vecinoId, CambiarEstadoDto dto, CancellationToken ct = default)
@@ -184,6 +186,13 @@ public class AdminService : IAdminService
             Finalidad = finalidad,
             FechaUtc = _reloj.GetUtcNow().UtcDateTime,
         });
+
+    private Task<bool> ConsentimientoVigenteAsync(int usuarioId, string tipo, CancellationToken ct) =>
+        _db.Consentimientos
+            .Where(c => c.UsuarioId == usuarioId && c.Tipo == tipo)
+            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+            .Select(c => c.Aceptado)
+            .FirstOrDefaultAsync(ct);
 
     private async Task<IReadOnlyList<HistorialValidacionDto>> HistorialAsync(string tipo, int cuentaId, CancellationToken ct) =>
         await _db.ValidacionesCuenta.AsNoTracking()

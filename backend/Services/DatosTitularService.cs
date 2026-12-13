@@ -80,7 +80,8 @@ public sealed class DatosTitularService : IDatosTitularService
 
     /// <summary>
     /// Rectificación hecha por la OMIL a pedido del vecino (T-06): mismos campos y reglas que la del
-    /// titular, sin RUN ni correo. Si cambia la comuna de un vecino aprobado, vuelve a Pendiente: la
+    /// titular. Cambiar el RUN o el correo exige un motivo, que queda en el historial de la ficha (sin
+    /// los valores, que son datos personales). Si cambia la comuna de un vecino aprobado, vuelve a Pendiente: la
     /// residencia se validó para la comuna anterior.
     /// </summary>
     public async Task<Resultado<bool>> RectificarPorOmilAsync(int adminId, int vecinoId, RectificarVecinoDto dto, CancellationToken ct = default)
@@ -90,6 +91,33 @@ public sealed class DatosTitularService : IDatosTitularService
         if (!usuario.Activo) return Resultado<bool>.Prohibido("La cuenta está bloqueada para cambios.");
         if (!await _db.Comunas.AnyAsync(c => c.Id == dto.ComunaId, ct))
             return Resultado<bool>.Invalido(nameof(dto.ComunaId), "La comuna indicada no existe.");
+
+        var run = dto.Run is null ? usuario.Run : RunChileno.Normalizar(dto.Run);
+        if (run is null) return Resultado<bool>.Invalido(nameof(dto.Run), "El RUN no es válido.");
+        var email = dto.Email is null ? usuario.Email : dto.Email.Trim().ToLowerInvariant();
+        var (cambiaRun, cambiaEmail) = (run != usuario.Run, email != usuario.Email);
+        if (cambiaRun || cambiaEmail)
+        {
+            var motivo = dto.Motivo?.Trim() ?? "";
+            if (motivo.Length < 10)
+                return Resultado<bool>.Invalido(nameof(dto.Motivo), "Para cambiar el RUN o el correo indica un motivo de al menos 10 caracteres.");
+            if (await _db.Usuarios.AnyAsync(u => u.Id != vecinoId && (u.Run == run || u.Email == email), ct))
+                return Resultado<bool>.Conflicto("El RUN o correo ya está asociado a otra cuenta.");
+
+            usuario.Run = run;
+            usuario.Email = email;
+            var campos = cambiaRun && cambiaEmail ? "RUN y correo" : cambiaRun ? "RUN" : "Correo";
+            _db.ValidacionesCuenta.Add(new ValidacionCuenta
+            {
+                TipoCuenta = TiposCuenta.Vecino,
+                CuentaId = vecinoId,
+                EstadoNuevo = usuario.EstadoValidacion,   // la corrección no cambia el estado
+                Motivo = $"{PrefijoIdentidad}{campos}. {motivo}",
+                AdminId = adminId,
+                Fecha = _reloj.GetUtcNow().UtcDateTime,
+            });
+            AgregarAuditoria(adminId, Roles.AdminOmil, "Rectificacion", "IdentidadVecino", vecinoId.ToString(), "RectificacionOMIL");
+        }
 
         // Una comuna antes vacía (NULL) también cuenta como cambio: es una residencia sin validar.
         var cambiaComuna = usuario.ComunaId != dto.ComunaId;
@@ -113,6 +141,9 @@ public sealed class DatosTitularService : IDatosTitularService
         await _db.SaveChangesAsync(ct);
         return Resultado<bool>.Ok(true);
     }
+
+    /// <summary>Inicio del motivo del historial cuando la OMIL corrige el RUN o el correo.</summary>
+    public const string PrefijoIdentidad = "Corrección de la OMIL: ";
 
     /// <summary>Motivo del historial cuando la OMIL cambia la comuna de un vecino aprobado.</summary>
     public const string MotivoComunaRectificada = "Comuna rectificada por la OMIL: revalidar la residencia.";

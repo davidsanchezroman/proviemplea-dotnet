@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { adminService, catalogoService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { ArrowLeft, CheckCircle, Download, Edit, History, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
+import { ArrowLeft, Briefcase, CheckCircle, Download, Edit, History, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
 
 // Primer error de validación de la API o su detalle.
 const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
@@ -49,7 +49,7 @@ const DetalleTalentoAdmin = () => {
         }
     };
 
-    // T-06: corrección a pedido del vecino. RUN y correo solo los cambia el titular.
+    // T-06: corrección a pedido del vecino. Cambiar el RUN o el correo exige un motivo.
     const editar = async () => {
         if (!comunas.length) {
             try {
@@ -60,15 +60,20 @@ const DetalleTalentoAdmin = () => {
             }
         }
         const v = detalle.vecino;
-        setForm({ nombreCompleto: v.nombreCompleto, telefono: v.telefono || '', direccion: detalle.direccion || '', comunaId: detalle.comunaId?.toString() || '' });
+        setForm({ run: v.run, email: v.email, motivo: '', nombreCompleto: v.nombreCompleto, telefono: v.telefono || '', direccion: detalle.direccion || '', comunaId: detalle.comunaId?.toString() || '' });
         setMensaje('');
     };
+
+    const cambiaIdentidad = form && (form.run !== detalle.vecino.run || form.email !== detalle.vecino.email);
 
     const guardar = async (e) => {
         e.preventDefault();
         setGuardando(true);
         try {
             await adminService.rectificarVecino(id, {
+                run: form.run,
+                email: form.email,
+                motivo: cambiaIdentidad ? form.motivo : null,
                 nombreCompleto: form.nombreCompleto,
                 telefono: form.telefono || null,
                 direccion: form.direccion || null,
@@ -156,17 +161,32 @@ const DetalleTalentoAdmin = () => {
                         </div>
 
                         {vecino.activo && !form && (
-                            <button type="button" onClick={editar} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
-                                <Edit className="w-4 h-4" aria-hidden="true" /> Corregir datos
-                            </button>
+                            <div className="flex flex-wrap gap-3">
+                                <button type="button" onClick={editar} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
+                                    <Edit className="w-4 h-4" aria-hidden="true" /> Corregir datos
+                                </button>
+                                {detalle.datosPersonalesAutorizados ? (
+                                    <Link to={`/admin/talentos/${id}/perfil`} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-[#287A96]">
+                                        <Briefcase className="w-4 h-4" aria-hidden="true" /> {detalle.tienePerfil ? 'Editar perfil laboral' : 'Crear perfil laboral'}
+                                    </Link>
+                                ) : (
+                                    <p className="self-center text-xs text-slate-500">El perfil laboral no se puede editar: el vecino no tiene vigente su autorización de datos personales.</p>
+                                )}
+                            </div>
                         )}
                         {form && (
                             <form onSubmit={guardar} aria-label="Corregir datos del vecino" className="bg-white rounded-2xl border border-slate-100 p-5 space-y-3">
                                 <p className="font-bold text-sm text-[#0F243E]">Corregir datos a pedido del vecino</p>
-                                <p className="text-xs text-slate-500">El RUN y el correo solo los cambia el vecino desde su cuenta.</p>
+                                <p className="text-xs text-slate-500">El correo es el que el vecino usa para ingresar. Cambiar el RUN o el correo exige un motivo, que queda en el historial.</p>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <label className="text-xs font-semibold text-slate-600">Nombre completo
                                         <input autoFocus required minLength={3} maxLength={150} value={form.nombreCompleto} onChange={e => setForm({ ...form, nombreCompleto: e.target.value })} className={inputClass} />
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">RUN
+                                        <input required maxLength={12} value={form.run} onChange={e => setForm({ ...form, run: e.target.value })} className={inputClass} />
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Correo
+                                        <input type="email" required maxLength={100} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className={inputClass} />
                                     </label>
                                     <label className="text-xs font-semibold text-slate-600">Teléfono
                                         <input type="tel" maxLength={20} value={form.telefono} onChange={e => setForm({ ...form, telefono: e.target.value })} className={inputClass} />
@@ -181,6 +201,11 @@ const DetalleTalentoAdmin = () => {
                                         </select>
                                     </label>
                                 </div>
+                                {cambiaIdentidad && (
+                                    <label className="block text-xs font-semibold text-slate-600">Motivo del cambio de RUN o correo
+                                        <textarea required minLength={10} maxLength={400} rows={2} value={form.motivo} onChange={e => setForm({ ...form, motivo: e.target.value })} placeholder="Mínimo 10 caracteres. No escribas aquí el RUN ni el correo." className={inputClass} />
+                                    </label>
+                                )}
                                 {vecino.estadoValidacion === 'Aprobada' && form.comunaId !== (detalle.comunaId?.toString() || '') && (
                                     <p role="alert" className="text-xs text-amber-700">Al cambiar la comuna la cuenta vuelve a Pendiente y sale de la vitrina hasta revalidar la residencia.</p>
                                 )}

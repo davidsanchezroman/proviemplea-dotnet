@@ -89,11 +89,24 @@ public sealed record ActualizarDatosTitularDto
 }
 
 /// <summary>
-/// Rectificación que la OMIL hace a pedido del vecino (T-06). Lista blanca: sin RUN, correo,
-/// consentimientos ni estado; esos los cambia solo el titular o la validación OMIL.
+/// Rectificación que la OMIL hace a pedido del vecino (T-06). Lista blanca: sin consentimientos ni
+/// estado; esos los cambia solo el titular o la validación OMIL. Cambiar el RUN o el correo (con el
+/// que inicia sesión) exige un motivo.
 /// </summary>
 public sealed record RectificarVecinoDto
 {
+    /// <summary>Null (o ausente) lo deja igual.</summary>
+    [Run]
+    public string? Run { get; init; }
+
+    /// <summary>Null (o ausente) lo deja igual.</summary>
+    [EmailAddress(ErrorMessage = "El correo no es válido."), StringLength(100)]
+    public string? Email { get; init; }
+
+    /// <summary>Obligatorio (10 caracteres o más) si cambia el RUN o el correo; queda en el historial de la ficha.</summary>
+    [StringLength(400, ErrorMessage = "El motivo admite hasta 400 caracteres.")]
+    public string? Motivo { get; init; }
+
     [Required, StringLength(150, MinimumLength = 3)]
     public required string NombreCompleto { get; init; }
 
