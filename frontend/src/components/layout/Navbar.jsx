@@ -11,7 +11,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useNotificaciones } from '../../context/NotificacionesContext';
 import { formatearFechaRelativa } from '../../utils/formatters';
-import { Bell, MessageSquare, LogOut, ChevronDown, Shield, Settings, Building2, Clock, Menu, X } from 'lucide-react';
+import { Bell, MessageSquare, LogOut, ChevronDown, KeyRound, Shield, Settings, Building2, Clock, Menu, X } from 'lucide-react';
 import { PanelNavegacion } from './Sidebar';
 import AccesibilidadWidget from '../ui/AccesibilidadWidget';
 
@@ -307,6 +307,13 @@ const Navbar = () => {
                       text-slate-700 hover:bg-slate-50 transition-colors">
                                         <Shield className="w-4 h-4 text-slate-400" />
                                         Privacidad y mis datos
+                                    </Link>
+                                    <Link to="/cuenta/privacidad#cambiar-contrasena"
+                                        onClick={() => setSubmenuAbierto(false)}
+                                        className="flex items-center gap-2 px-4 py-2.5 text-sm
+                      text-slate-700 hover:bg-slate-50 transition-colors">
+                                        <KeyRound className="w-4 h-4 text-slate-400" />
+                                        Cambiar contraseña
                                     </Link>
                                     <div className="border-t border-slate-100 mt-1" />
                                     <button onClick={handleLogout}
