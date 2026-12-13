@@ -113,7 +113,8 @@ public class AdminService : IAdminService
             await HistorialAsync(TiposCuenta.Empresa, e.Id, ct),
             e.SectorIndustrialId,
             e.ResenaEmpresa,
-            e.ModalidadContratacion));
+            e.ModalidadContratacion,
+            e.Usuario.Telefono));
     }
 
     public async Task<Resultado<EmpresaAdminDto>> CambiarEstadoEmpresaAsync(int adminId, int empresaId, CambiarEstadoDto dto, CancellationToken ct = default)

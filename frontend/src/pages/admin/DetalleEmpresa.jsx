@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import { adminService, catalogoService } from '../../services/api';
+import { MODALIDADES_CONTRATACION } from '../../constants/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
 import { ArrowLeft, Building2, Edit, Loader2, Mail, Users, CheckCircle, XCircle } from 'lucide-react';
 
@@ -54,7 +55,15 @@ const DetalleEmpresa = () => {
             }
         }
         const e = detalle.empresa;
-        setForm({ razonSocial: e.razonSocial, sectorIndustrialId: detalle.sectorIndustrialId.toString(), tipoEmpresa: e.tipoEmpresa || '', beneficios: detalle.beneficios || '' });
+        setForm({
+            razonSocial: e.razonSocial,
+            sectorIndustrialId: detalle.sectorIndustrialId.toString(),
+            tipoEmpresa: e.tipoEmpresa || '',
+            beneficios: detalle.beneficios || '',
+            resenaEmpresa: detalle.resenaEmpresa || '',
+            modalidadContratacion: detalle.modalidadContratacion || '',
+            telefono: detalle.telefono || '',
+        });
         setMensaje('');
     };
 
@@ -66,9 +75,8 @@ const DetalleEmpresa = () => {
                 ...form,
                 sectorIndustrialId: Number(form.sectorIndustrialId),
                 beneficios: form.beneficios || null,
-                // Se conservan tal cual: la OMIL no los edita desde esta ficha.
-                resenaEmpresa: detalle.resenaEmpresa,
-                modalidadContratacion: detalle.modalidadContratacion,
+                modalidadContratacion: form.modalidadContratacion || null,
+                telefono: form.telefono.trim(),   // vacío lo borra
             });
             const res = await adminService.getEmpresa(id);
             setDetalle(res.data);
@@ -108,6 +116,8 @@ const DetalleEmpresa = () => {
                                 <p className="font-bold text-sm text-[#0F243E] flex items-center gap-2"><Building2 className="w-4 h-4" /> Información empresarial</p>
                                 <p className="text-sm text-slate-600">Rubro: {empresa.rubro}</p>
                                 <p className="text-sm text-slate-600">Tipo: {empresa.tipoEmpresa || '—'}</p>
+                                <p className="text-sm text-slate-600">Modalidad: {detalle.modalidadContratacion || '—'}</p>
+                                <p className="text-sm text-slate-600">Teléfono: {detalle.telefono || 'No informado'}</p>
                                 <p className="flex items-center gap-2 text-sm text-slate-600"><Mail className="w-4 h-4" /> {empresa.emailAdministrador}</p>
                                 <p className="text-xs text-slate-400">Registrada {formatearFechaRelativa(empresa.fechaRegistroUtc)}</p>
                             </div>
@@ -146,6 +156,18 @@ const DetalleEmpresa = () => {
                                     <label className="text-xs font-semibold text-slate-600">Beneficios
                                         <textarea maxLength={500} value={form.beneficios} onChange={e => setForm({ ...form, beneficios: e.target.value })} className={inputClass} />
                                     </label>
+                                    <label className="text-xs font-semibold text-slate-600">Modalidad de contratación
+                                        <select value={form.modalidadContratacion} onChange={e => setForm({ ...form, modalidadContratacion: e.target.value })} className={inputClass}>
+                                            <option value="">Sin informar</option>
+                                            {MODALIDADES_CONTRATACION.map(m => <option key={m} value={m}>{m}</option>)}
+                                        </select>
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600">Teléfono de contacto
+                                        <input type="tel" maxLength={20} placeholder="+56 9 8765 4321" value={form.telefono} onChange={e => setForm({ ...form, telefono: e.target.value })} className={inputClass} />
+                                    </label>
+                                    <label className="text-xs font-semibold text-slate-600 md:col-span-2">Reseña
+                                        <textarea maxLength={1000} rows={4} value={form.resenaEmpresa} onChange={e => setForm({ ...form, resenaEmpresa: e.target.value })} className={inputClass} />
+                                    </label>
                                 </div>
                                 <div className="flex gap-3">
                                     <button type="submit" disabled={guardando} className="px-4 py-2 rounded-xl bg-[#287A96] text-white text-sm font-bold disabled:opacity-60">Guardar corrección</button>
@@ -154,6 +176,7 @@ const DetalleEmpresa = () => {
                             </form>
                         )}
 
+                        {detalle.resenaEmpresa && <div className="bg-white rounded-2xl border border-slate-100 p-5"><p className="font-bold text-sm text-[#0F243E] mb-2">Reseña</p><p className="whitespace-pre-line text-sm text-slate-600">{detalle.resenaEmpresa}</p></div>}
                         {detalle.beneficios && <div className="bg-white rounded-2xl border border-slate-100 p-5"><p className="font-bold text-sm text-[#0F243E] mb-2">Beneficios</p><p className="text-sm text-slate-600">{detalle.beneficios}</p></div>}
 
                         {empresa.estadoValidacion === 'Pendiente' && (

@@ -142,7 +142,7 @@ public class AdminController : ControllerBase
 
     /// <summary>
     /// La OMIL corrige el perfil de una empresa a su pedido (T-06): razón social, rubro, tipo,
-    /// beneficios, reseña y modalidad. Nunca el RUT, los correos ni el estado. Queda auditado.
+    /// beneficios, reseña, modalidad y teléfono de contacto. Nunca el RUT, los correos ni el estado. Queda auditado.
     /// </summary>
     [HttpPut("empresas/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

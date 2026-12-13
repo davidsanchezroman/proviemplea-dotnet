@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using ProviEmplea.Api.Tests.Soporte;
 using ProviEmplea.Models;
 using ProviEmplea.Services;
@@ -144,6 +145,9 @@ public sealed class RectificacionOmilApiTests : IDisposable
             sectorIndustrialId = _rubro,
             tipoEmpresa = "Pequeña",
             beneficios = "Seguro complementario",
+            resenaEmpresa = "Reseña corregida por la OMIL.",
+            modalidadContratacion = "EST",
+            telefono = "+56 2 2345 6789",
             rutEmpresa = "76543210-3",             // fuera de la lista blanca: se ignora
             estadoValidacion = "Rechazada",
         });
@@ -153,9 +157,13 @@ public sealed class RectificacionOmilApiTests : IDisposable
         {
             var e = db.Empresas.Single(x => x.Id == _empresaId);
             Assert.Equal(("Empresa Corregida SpA", "Pequeña", "Seguro complementario"), (e.RazonSocial, e.TipoEmpresa, e.Beneficios));
+            Assert.Equal(("Reseña corregida por la OMIL.", "EST"), (e.ResenaEmpresa, e.ModalidadContratacion));
+            Assert.Equal("+56 2 2345 6789", db.Usuarios.Single(u => u.Id == e.UsuarioId).Telefono);
             Assert.Equal(("RE-EMP-1", "Aprobada"), (e.RutEmpresa, e.EstadoValidacion));
             Assert.Single(db.AuditoriaAccesoDatos.Where(x => x.Accion == "Rectificacion" && x.Recurso == "Empresa" && x.Finalidad == "RectificacionOMIL"));
         });
+        var detalle = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/empresas/{_empresaId}");
+        Assert.Equal("+56 2 2345 6789", detalle.GetProperty("telefono").GetString());
     }
 
     [Fact]

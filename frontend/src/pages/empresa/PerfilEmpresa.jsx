@@ -11,10 +11,10 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import { MODALIDADES_CONTRATACION } from '../../constants/api';
 import { empresaService, catalogoService } from '../../services/api';
 import { Building2, Edit, Save, Loader2, AlertCircle, CheckCircle, Users, X } from 'lucide-react';
 
-const MODALIDADES = ['Contrato directo', 'EST', 'Outsourcing'];
 
 // ValidationProblemDetails trae el motivo en errors; ProblemDetails, en detail.
 const mensajeApi = (err, porDefecto) => {
@@ -332,7 +332,7 @@ const PerfilEmpresa = () => {
                                             onChange={e => setForm({ ...form, modalidadContratacion: e.target.value })}
                                             className={inputClass}>
                                             <option value="">Sin indicar</option>
-                                            {MODALIDADES.map(m => <option key={m} value={m}>{m}</option>)}
+                                            {MODALIDADES_CONTRATACION.map(m => <option key={m} value={m}>{m}</option>)}
                                         </select>
                                     ) : (
                                         <p className="text-sm text-slate-700">{perfil?.modalidadContratacion || '—'}</p>

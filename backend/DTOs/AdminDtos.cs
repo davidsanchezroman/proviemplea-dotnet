@@ -50,4 +50,5 @@ public record EmpresaDetalleAdminDto(
     IReadOnlyList<HistorialValidacionDto> Historial,
     int SectorIndustrialId,
     string? ResenaEmpresa,
-    string? ModalidadContratacion);
+    string? ModalidadContratacion,
+    string? Telefono);

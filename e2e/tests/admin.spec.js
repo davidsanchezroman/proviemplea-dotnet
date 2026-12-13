@@ -160,6 +160,36 @@ test.describe('Panel OMIL', () => {
     await expect(form).toHaveCount(0);
   });
 
+  test('E2E-79 la OMIL corrige reseña, modalidad y teléfono de la empresa', async ({ page }) => {
+    const { body } = await api(tokenDe('admin'), 'GET', '/admin/empresas?estado=Aprobada&tamanoPagina=1');
+    const ruta = `/admin/empresas/${body.resultados[0].id}`;
+    const { body: original } = await api(tokenDe('admin'), 'GET', ruta);
+    try {
+      await page.goto(ruta);
+      await page.getByRole('button', { name: 'Corregir datos' }).click();
+      const form = page.getByRole('form', { name: 'Corregir datos de la empresa' });
+      await form.getByLabel('Reseña').fill('Reseña corregida en oficina.');
+      await form.getByLabel('Modalidad de contratación').selectOption('EST');
+      await form.getByLabel('Teléfono de contacto').fill('+56 2 2345 6789');
+      await form.getByRole('button', { name: 'Guardar corrección' }).click();
+      await expect(page.getByRole('status')).toContainText('Datos corregidos');
+      await expect(page.getByText('Reseña corregida en oficina.')).toBeVisible();
+      await expect(page.getByText('Modalidad: EST')).toBeVisible();
+      await expect(page.getByText('Teléfono: +56 2 2345 6789')).toBeVisible();
+    } finally {
+      const r = await api(tokenDe('admin'), 'PUT', ruta, {
+        razonSocial: original.empresa.razonSocial,
+        sectorIndustrialId: original.sectorIndustrialId,
+        tipoEmpresa: original.empresa.tipoEmpresa,
+        beneficios: original.beneficios,
+        resenaEmpresa: original.resenaEmpresa,
+        modalidadContratacion: original.modalidadContratacion,
+        telefono: original.telefono ?? '',
+      });
+      expect(r.status).toBe(204);
+    }
+  });
+
   test('E2E-56 el envío manual de talentos se retiró y lleva a Seguimiento', async ({ page }) => {
     await page.goto('/admin/envio-talentos');
     await expect(page).toHaveURL(/\/admin\/seguimiento$/);
