@@ -22,6 +22,16 @@ test.describe('Páginas públicas', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  test('E2E-76 recuperar contraseña informa los canales de la OMIL y no promete un correo', async ({ page }) => {
+    await page.goto('/login');
+    await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click();
+    await expect(page.getByRole('heading', { name: 'Recuperar contraseña' })).toBeVisible();
+    await expect(page.getByText(/todavía no está disponible/)).toBeVisible();
+    await expect(page.locator('a[href^="mailto:"]')).toBeVisible();
+    await expect(page.locator('a[href^="tel:"]')).toBeVisible();
+    await expect(page.locator('form')).toHaveCount(0);
+  });
+
   test('E2E-74 sin rutas del vecino abiertas ni registro OMIL (BL-121)', async ({ page }) => {
     await page.goto('/talento/archivos');
     await expect(page).toHaveURL(/\/login$/);

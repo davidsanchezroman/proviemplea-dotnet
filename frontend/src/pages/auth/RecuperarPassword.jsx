@@ -1,54 +1,21 @@
 // =============================================
 // PROVIEMPLEA - RECUPERAR CONTRASEÑA
 // archivo: src/pages/auth/RecuperarPassword.jsx
-// descripción: Página para solicitar restablec-
-// imiento de contraseña por correo electrónico.
+// descripción: Informa que aún no hay recuperación
+// automática y entrega los canales de la OMIL.
 // =============================================
 
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { validarCorreo } from '../../utils/validators';
-import { AlertCircle, CheckCircle, Loader2, ArrowLeft, Mail } from 'lucide-react';
+import { CONTACTO_OMIL } from '../../constants/contacto';
+import { ArrowLeft, Info, Mail, MapPin, Phone } from 'lucide-react';
+
+const CANALES = [
+    { icon: Mail, etiqueta: 'Correo', texto: CONTACTO_OMIL.correo, href: `mailto:${CONTACTO_OMIL.correo}` },
+    { icon: Phone, etiqueta: 'Teléfono', texto: CONTACTO_OMIL.telefono, href: `tel:${CONTACTO_OMIL.telefono.replaceAll(' ', '')}` },
+    { icon: MapPin, etiqueta: 'Dirección', texto: CONTACTO_OMIL.direccion },
+];
 
 const RecuperarPassword = () => {
-    const [correo, setCorreo] = useState('');
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [enviado, setEnviado] = useState(false);
-
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        const errorCorreo = validarCorreo(correo);
-        if (errorCorreo) { setError(errorCorreo); return; }
-        setLoading(true);
-        // Simulación — el backend no tiene este endpoint aún
-        await new Promise(resolve => setTimeout(resolve, 1500));
-        setLoading(false);
-        setEnviado(true);
-    };
-
-    if (enviado) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-6">
-                <div style={{ backgroundColor: 'white', borderRadius: '24px', boxShadow: '0 20px 60px rgba(0,0,0,0.1)', padding: '40px', maxWidth: '420px', width: '100%', textAlign: 'center' }}>
-                    <div style={{ width: '80px', height: '80px', backgroundColor: '#dcfce7', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 24px' }}>
-                        <CheckCircle style={{ width: '40px', height: '40px', color: '#22C55E' }} />
-                    </div>
-                    <h2 style={{ fontSize: '24px', fontWeight: '900', color: '#0F243E', marginBottom: '12px' }}>
-                        Correo enviado
-                    </h2>
-                    <p style={{ color: '#64748b', fontSize: '14px', lineHeight: '1.6', marginBottom: '24px' }}>
-                        Si el correo <strong>{correo}</strong> está registrado, recibirás
-                        las instrucciones para restablecer tu contraseña.
-                    </p>
-                    <a href="/login" style={{ display: 'block', backgroundColor: '#4198B4', color: 'white', padding: '14px 24px', borderRadius: '12px', fontWeight: '700', fontSize: '14px', textDecoration: 'none' }}>
-                        Volver al login →
-                    </a>
-                </div>
-            </div>
-        );
-    }
-
     return (
         <div className="min-h-screen flex bg-[#F8FAFC]">
             <div className="hidden lg:flex flex-col justify-between w-1/2 p-12"
@@ -63,8 +30,8 @@ const RecuperarPassword = () => {
                         <span style={{ color: '#4198B4' }}>ProviEmplea</span>
                     </h2>
                     <p className="text-slate-300 leading-relaxed">
-                        Te enviaremos un correo con las instrucciones para restablecer
-                        tu contraseña de forma segura.
+                        El equipo de la OMIL de Providencia te orientará para volver
+                        a ingresar.
                     </p>
                 </div>
                 <div>
@@ -85,44 +52,35 @@ const RecuperarPassword = () => {
                             Recuperar contraseña
                         </h1>
                         <p className="text-slate-500 text-sm mt-1">
-                            Ingresa tu correo y te enviaremos las instrucciones.
+                            ¿Olvidaste tu clave? La OMIL puede orientarte.
                         </p>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                        <div className="space-y-1.5">
-                            <label htmlFor="correo" className="text-sm font-semibold text-slate-700">
-                                Correo electrónico
-                            </label>
-                            <div className="relative">
-                                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                                <input
-                                    id="correo" type="email" value={correo}
-                                    onChange={e => { setCorreo(e.target.value); setError(''); }}
-                                    placeholder="tu@correo.cl"
-                                    className="w-full pl-10 pr-4 py-3 rounded-xl border text-sm transition-all outline-none"
-                                    style={{ borderColor: error ? '#EF4444' : '#e2e8f0' }}
-                                    onFocus={e => { if (!error) e.target.style.borderColor = '#4198B4'; }}
-                                    onBlur={e => { if (!error) e.target.style.borderColor = '#e2e8f0'; }}
-                                />
-                            </div>
-                            {error && (
-                                <p className="text-xs text-red-500 flex items-center gap-1">
-                                    <AlertCircle className="w-3 h-3" /> {error}
-                                </p>
-                            )}
-                        </div>
+                    <div className="flex gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-slate-700">
+                        <Info className="h-5 w-5 shrink-0 text-[#287A96]" aria-hidden="true" />
+                        <p>
+                            La recuperación en línea todavía no está disponible. Comunícate con la OMIL de
+                            Providencia para recibir orientación. No envíes tu contraseña por correo ni por teléfono.
+                        </p>
+                    </div>
 
-                        <button type="submit" disabled={loading}
-                            className="w-full py-3 px-4 rounded-xl text-white font-bold text-sm
-                transition-all flex items-center justify-center gap-2
-                disabled:opacity-60 disabled:cursor-not-allowed"
-                            style={{ backgroundColor: '#4198B4' }}>
-                            {loading
-                                ? <><Loader2 className="w-4 h-4 animate-spin" /> Enviando...</>
-                                : 'Enviar instrucciones'}
-                        </button>
-                    </form>
+                    <ul className="space-y-3">
+                        {CANALES.map(({ icon: Icon, etiqueta, texto, href }) => (
+                            <li key={etiqueta} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                                <Icon className="h-5 w-5 shrink-0 text-[#287A96]" aria-hidden="true" />
+                                <div>
+                                    <p className="text-xs text-slate-500">{etiqueta}</p>
+                                    {href
+                                        ? <a href={href} className="text-sm font-semibold text-[#287A96] hover:underline">{texto}</a>
+                                        : <p className="text-sm font-semibold text-slate-700">{texto}</p>}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+
+                    <p className="text-sm text-slate-500">
+                        Si recuerdas tu contraseña y quieres cambiarla, ingresa y elige «Cambiar contraseña» en el menú de tu cuenta.
+                    </p>
 
                     <p className="text-center text-xs text-slate-400">
                         © {new Date().getFullYear()} Municipalidad de Providencia — ProviEmplea
