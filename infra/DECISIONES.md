@@ -125,6 +125,8 @@ Container Apps, almacenamiento y logs dependen del uso; se espera un gasto míni
 | 12/12/2026 | `apps`, versión `ba62cf2` | API y web publicadas; salud `Healthy` |
 | 12/12/2026 | Carga de datos ficticios | 9 vecinos, 3 empresas y 1 intermediación |
 | 12/12/2026 | `apps`, versión `131b78d` | Acceso a cambiar contraseña, aviso en recuperar contraseña y teléfono de la empresa; sin migraciones nuevas |
+| 12/12/2026 | Presupuesto de US$5 creado en la cuenta de facturación | No aparece al consultar la suscripción, solo en la cuenta de facturación |
+| 12/12/2026 | Contraseña OMIL cambiada; correo, clave y RUN iniciales retirados de Azure | `apps`, versión `ecbc730`; salud `Healthy` |
 
 ## Pruebas en Azure (12/12/2026)
 
@@ -148,7 +150,5 @@ Container Apps, almacenamiento y logs dependen del uso; se espera un gasto míni
 
 ## Pendientes
 
-- Crear un presupuesto con alertas: el plan lo daba por hecho, pero la suscripción no tiene ninguno.
-- Vaciar `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_RUN` en `infra/secretos.env` tras el primer ingreso y repetir `apps`.
 - Borrar el entorno al terminar: `bash infra/desplegar.sh borrar`.
 - Antes de instalar en la OMIL: almacenamiento local, HTTPS, dominio, respaldos, licencia de SQL Server y textos de privacidad.
