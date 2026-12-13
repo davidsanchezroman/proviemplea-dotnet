@@ -128,6 +128,7 @@ Container Apps, almacenamiento y logs dependen del uso; se espera un gasto míni
 | 12/12/2026 | Presupuesto de US$5 creado en la cuenta de facturación | No aparece al consultar la suscripción, solo en la cuenta de facturación |
 | 12/12/2026 | Contraseña OMIL cambiada; correo, clave y RUN iniciales retirados de Azure | `apps`, versión `ecbc730`; salud `Healthy` |
 | 13/12/2026 | `migrar` y `apps`, versión `b4ea821` | V26 aplicada; edición del talento por la OMIL (T-06), descarte de la empresa (T-08) y alta presencial de talentos y empresas (T-07); salud `Healthy` |
+| 13/12/2026 | `apps`, versión `c1ddd70` | Sin migraciones; alta de usuarios de empresa por la OMIL (T-07) y corrección de fechas; salud `Healthy` |
 
 ## Pruebas en Azure (12/12/2026)
 
