@@ -42,7 +42,19 @@ const PerfilEmpresa = () => {
         modalidadContratacion: '',
         telefono: '',
     });
+    const [miembros, setMiembros] = useState(null);   // null = cargando
+    const [errorMiembros, setErrorMiembros] = useState(false);
     const esAdministrador = perfil?.miRol === 'Administrador';
+
+    // Solo el administrador puede leer el equipo (la API responde 403 al reclutador).
+    useEffect(() => {
+        if (!esAdministrador) return undefined;
+        let vigente = true;
+        empresaService.getUsuarios()
+            .then(({ data }) => { if (vigente) setMiembros(data || []); })
+            .catch(() => { if (vigente) setErrorMiembros(true); });
+        return () => { vigente = false; };
+    }, [esAdministrador]);
 
     // El logo se pide con el token (no es público) y se muestra como URL local del blob.
     const tieneLogo = perfil?.tieneLogo;
@@ -383,9 +395,31 @@ const PerfilEmpresa = () => {
                                 <h3 className="font-bold text-sm flex items-center gap-2"
                                     style={{ color: '#0F243E' }}>
                                     <Users className="w-4 h-4" style={{ color: '#4198B4' }} />
-                                    Usuarios de la empresa
+                                    Usuarios de la empresa{miembros && ` (${miembros.length})`}
                                 </h3>
                             </div>
+                            {errorMiembros ? (
+                                <p role="alert" className="mb-4 text-sm text-red-700">No fue posible cargar los usuarios.</p>
+                            ) : !miembros ? (
+                                <p className="mb-4 text-sm text-slate-500">Cargando usuarios…</p>
+                            ) : (
+                                <ul aria-label="Usuarios de la empresa" className="mb-4 divide-y divide-slate-100">
+                                    {miembros.map(m => (
+                                        <li key={m.usuarioId} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-semibold text-slate-700">{m.nombreCompleto}</p>
+                                                <p className="break-all text-xs text-slate-500">{m.email}</p>
+                                            </div>
+                                            <div className="flex gap-2 text-[11px] font-bold">
+                                                <span className="rounded-full bg-[#E8F4F7] px-2.5 py-1 text-[#287A96]">{m.rol}</span>
+                                                <span className={`rounded-full px-2.5 py-1 ${m.activo ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'}`}>
+                                                    {m.activo ? 'Activo' : 'Desactivado'}
+                                                </span>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             <p className="text-sm text-slate-500">
                                 Agrega reclutadores, cambia roles o desactiva accesos.{' '}
                                 <Link to="/empresa/equipo" className="font-bold text-[#4198B4] hover:underline">

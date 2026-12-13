@@ -155,6 +155,12 @@ test.describe.serial('Cuenta de empresa', () => {
     const page = await contexto.newPage();
     await page.goto(`${FRONT}/empresa/perfil`);
 
+    // La tarjeta lista al equipo; las acciones siguen en la pantalla Equipo.
+    const { body: equipo } = await api(admin.token, 'GET', '/empresas/me/usuarios');
+    const lista = page.getByRole('list', { name: 'Usuarios de la empresa' });
+    await expect(lista.getByRole('listitem')).toHaveCount(equipo.length);
+    for (const miembro of equipo) await expect(lista).toContainText(miembro.email);
+
     // PNG de 1x1 real: la API valida la firma del archivo.
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
     await page.getByLabel(/Logo de la empresa/).setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
@@ -182,6 +188,7 @@ test.describe.serial('Cuenta de empresa', () => {
     await expect(vista.getByText('Teléfono de contacto')).toHaveCount(0);   // dato del representante
     await expect(vista.getByRole('button', { name: 'Editar' })).toHaveCount(0);
     await expect(vista.getByLabel(/Logo de la empresa/)).toHaveCount(0);
+    await expect(vista.getByRole('list', { name: 'Usuarios de la empresa' })).toHaveCount(0);
     await lectura.close();
   });
 
