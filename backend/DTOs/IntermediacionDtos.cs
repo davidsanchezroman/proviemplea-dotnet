@@ -45,7 +45,8 @@ public sealed record IntermediacionOmilResumenDto(
     DateTimeOffset FechaUltimaActualizacion,
     int EmpresaId,
     string? EtapaEmpresa,
-    int MensajesNoLeidos);
+    int MensajesNoLeidos,
+    bool DescartadoPorEmpresa);
 
 /// <summary>Empresa con casos en la bandeja, para el filtro OMIL (T-08). Sin datos de personas.</summary>
 public sealed record EmpresaFiltroOmilDto(int Id, string RazonSocial, string RutEmpresa);

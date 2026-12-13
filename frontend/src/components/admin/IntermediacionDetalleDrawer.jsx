@@ -4,7 +4,7 @@ import {
     AlertCircle, BriefcaseBusiness, CheckCircle, Loader2,
     Mail, Phone, UserRound, X,
 } from 'lucide-react';
-import { ETAPAS_EMPRESA, ESTADOS_INTERMEDIACION } from '../../constants/api';
+import { DESCARTE_EMPRESA, ETAPAS_EMPRESA, ESTADOS_INTERMEDIACION } from '../../constants/api';
 import { intermediacionOmilService } from '../../services/api';
 import { ESTADOS_SUGERIDOS, mapearErrorApi } from '../../utils/intermediacion';
 import TimelineBitacora from './TimelineBitacora';
@@ -100,6 +100,10 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
     const talento = detalle?.talento;
     const cv = detalle?.cvCiego;
     const empresa = detalle?.empresa;
+    // La bitácora indica si el cierre lo registró la empresa o la OMIL (T-08).
+    const resultado = detalle?.bitacora?.some(b => b.actorRol === 'Empresa' && b.estadoNuevo === 'CerradoSinColocacion')
+        ? DESCARTE_EMPRESA
+        : ESTADOS_INTERMEDIACION[detalle?.estado];
 
     return (
         <div className="fixed inset-0 z-50 flex justify-end" role="presentation">
@@ -151,8 +155,8 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                         Actualizado {fechaCompleta(detalle.fechaUltimaActualizacion)}
                                     </p>
                                 </div>
-                                <span className={`rounded-full px-3 py-1 text-xs font-bold ${ESTADOS_INTERMEDIACION[detalle.estado]?.color || 'bg-slate-100 text-slate-700'}`}>
-                                    {ESTADOS_INTERMEDIACION[detalle.estado]?.label || detalle.estado}
+                                <span className={`rounded-full px-3 py-1 text-xs font-bold ${resultado?.color || 'bg-slate-100 text-slate-700'}`}>
+                                    {resultado?.label || detalle.estado}
                                 </span>
                             </div>
                             {detalle.etapaEmpresa && (

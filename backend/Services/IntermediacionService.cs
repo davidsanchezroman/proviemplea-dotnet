@@ -459,7 +459,10 @@ public sealed class IntermediacionService : IIntermediacionService
                 s.FechaUltimaActualizacionUtc,
                 s.EmpresaId,
                 s.EtapaEmpresa,
-                s.Mensajes.Count(m => m.RolRemitente == Roles.Empresa && m.LeidoUtc == null)))
+                s.Mensajes.Count(m => m.RolRemitente == Roles.Empresa && m.LeidoUtc == null),
+                // Distingue el descarte de la empresa del cierre que hace la OMIL (T-08).
+                s.Bitacora.Any(b => b.ActorRol == Roles.Empresa
+                    && b.EstadoNuevo == EstadosSolicitudTalento.CerradoSinColocacion)))
             .ToListAsync(ct);
 
         var ahora = _reloj.GetUtcNow();

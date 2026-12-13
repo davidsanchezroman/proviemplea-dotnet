@@ -218,6 +218,21 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     expect(JSON.stringify(detalle)).not.toContain('Coordinar segunda entrevista.');
   });
 
+  test('E2E-80 la OMIL ve en la bandeja y en el caso que la empresa no seleccionó al talento', async ({ browser }) => {
+    const contexto = await browser.newContext({ storageState: sesion('admin') });
+    try {
+      const omil = await contexto.newPage();
+      await omil.goto('/admin/seguimiento');
+      const fila = omil.locator('article').filter({ hasText: codigo }).first();
+      await expect(fila).toContainText('No seleccionado por la empresa');
+      await expect(fila).not.toContainText('En entrevista');
+      await fila.getByRole('button', { name: 'Gestionar caso' }).click();
+      await expect(omil.getByRole('dialog').getByText('No seleccionado por la empresa', { exact: true })).toBeVisible();
+    } finally {
+      await contexto.close();
+    }
+  });
+
   test('E2E-57 la solicitud cerrada sale de Seguimiento y queda en Historial', async ({ page }) => {
     expect(solicitudId).toBeNull();   // E2E-64 la cerró desde la pantalla de la empresa
 
