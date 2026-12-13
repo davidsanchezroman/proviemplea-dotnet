@@ -124,6 +124,7 @@ Container Apps, almacenamiento y logs dependen del uso; se espera un gasto míni
 | 12/12/2026 | `migrar` | 25 migraciones aplicadas; regla temporal de acceso retirada |
 | 12/12/2026 | `apps`, versión `ba62cf2` | API y web publicadas; salud `Healthy` |
 | 12/12/2026 | Carga de datos ficticios | 9 vecinos, 3 empresas y 1 intermediación |
+| 12/12/2026 | `apps`, versión `131b78d` | Acceso a cambiar contraseña, aviso en recuperar contraseña y teléfono de la empresa; sin migraciones nuevas |
 
 ## Pruebas en Azure (12/12/2026)
 
