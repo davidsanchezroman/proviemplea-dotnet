@@ -130,6 +130,8 @@ Container Apps, almacenamiento y logs dependen del uso; se espera un gasto míni
 | 13/12/2026 | `migrar` y `apps`, versión `b4ea821` | V26 aplicada; edición del talento por la OMIL (T-06), descarte de la empresa (T-08) y alta presencial de talentos y empresas (T-07); salud `Healthy` |
 | 13/12/2026 | `apps`, versión `c1ddd70` | Sin migraciones; alta de usuarios de empresa por la OMIL (T-07) y corrección de fechas; salud `Healthy` |
 | 13/12/2026 | `migrar` y `apps`, versión `1019f73` | V27 aplicada; entrega del contacto del talento a la empresa derivada, con autorización y registro; salud `Healthy` |
+| 13/12/2026 | `apps`, versión `684ed85` | Sin migraciones; compartir el contacto después de derivar y registrar la autorización firmada; salud `Healthy` |
+| 13/12/2026 | Cuenta OMIL ficticia para las pruebas de la OMIL | Creada con `ADMIN_*`, que luego se vaciaron y retiraron de Azure (`apps`, misma versión); clave en `infra/secretos.env` |
 
 ## Pruebas en Azure (12/12/2026)
 
