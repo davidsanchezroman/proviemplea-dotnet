@@ -60,9 +60,10 @@ public class AdminService : IAdminService
             u.ComunaId,
             await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.DatosPersonales, ct),
             await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.InclusionLaboral, ct),
+            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.ContactoEmpresas, ct),
             u.CreadoPorAdminId is null ? null
                 : await _db.Usuarios.Where(a => a.Id == u.CreadoPorAdminId).Select(a => a.NombreCompleto).SingleOrDefaultAsync(ct),
-            await _db.Consentimientos.Where(c => c.UsuarioId == u.Id && c.Respaldo != null)
+            await _db.Consentimientos.Where(c => c.UsuarioId == u.Id && c.Tipo == TiposConsentimiento.DatosPersonales && c.Respaldo != null)
                 .OrderByDescending(c => c.Id).Select(c => c.Respaldo).FirstOrDefaultAsync(ct),
             AccesosCuenta.De(u)));
     }

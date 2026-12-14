@@ -23,6 +23,7 @@ public class AdminController : ControllerBase
     private readonly IDatosTitularService _datosTitular;
     private readonly IEmpresaService _empresas;
     private readonly IVecinoService _vecinos;
+    private readonly IConsentimientoService _consentimientos;
 
     public AdminController(
         IAdminService admin,
@@ -31,8 +32,10 @@ public class AdminController : ControllerBase
         IEstadisticasService estadisticas,
         IDatosTitularService datosTitular,
         IEmpresaService empresas,
-        IVecinoService vecinos)
+        IVecinoService vecinos,
+        IConsentimientoService consentimientos)
     {
+        _consentimientos = consentimientos;
         _vecinos = vecinos;
         _datosTitular = datosTitular;
         _empresas = empresas;
@@ -152,6 +155,20 @@ public class AdminController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> RectificarVecino(int id, RectificarVecinoDto dto, CancellationToken ct) =>
         this.Responder(await _datosTitular.RectificarPorOmilAsync(User.Id(), id, dto, ct), _ => NoContent());
+
+    /// <summary>
+    /// Registra la autorización (o su retiro) para compartir el contacto con empresas, firmada en la oficina
+    /// por una persona que no tiene clave propia. Quien la tiene decide en su cuenta.
+    /// </summary>
+    /// <response code="409">La persona tiene clave propia, la decisión ya está registrada o falta la autorización de datos.</response>
+    [HttpPut("vecinos/{id:int}/contacto-empresas")]
+    [ProducesResponseType(typeof(EstadoConsentimientoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RegistrarContactoEmpresas(
+        int id, [FromBody] AutorizacionContactoPresencialDto dto, CancellationToken ct) =>
+        this.Responder(await _consentimientos.RegistrarContactoPresencialAsync(User.Id(), id, dto, ct), Ok);
 
     /// <summary>Aprueba o rechaza la cuenta de un vecino. Al aprobarla, su perfil aparece en la vitrina.</summary>
     [HttpPatch("vecinos/{id:int}/estado")]

@@ -1,7 +1,7 @@
 // Entrega del contacto del talento a la empresa derivada (V27), por la interfaz de los tres roles.
 // En serie sobre un vecino @e2e.invalid que se rechaza al terminar.
 import { test, expect } from '@playwright/test';
-import { api, estadoAlmacenado, FRONT, loginApi, registrarVecinoE2E, sesion, tokenDe } from '../soporte.js';
+import { API, api, estadoAlmacenado, FRONT, loginApi, PDF_MINIMO, registrarVecinoE2E, runValido, sesion, tokenDe } from '../soporte.js';
 
 const CON_LOGIN = 150_000;
 const MOTIVO = 'Cierre del caso de prueba E2E.';
@@ -53,11 +53,15 @@ test.describe.serial('Contacto del talento a la empresa', () => {
     if (vecino) await api(admin(), 'PATCH', `/admin/vecinos/${vecino.id}/estado`, { estado: 'Rechazada', motivo: MOTIVO });
   });
 
-  const abrirCaso = async (page) => {
+  const abrirPanel = async (page) => {
     await page.goto(`${FRONT}/admin/solicitudes`);
     await page.getByPlaceholder(/Buscar código/).fill(codigo);
     await page.locator('article').filter({ hasText: codigo }).getByRole('button', { name: 'Gestionar caso' }).click();
-    const panel = page.getByRole('dialog');
+    return page.getByRole('dialog');
+  };
+
+  const abrirCaso = async (page) => {
+    const panel = await abrirPanel(page);
     await panel.getByLabel('Nuevo estado').selectOption('DerivadoEmpresa');
     return panel;
   };
@@ -121,5 +125,56 @@ test.describe.serial('Contacto del talento a la empresa', () => {
       await expect(page.getByText(codigo).first()).toBeVisible();
       await expect(page.getByRole('region', { name: `Contacto de ${codigo}` })).toHaveCount(0);
     });
+  });
+
+  test('E2E-88 si el talento autoriza después de derivado, la OMIL comparte el contacto desde el caso', async ({ browser }) => {
+    expect((await api(sesionVecino.token, 'PUT', '/consentimientos/me/contacto-empresas', { acepta: true })).status).toBe(200);
+    expect((await contacto()).status).toBe(403);   // autorizar no basta: falta que la OMIL comparta
+    await conPagina(browser, sesion('admin'), ESCRITORIO, async (page) => {
+      const panel = await abrirPanel(page);
+      const boton = panel.getByRole('button', { name: 'Compartir contacto' });
+      await boton.scrollIntoViewIfNeeded();
+      if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/despues.png` });
+      await boton.click();
+      await expect(panel.getByText('Contacto del talento compartido con la empresa por')).toBeVisible();
+      await expect(boton).toHaveCount(0);
+    });
+    expect((await contacto()).status).toBe(200);
+  });
+
+  test('E2E-89 la OMIL registra en la ficha la autorización firmada de quien no tiene clave propia', async ({ browser }) => {
+    const comunas = (await api(admin(), 'GET', '/comunas')).body;
+    const form = new FormData();
+    const datos = {
+      Run: runValido(`8${vecino.sufijo}`), NombreCompleto: 'Persona Presencial', Telefono: '+56 9 1234 5678',
+      ComunaId: String(comunas.find((c) => /providencia/i.test(c.nombre)).id), AceptaTratamientoDatos: 'true', RespaldoConsentimiento: 'Folio E2E 1',
+    };
+    for (const [campo, valor] of Object.entries(datos)) form.append(campo, valor);
+    form.append('Comprobante', new Blob([PDF_MINIMO], { type: 'application/pdf' }), 'comprobante.pdf');
+    const alta = await fetch(`${API}/admin/vecinos`, { method: 'POST', headers: { Authorization: `Bearer ${admin()}` }, body: form });
+    expect(alta.status).toBe(201);
+    const { id: personaId } = await alta.json();
+    try {
+      await conPagina(browser, sesion('admin'), MOVIL, async (page) => {
+        await page.goto(`${FRONT}/admin/talentos/${personaId}`);
+        const seccion = page.getByRole('region', { name: 'Compartir contacto con empresas' });
+        await seccion.getByLabel('Dónde quedó el documento firmado').fill('Folio E2E 2');
+        await seccion.getByRole('checkbox').check();
+        if (process.env.CAPTURAS) await seccion.screenshot({ path: `${process.env.CAPTURAS}/ficha.png` });
+        await seccion.getByRole('button', { name: 'Registrar autorización' }).click();
+        await expect(seccion).toContainText('Autorización vigente');
+        await expect(seccion.getByRole('button', { name: 'Registrar retiro' })).toBeVisible();
+        await sinDesborde(page);
+      });
+      // Quien tiene clave propia decide en su cuenta: la ficha no ofrece el registro.
+      await conPagina(browser, sesion('admin'), ESCRITORIO, async (page) => {
+        await page.goto(`${FRONT}/admin/talentos/${vecino.id}`);
+        const seccion = page.getByRole('region', { name: 'Compartir contacto con empresas' });
+        await expect(seccion).toContainText('tiene su propia clave');
+        await expect(seccion.getByRole('button')).toHaveCount(0);
+      });
+    } finally {
+      await api(admin(), 'PATCH', `/admin/vecinos/${personaId}/estado`, { estado: 'Rechazada', motivo: MOTIVO });
+    }
   });
 });

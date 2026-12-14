@@ -648,18 +648,10 @@ public sealed class IntermediacionService : IIntermediacionService
         if (!TransicionPermitida(solicitud.Estado, dto.Estado))
             return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
                 "La transición de estado solicitada no está permitida.");
-        if (dto.CompartirContacto)
-        {
-            var talento = solicitud.PerfilLaboral.Usuario;
-            if (!talento.Activo || talento.EstadoValidacion != EstadosValidacion.Aprobada
-                || !await AutorizaAsync(talento.Id, TiposConsentimiento.DatosPersonales, ct)
-                || !await AutorizaAsync(talento.Id, TiposConsentimiento.ContactoEmpresas, ct))
-                return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
-                    "El talento no autoriza compartir su contacto con empresas. Puedes derivar el caso sin esos datos.");
-            if (talento.Email is null && talento.Telefono is null)
-                return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
-                    "El talento no tiene correo ni teléfono registrados. Agrégalos en su ficha o deriva el caso sin compartirlos.");
-        }
+        if (dto.CompartirContacto
+            && await MotivoContactoNoCompartibleAsync(solicitud.PerfilLaboral.Usuario, ct) is { } impedimento)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
+                $"{impedimento} Puedes derivar el caso sin esos datos.");
 
         var ahora = _reloj.GetUtcNow();
         if (dto.Estado == EstadosSolicitudTalento.Colocado)
@@ -717,6 +709,56 @@ public sealed class IntermediacionService : IIntermediacionService
             solicitud.IdEjecutivoOmilAsignado,
             solicitud.ProcesoActivo,
             solicitud.FechaUltimaActualizacionUtc));
+    }
+
+    public async Task<Resultado<IntermediacionEstadoActualizadoDto>> CompartirContactoAsync(
+        int adminId, int solicitudId, CancellationToken ct = default)
+    {
+        if (!await EsAdminActivoAsync(adminId, ct))
+            return Resultado<IntermediacionEstadoActualizadoDto>.Prohibido("La cuenta OMIL no está habilitada.");
+        var solicitud = await _db.SolicitudesTalento
+            .Include(s => s.PerfilLaboral).ThenInclude(p => p.Usuario)
+            .Include(s => s.Empresa)
+            .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
+        if (solicitud is null)
+            return Resultado<IntermediacionEstadoActualizadoDto>.NoEncontrado(
+                "No existe una solicitud de intermediación con ese id.");
+        if (!solicitud.ProcesoActivo || solicitud.Estado != EstadosSolicitudTalento.DerivadoEmpresa)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
+                "El contacto solo se comparte en casos derivados a la empresa que sigan abiertos.");
+        if (solicitud.ContactoCompartidoUtc is not null)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto("El contacto ya se compartió con la empresa.");
+        if (await MotivoContactoNoCompartibleAsync(solicitud.PerfilLaboral.Usuario, ct) is { } impedimento)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(impedimento);
+
+        var ahora = _reloj.GetUtcNow();
+        CompartirContacto(solicitud, adminId, ahora);
+        solicitud.FechaUltimaActualizacionUtc = ahora;
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Cambio concurrente al compartir el contacto de la solicitud {SolicitudId}", solicitudId);
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
+                "La solicitud cambió mientras la editabas. Recarga el caso e inténtalo nuevamente.");
+        }
+        return Resultado<IntermediacionEstadoActualizadoDto>.Ok(new IntermediacionEstadoActualizadoDto(
+            solicitud.Id, solicitud.Estado, solicitud.IdEjecutivoOmilAsignado, solicitud.ProcesoActivo,
+            solicitud.FechaUltimaActualizacionUtc));
+    }
+
+    /// <summary>Por qué no se puede entregar el contacto del talento a una empresa; null si se puede.</summary>
+    private async Task<string?> MotivoContactoNoCompartibleAsync(Usuario talento, CancellationToken ct)
+    {
+        if (!talento.Activo || talento.EstadoValidacion != EstadosValidacion.Aprobada
+            || !await AutorizaAsync(talento.Id, TiposConsentimiento.DatosPersonales, ct)
+            || !await AutorizaAsync(talento.Id, TiposConsentimiento.ContactoEmpresas, ct))
+            return "El talento no autoriza compartir su contacto con empresas.";
+        return talento.Email is null && talento.Telefono is null
+            ? "El talento no tiene correo ni teléfono registrados: agrégalos en su ficha."
+            : null;
     }
 
     public async Task<Resultado<BitacoraIntermediacionDto>> AgregarBitacoraAsync(

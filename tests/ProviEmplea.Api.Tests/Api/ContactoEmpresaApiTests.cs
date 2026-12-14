@@ -159,6 +159,95 @@ public sealed class ContactoEmpresaApiTests : IDisposable
             n => n.Mensaje.StartsWith("La OMIL compartió tu nombre y correo con")));
     }
 
+    // Entrada: caso derivado sin contacto. Acción: el talento autoriza después y la OMIL comparte; luego
+    // retira y vuelve a autorizar. Resultado: 409 sin autorización o repetido; la empresa lo ve tras compartir;
+    // volver a autorizar no lo muestra solo: hay que compartir otra vez, con un aviso nuevo.
+    [Fact]
+    public async Task La_omil_comparte_despues_de_derivar_y_una_nueva_autorizacion_exige_compartir_otra_vez()
+    {
+        using var empresa = await ClienteAsync(EmailEmpresa);
+        using var admin = await ClienteAsync(EmailAdmin);
+        using var vecino = await ClienteAsync(EmailVecino);
+        var id = await CasoEnGestionAsync(empresa, admin);
+        var compartir = $"/api/omil/intermediaciones/{id}/contacto";
+
+        await AutorizarAsync(vecino, true);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync(compartir, null)).StatusCode);   // aún no derivado
+        await AutorizarAsync(vecino, false);
+        Assert.Equal(HttpStatusCode.OK, (await DerivarAsync(admin, id, compartir: false)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync(compartir, null)).StatusCode);   // sin autorización
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.PostAsync(compartir, null)).StatusCode);
+
+        await AutorizarAsync(vecino, true);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(compartir, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync(compartir, null)).StatusCode);   // repetido
+        Assert.Equal(HttpStatusCode.OK, (await empresa.GetAsync(Ruta(id))).StatusCode);
+
+        await AutorizarAsync(vecino, false);
+        await AutorizarAsync(vecino, true);
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync(Ruta(id))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync(compartir, null)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await empresa.GetAsync(Ruta(id))).StatusCode);
+        _app.EnBd(db => Assert.Equal(2, db.NotificacionesIntermediacion.Count(n => n.Titulo == "Compartimos tu contacto con una empresa")));
+    }
+
+    // Entrada: persona sin clave propia con un caso derivado. Acción: la OMIL registra la autorización firmada,
+    // comparte y luego registra su retiro. Resultado: queda el respaldo, el origen y el ejecutivo; tras el
+    // retiro la empresa deja de ver los datos.
+    [Fact]
+    public async Task La_omil_registra_la_autorizacion_firmada_de_quien_no_tiene_clave()
+    {
+        using var empresa = await ClienteAsync(EmailEmpresa);
+        using var admin = await ClienteAsync(EmailAdmin);
+        var id = await CasoEnGestionAsync(empresa, admin);
+        (await DerivarAsync(admin, id, compartir: false)).EnsureSuccessStatusCode();
+        var vecinoId = 0;
+        _app.EnBd(db =>
+        {
+            var u = db.Usuarios.Single(x => x.Email == EmailVecino);
+            u.PasswordHash = null;
+            vecinoId = u.Id;
+            db.SaveChanges();
+        });
+        var ruta = $"/api/admin/vecinos/{vecinoId}/contacto-empresas";
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(ruta, new { acepta = true, respaldo = "" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.PutAsJsonAsync(ruta, new { acepta = true, respaldo = "Folio 45" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(ruta, new { acepta = true, respaldo = "Folio 45" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(ruta, new { acepta = true, respaldo = "Folio 45" })).StatusCode);
+        var ficha = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/vecinos/{vecinoId}");
+        Assert.True(ficha.GetProperty("contactoEmpresasAutorizado").GetBoolean());
+
+        (await admin.PostAsync($"/api/omil/intermediaciones/{id}/contacto", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await empresa.GetAsync(Ruta(id))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync(ruta, new { acepta = false, respaldo = "Folio 46" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await empresa.GetAsync(Ruta(id))).StatusCode);
+
+        _app.EnBd(db =>
+        {
+            var firmas = db.Consentimientos.Where(c => c.UsuarioId == vecinoId && c.Tipo == "ContactoEmpresas").OrderBy(c => c.Id).ToList();
+            Assert.Equal([(true, "Folio 45"), (false, "Folio 46")], firmas.Select(c => (c.Aceptado, c.Respaldo!)));
+            Assert.All(firmas, c => Assert.Equal("AtencionPresencialOMIL", c.Origen));
+            var adminId = db.Usuarios.Single(u => u.Email == EmailAdmin).Id;
+            Assert.Equal(2, db.AuditoriaAccesoDatos.Count(a => a.ActorUsuarioId == adminId && a.RecursoId == $"ContactoEmpresas:{vecinoId}"));
+        });
+    }
+
+    // Entrada: talento con clave propia que no ha autorizado. Acción: la OMIL intenta registrarlo por él.
+    // Resultado: 409 y ninguna autorización guardada.
+    [Fact]
+    public async Task La_omil_no_decide_por_quien_tiene_su_propia_clave()
+    {
+        using var admin = await ClienteAsync(EmailAdmin);
+        var vecinoId = 0;
+        _app.EnBd(db => vecinoId = db.Usuarios.Single(x => x.Email == EmailVecino).Id);
+
+        var r = await admin.PutAsJsonAsync($"/api/admin/vecinos/{vecinoId}/contacto-empresas", new { acepta = true, respaldo = "Folio 45" });
+
+        Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+        _app.EnBd(db => Assert.DoesNotContain(db.Consentimientos, c => c.Tipo == "ContactoEmpresas"));
+    }
+
     // Entrada: compartir en una transición que no es la derivación; una empresa que intenta autorizar.
     // Resultado: 400 y 403.
     [Fact]

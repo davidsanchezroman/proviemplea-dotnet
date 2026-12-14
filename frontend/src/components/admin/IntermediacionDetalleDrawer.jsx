@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import Conversacion from '../intermediacion/Conversacion';
 import {
     AlertCircle, BriefcaseBusiness, CheckCircle, Loader2,
@@ -21,6 +22,28 @@ const Ficha = ({ titulo, children }) => (
         <h3 className="mb-4 text-sm font-black uppercase tracking-wider text-slate-400">{titulo}</h3>
         {children}
     </section>
+);
+
+const VistaContacto = ({ talento }) => (
+    <div className="text-xs text-slate-600">
+        <p>La empresa verá exactamente esto, mientras el caso siga derivado:</p>
+        <ul aria-label="Datos que verá la empresa" className="mt-1 list-disc break-words pl-4">
+            <li>{talento.nombreCompleto}</li>
+            <li>{talento.email || 'Correo no informado'}</li>
+            <li>{talento.telefono || 'Teléfono no informado'}</li>
+        </ul>
+        <p className="mt-1">El talento recibirá un aviso con el nombre de la empresa.</p>
+    </div>
+);
+
+const SinContacto = ({ autorizado, talentoId, children }) => (
+    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+        {autorizado
+            ? 'El talento no tiene correo ni teléfono registrados. Agrégalos en '
+            : 'El talento no ha autorizado compartir su contacto con empresas. Puede hacerlo en “Privacidad y mis datos” o, si no tiene clave propia, firmarlo en la oficina y registrarlo en '}
+        <Link to={`/admin/talentos/${talentoId}`} className="font-bold underline">su ficha</Link>.
+        {children}
+    </p>
 );
 
 const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
@@ -285,6 +308,22 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                 </div>
                             </Ficha>
 
+                            {detalle.estado === 'DerivadoEmpresa' && !detalle.contactoCompartidoUtc && (
+                                <Ficha titulo="Compartir contacto con la empresa">
+                                    {detalle.contactoAutorizado && tieneContacto ? (
+                                        <div className="space-y-3">
+                                            <VistaContacto talento={talento} />
+                                            <button type="button" disabled={guardando} onClick={() => actualizar(() => intermediacionOmilService.compartirContacto(id))}
+                                                className="inline-flex items-center gap-2 rounded-xl bg-[#287A96] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                                                {guardando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}Compartir contacto
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <SinContacto autorizado={detalle.contactoAutorizado} talentoId={talento.id} />
+                                    )}
+                                </Ficha>
+                            )}
+
                             {estadosSiguientes.length > 0 && (
                                 <Ficha titulo="Actualizar gestión">
                                     <form
@@ -319,23 +358,14 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                                 </label>
                                                 {compartirContacto && (
                                                     <div className="mt-2 pl-5 text-xs text-slate-600">
-                                                        <p>La empresa verá exactamente esto, mientras el caso siga derivado:</p>
-                                                        <ul aria-label="Datos que verá la empresa" className="mt-1 list-disc break-words pl-4">
-                                                            <li>{talento.nombreCompleto}</li>
-                                                            <li>{talento.email || 'Correo no informado'}</li>
-                                                            <li>{talento.telefono || 'Teléfono no informado'}</li>
-                                                        </ul>
-                                                        <p className="mt-1">El talento recibirá un aviso con el nombre de la empresa.</p>
+                                                        <VistaContacto talento={talento} />
                                                     </div>
                                                 )}
                                             </div>
                                         ) : (
-                                            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-                                                {detalle.contactoAutorizado
-                                                    ? 'El talento no tiene correo ni teléfono registrados.'
-                                                    : 'El talento no ha autorizado compartir su contacto con empresas. Puede hacerlo en “Privacidad y mis datos”.'}
-                                                {' '}Si derivas ahora, la empresa no recibirá sus datos.
-                                            </p>
+                                            <SinContacto autorizado={detalle.contactoAutorizado} talentoId={talento.id}>
+                                                {' '}Si derivas ahora, la empresa no recibirá sus datos; podrás compartirlos después.
+                                            </SinContacto>
                                         ))}
                                         {estadoDestino === 'CerradoSinColocacion' && (
                                             <label className="block text-xs font-bold text-slate-600">

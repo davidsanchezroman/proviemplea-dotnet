@@ -62,6 +62,15 @@ public sealed class IntermediacionesOmilController : ControllerBase
         int id, [FromBody] CambiarEstadoIntermediacionDto dto, CancellationToken ct) =>
         Responder(await _intermediacion.CambiarEstadoAsync(User.Id(), id, dto, ct));
 
+    /// <summary>Comparte el contacto del talento con la empresa en un caso que ya está derivado.</summary>
+    /// <response code="409">El caso no está derivado, ya se compartió, o el talento no autoriza o no tiene contacto.</response>
+    [HttpPost("{id:int}/contacto")]
+    [ProducesResponseType(typeof(IntermediacionEstadoActualizadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CompartirContacto(int id, CancellationToken ct) =>
+        Responder(await _intermediacion.CompartirContactoAsync(User.Id(), id, ct));
+
     /// <summary>Agrega una nota cronológica de gestión sin editar eventos anteriores.</summary>
     [HttpPost("{id:int}/bitacora")]
     [ProducesResponseType(typeof(BitacoraIntermediacionDto), StatusCodes.Status201Created)]

@@ -42,6 +42,7 @@ public record VecinoDetalleAdminDto(
     int? ComunaId,
     bool DatosPersonalesAutorizados,
     bool InclusionAutorizada,
+    bool ContactoEmpresasAutorizado,
     string? CreadoPor,
     string? RespaldoConsentimiento,
     string Acceso);
@@ -105,6 +106,20 @@ public class AltaVecinoOmilDto
     [Required(ErrorMessage = "Indica dónde quedó el documento firmado.")]
     [StringLength(200, MinimumLength = 5, ErrorMessage = "El respaldo debe tener entre 5 y 200 caracteres.")]
     public string RespaldoConsentimiento { get; set; } = string.Empty;
+}
+
+/// <summary>Decisión firmada en la oficina sobre compartir el contacto con empresas derivadas.</summary>
+public sealed record AutorizacionContactoPresencialDto
+{
+    /// <summary>True autoriza; false retira la autorización.</summary>
+    [Required]
+    public required bool Acepta { get; init; }
+
+    /// <summary>Dónde quedó archivado el documento firmado.</summary>
+    /// <example>Folio 123, carpeta de atención presencial</example>
+    [Required(ErrorMessage = "Indica dónde quedó el documento firmado.")]
+    [StringLength(200, MinimumLength = 5, ErrorMessage = "El respaldo debe tener entre 5 y 200 caracteres.")]
+    public required string Respaldo { get; init; }
 }
 
 /// <summary>Cuenta creada o habilitada por la OMIL. La clave temporal solo se entrega en esta respuesta.</summary>

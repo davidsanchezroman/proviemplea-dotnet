@@ -239,6 +239,7 @@ export const intermediacionOmilService = {
     enviarMensaje: (id, contenido) => api.post(`/omil/intermediaciones/${id}/mensajes`, { contenido }),
     detalle: (id) => api.get(`/omil/intermediaciones/${id}`),
     cambiarEstado: (id, datos) => api.patch(`/omil/intermediaciones/${id}/estado`, datos),
+    compartirContacto: (id) => api.post(`/omil/intermediaciones/${id}/contacto`),
     agregarBitacora: (id, datos) => api.post(`/omil/intermediaciones/${id}/bitacora`, datos),
 };
 
@@ -269,6 +270,8 @@ export const adminService = {
     crearUsuarioEmpresa: (id, datos) => api.post(`/admin/empresas/${id}/usuarios`, datos),
     entregarAccesoEmpresa: (id, usuarioId) => api.post(`/admin/empresas/${id}/usuarios/${usuarioId}/acceso`),
     entregarAcceso: (id) => api.post(`/admin/vecinos/${id}/acceso`),
+    registrarContactoEmpresas: (id, acepta, respaldo) =>
+        api.put(`/admin/vecinos/${id}/contacto-empresas`, { acepta, respaldo }),
     // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; RUN y correo exigen motivo).
     rectificarVecino: (id, datos) => api.put(`/admin/vecinos/${id}`, datos),
     // T-06: CV del vecino editado en atención presencial; mismos métodos que talentoService.

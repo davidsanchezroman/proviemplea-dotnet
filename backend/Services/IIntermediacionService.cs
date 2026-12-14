@@ -64,6 +64,10 @@ public interface IIntermediacionService
     Task<Resultado<IntermediacionEstadoActualizadoDto>> CambiarEstadoAsync(
         int adminId, int solicitudId, CambiarEstadoIntermediacionDto dto, CancellationToken ct = default);
 
+    /// <summary>Comparte el contacto en un caso ya derivado, si el talento autorizó después o volvió a autorizar.</summary>
+    Task<Resultado<IntermediacionEstadoActualizadoDto>> CompartirContactoAsync(
+        int adminId, int solicitudId, CancellationToken ct = default);
+
     Task<Resultado<BitacoraIntermediacionDto>> AgregarBitacoraAsync(
         int adminId, int solicitudId, AgregarBitacoraIntermediacionDto dto, CancellationToken ct = default);
 }

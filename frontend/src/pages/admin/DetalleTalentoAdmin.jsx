@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import AutorizacionContacto from '../../components/admin/AutorizacionContacto';
 import ClaveTemporal from '../../components/admin/ClaveTemporal';
 import { adminService, catalogoService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
@@ -177,6 +178,18 @@ const DetalleTalentoAdmin = () => {
                                 )) : <p className="text-sm text-slate-400">Sin comprobantes adjuntos.</p>}
                             </div>
                         </div>
+
+                        <AutorizacionContacto
+                            key={`${detalle.contactoEmpresasAutorizado}-${detalle.acceso}`}
+                            vecinoId={id}
+                            detalle={detalle}
+                            onGuardada={(autorizado) => {
+                                setDetalle(prev => ({ ...prev, contactoEmpresasAutorizado: autorizado }));
+                                setMensaje(autorizado
+                                    ? 'Autorización registrada. En los casos ya derivados, comparte el contacto desde Intermediación OMIL.'
+                                    : 'Retiro registrado. Las empresas ya no ven el contacto de esta persona.');
+                            }}
+                        />
 
                         {vecino.activo && !form && (
                             <div className="flex flex-wrap gap-3">

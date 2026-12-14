@@ -167,7 +167,7 @@ Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Ba
 
 ## Documentación de la API
 
-En `Development`, Swagger documenta los 101 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
+En `Development`, Swagger documenta los 103 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
 
 | Grupo | Rutas principales | Rol |
 |---|---|---|
@@ -184,7 +184,7 @@ Hay ejemplos listos para usar en `backend/perfil-ciego.http`, `backend/solicitud
 
 - Registrarse exige aceptar el tratamiento de datos. Sin ese consentimiento vigente, el vecino no aparece en la vitrina y la empresa no puede buscar.
 - El dato de discapacidad (Ley 21.015) es sensible: requiere un consentimiento aparte y voluntario, y sin él la vitrina no lo muestra.
-- En la búsqueda la empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. Al derivar un caso, la OMIL puede compartir nombre, correo y teléfono (nunca el RUN) si el vecino dio esa autorización aparte, voluntaria y revocable. La empresa los ve solo en ese caso y mientras siga derivado; el vecino recibe un aviso y cada consulta queda en `AuditoriaAccesoDatos`. No se envían por correo.
+- En la búsqueda la empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. Al derivar un caso, la OMIL puede compartir nombre, correo y teléfono (nunca el RUN) si el vecino dio esa autorización aparte, voluntaria y revocable. También puede compartirlo después, en un caso ya derivado. Si la persona no tiene clave propia, firma la autorización en la oficina y la OMIL la registra en su ficha con el respaldo del documento. La empresa los ve solo en ese caso y mientras siga derivado; el vecino recibe un aviso y cada consulta queda en `AuditoriaAccesoDatos`. No se envían por correo.
 - El CV ciego completo solo se entrega con el caso en gestión o derivado, y cada lectura queda auditada.
 - El titular puede revisar, corregir, descargar y pedir la eliminación de sus datos desde "Privacidad y datos".
 - **Los textos de la política y de los consentimientos son provisionales.** La OMIL y el área jurídica municipal deben entregar la versión final. Mientras tanto, la API se niega a arrancar en `Production`: es intencional.
