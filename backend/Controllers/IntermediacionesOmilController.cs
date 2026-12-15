@@ -26,13 +26,14 @@ public sealed class IntermediacionesOmilController : ControllerBase
     [ProducesResponseType(typeof(IntermediacionOmilPaginaDto), StatusCodes.Status200OK)]
     public async Task<ActionResult> Listar(
         [FromQuery, AllowedValues(
-            "NuevaSolicitud", "EnGestion", "DerivadoEmpresa", "Colocado", "CerradoSinColocacion")]
+            "NuevaSolicitud", "EnGestion", "DerivadoEmpresa", "Colocado", "CerradoSinColocacion",
+            ErrorMessage = "Estado no válido.")]
         string? estado = null,
         [FromQuery] bool soloInclusionLey21015 = false,
-        [FromQuery, StringLength(100)] string? busqueda = null,
-        [FromQuery, Range(1, int.MaxValue)] int? empresaId = null,
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
+        [FromQuery, StringLength(100, ErrorMessage = "La búsqueda admite hasta 100 caracteres.")] string? busqueda = null,
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La empresa indicada no es válida.")] int? empresaId = null,
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La página debe ser 1 o mayor.")] int pagina = 1,
+        [FromQuery, Range(1, 50, ErrorMessage = "El tamaño de página debe estar entre 1 y 50.")] int tamanoPagina = 20,
         CancellationToken ct = default) =>
         Ok(await _intermediacion.ListarOmilAsync(
             estado, soloInclusionLey21015, busqueda, empresaId, pagina, tamanoPagina, ct));
