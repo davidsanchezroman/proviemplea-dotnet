@@ -6,11 +6,11 @@ namespace ProviEmplea.DTOs;
 public sealed record CrearSolicitudesTalentoDto
 {
     /// <summary>Códigos TAL visibles en la vitrina. Se aceptan entre 1 y 50.</summary>
-    [MinLength(1), MaxLength(50)]
+    [MinLength(1, ErrorMessage = "Incluye entre 1 y 50 códigos de talento."), MaxLength(50, ErrorMessage = "Incluye entre 1 y 50 códigos de talento.")]
     public List<string>? CodigosTalento { get; init; }
 
     /// <summary>Solicitudes individuales con cargo de referencia y mensaje opcionales.</summary>
-    [MinLength(1), MaxLength(50)]
+    [MinLength(1, ErrorMessage = "Incluye entre 1 y 50 solicitudes."), MaxLength(50, ErrorMessage = "Incluye entre 1 y 50 solicitudes.")]
     public List<SolicitudIntermediacionEmpresaItemDto>? Solicitudes { get; init; }
 }
 
