@@ -35,6 +35,14 @@ api.interceptors.response.use(
     }
 );
 
+// Texto de un error de la API para mostrar: validaciones (`errors`), luego `detail`, luego el
+// texto por defecto. Nunca `title`: en los 400 de validación es genérico y en inglés (BL-133).
+export const mensajeError = (err, porDefecto) => {
+    const data = err?.response?.data;
+    const errores = Object.values(data?.errors ?? {}).flat();
+    return errores.length ? errores.join(' ') : data?.detail || porDefecto;
+};
+
 export const authService = {
     login: (datos) => api.post('/auth/login', {
         email: datos.correo ?? datos.email,
