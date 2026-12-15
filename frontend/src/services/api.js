@@ -74,9 +74,6 @@ export const catalogoService = {
     getRubros: () => api.get('/rubros'),
     getComunass: () => api.get('/comunas'),
     getComunas: () => api.get('/comunas'),
-    getIdiomas: () => Promise.resolve({ data: [] }),
-    getRangosRenta: () => Promise.resolve({ data: [] }),
-    getEstadosSeguimiento: () => Promise.resolve({ data: [] }),
 };
 
 export const privacidadService = {
@@ -175,11 +172,6 @@ export const vitrinaService = {
     getTalento: (codigoTalento) => api.get(`/talentos/${encodeURIComponent(codigoTalento)}`),
     // Catálogo completo de competencias publicadas (no depende de la página de resultados).
     getCompetencias: () => api.get('/talentos/competencias'),
-};
-
-export const archivoService = {
-    getMisArchivos: () => Promise.resolve({ data: [] }),
-    eliminarArchivo: (id) => Promise.resolve({ data: null }),
 };
 
 export const perfeccionamientoService = {
