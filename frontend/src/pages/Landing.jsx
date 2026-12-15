@@ -141,10 +141,11 @@ const Landing = () => {
                     {/* MÉTRICAS */}
                     <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
-                            { count: '12.000+', label: 'Vecinos registrados', icon: Users, color: '#4198B4' },
-                            { count: '450+', label: 'Empresas activas', icon: Building2, color: '#6366f1' },
-                            { count: '2.300+', label: 'Procesos gestionados', icon: FileText, color: '#22C55E' },
-                            { count: '89%', label: 'Satisfacción usuaria', icon: Star, color: '#F59E0B' },
+                            // Rasgos del servicio, no cifras: aún no hay datos reales de uso que mostrar.
+                            { count: 'CV ciego', label: 'Sin nombre, RUN ni contacto', icon: FileText, color: '#4198B4' },
+                            { count: '3 perfiles', label: 'Vecino, empresa y OMIL', icon: Users, color: '#6366f1' },
+                            { count: 'OMIL', label: 'Valida e intermedia cada caso', icon: Building2, color: '#22C55E' },
+                            { count: 'Ley 21.015', label: 'Inclusión con autorización', icon: Star, color: '#F59E0B' },
                         ].map((m, idx) => (
                             <div key={idx} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex items-center gap-4">
                                 <div className="p-3 rounded-xl shrink-0" style={{ backgroundColor: `${m.color}15` }}>
