@@ -15,6 +15,7 @@ using ProviEmplea.Controllers;
 using ProviEmplea.Data;
 using ProviEmplea.Models;
 using ProviEmplea.Services;
+using ProviEmplea.Validation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -180,7 +181,10 @@ builder.Services.AddRateLimiter(options =>
 
 // 6. Registrar Controladores y Swagger
 builder.Services.AddRouting(options => options.LowercaseUrls = true);
-builder.Services.AddControllers();
+builder.Services.AddControllers(MensajesEnEspanol.Configurar)
+    .ConfigureApiBehaviorOptions(MensajesEnEspanol.Configurar)
+    // Sin el detalle técnico de System.Text.Json en la respuesta (MensajesEnEspanol lo reemplaza).
+    .AddJsonOptions(o => o.AllowInputFormatterExceptionMessages = false);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
