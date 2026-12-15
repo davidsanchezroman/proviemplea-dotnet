@@ -5,20 +5,20 @@ namespace ProviEmplea.DTOs;
 /// <summary>Datos asociados a un talento seleccionado por una empresa.</summary>
 public sealed record SolicitudIntermediacionEmpresaItemDto
 {
-    [Required, StringLength(20, MinimumLength = 6)]
+    [Required(ErrorMessage = "El código del talento es obligatorio."), StringLength(20, MinimumLength = 6, ErrorMessage = "El código del talento debe tener entre 6 y 20 caracteres.")]
     public required string CodigoTalento { get; init; }
 
-    [StringLength(150)]
+    [StringLength(150, ErrorMessage = "El cargo de referencia admite hasta 150 caracteres.")]
     public string? CargoReferencia { get; init; }
 
-    [StringLength(1000)]
+    [StringLength(1000, ErrorMessage = "El mensaje admite hasta 1.000 caracteres.")]
     public string? MensajeEmpresa { get; init; }
 }
 
 /// <summary>Solicita a la OMIL intermediar uno o más talentos seleccionados.</summary>
 public sealed record CrearIntermediacionesEmpresaDto
 {
-    [Required, MinLength(1), MaxLength(50)]
+    [Required(ErrorMessage = "Incluye entre 1 y 50 solicitudes."), MinLength(1, ErrorMessage = "Incluye entre 1 y 50 solicitudes."), MaxLength(50, ErrorMessage = "Incluye entre 1 y 50 solicitudes.")]
     public required List<SolicitudIntermediacionEmpresaItemDto> Solicitudes { get; init; }
 }
 
@@ -180,14 +180,14 @@ public sealed record NotificacionesTalentoPaginaDto(
 /// <summary>Cambio solicitado al estado de una intermediación OMIL.</summary>
 public sealed record CambiarEstadoIntermediacionDto : IValidatableObject
 {
-    [Required]
-    [AllowedValues("NuevaSolicitud", "EnGestion", "DerivadoEmpresa", "Colocado", "CerradoSinColocacion")]
+    [Required(ErrorMessage = "El estado es obligatorio.")]
+    [AllowedValues("NuevaSolicitud", "EnGestion", "DerivadoEmpresa", "Colocado", "CerradoSinColocacion", ErrorMessage = "Estado no válido.")]
     public required string Estado { get; init; }
 
-    [Required, StringLength(1500, MinimumLength = 3)]
+    [Required(ErrorMessage = "La observación es obligatoria."), StringLength(1500, MinimumLength = 3, ErrorMessage = "La observación debe tener entre 3 y 1.500 caracteres.")]
     public required string Observacion { get; init; }
 
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "El motivo de cierre admite hasta 500 caracteres.")]
     public string? MotivoCierre { get; init; }
 
     /// <summary>Al derivar, entrega a la empresa el nombre, correo y teléfono. Exige la autorización del talento.</summary>
@@ -211,11 +211,11 @@ public sealed record CambiarEtapaEmpresaDto : IValidatableObject
 {
     public const string NoSeleccionado = "NoSeleccionado";
 
-    [Required]
-    [AllowedValues("Contactado", "Entrevista", "Seleccionado", NoSeleccionado)]
+    [Required(ErrorMessage = "La etapa es obligatoria.")]
+    [AllowedValues("Contactado", "Entrevista", "Seleccionado", NoSeleccionado, ErrorMessage = "Etapa no válida.")]
     public required string Etapa { get; init; }
 
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "El motivo admite hasta 500 caracteres.")]
     public string? MotivoCierre { get; init; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -232,7 +232,7 @@ public sealed record CambiarEtapaEmpresaDto : IValidatableObject
 // Si las notas llegan a compartirse con la OMIL, pasarlas por DetectorPii.
 public sealed record CrearNotaInternaDto : IValidatableObject
 {
-    [Required, StringLength(1000)]
+    [Required(ErrorMessage = "La nota es obligatoria."), StringLength(1000, ErrorMessage = "La nota admite hasta 1.000 caracteres.")]
     public required string Texto { get; init; }
 
     // Se guarda recortado: el mínimo vale sobre el texto sin espacios (como el CHECK de V23).
@@ -249,7 +249,7 @@ public sealed record MensajeIntermediacionDto(
 
 public sealed record EnviarMensajeIntermediacionDto : IValidatableObject
 {
-    [Required, StringLength(2000)]
+    [Required(ErrorMessage = "El mensaje es obligatorio."), StringLength(2000, ErrorMessage = "El mensaje admite hasta 2.000 caracteres.")]
     public required string Contenido { get; init; }
 
     // Se guarda recortado: el mínimo vale sobre el texto sin espacios (como el CHECK de V24).
@@ -265,14 +265,14 @@ public sealed record NotaInternaDto(int Id, string Texto, string AutorNombre, Da
 /// <summary>Nota de gestión OMIL asociada a una llamada, correo, WhatsApp u otra acción.</summary>
 public sealed record AgregarBitacoraIntermediacionDto
 {
-    [Required]
-    [AllowedValues("Llamada", "Correo", "WhatsApp", "Otro")]
+    [Required(ErrorMessage = "El tipo de acción es obligatorio.")]
+    [AllowedValues("Llamada", "Correo", "WhatsApp", "Otro", ErrorMessage = "Tipo de acción no válido. Use: Llamada, Correo, WhatsApp u Otro.")]
     public required string TipoAccion { get; init; }
 
-    [Required, StringLength(1500, MinimumLength = 3)]
+    [Required(ErrorMessage = "La observación es obligatoria."), StringLength(1500, MinimumLength = 3, ErrorMessage = "La observación debe tener entre 3 y 1.500 caracteres.")]
     public required string Observacion { get; init; }
 
     /// <summary>Texto separado de la nota interna que se enviará al talento si se completa.</summary>
-    [StringLength(1000, MinimumLength = 3)]
+    [StringLength(1000, MinimumLength = 3, ErrorMessage = "El mensaje al talento debe tener entre 3 y 1.000 caracteres.")]
     public string? MensajeTalento { get; init; }
 }
