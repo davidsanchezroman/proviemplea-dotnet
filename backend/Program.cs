@@ -166,6 +166,11 @@ builder.Services.AddAuthorization();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Con el motivo en `detail`: sin cuerpo, el login mostraba "Correo o contraseña incorrectos".
+    options.OnRejected = (contexto, _) => new ValueTask(Results.Problem(
+        "Demasiados intentos. Espera un minuto y vuelve a intentarlo.",
+        statusCode: StatusCodes.Status429TooManyRequests, title: "Demasiados intentos")
+        .ExecuteAsync(contexto.HttpContext));
     options.AddPolicy(AuthController.PoliticaLimiteLogin, context =>
         RateLimitPartition.GetFixedWindowLimiter(
             context.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
