@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { adminService } from '../../services/api';
+import { adminService, mensajeError } from '../../services/api';
 import { AlertCircle, CheckCircle, Clock3, Loader2, ShieldCheck, UserRound, X } from 'lucide-react';
 
-const errorApi = (error) =>
-    error.response?.data?.detail || error.response?.data?.title || 'No fue posible completar la operación.';
+const errorApi = (error) => mensajeError(error, 'No fue posible completar la operación.');
 
 const fechaLocal = (fecha) => {
     const valor = new Date(fecha);
