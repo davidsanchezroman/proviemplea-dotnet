@@ -17,7 +17,7 @@ public class RegistroVecinoDto
 
     [Required(ErrorMessage = "El correo es obligatorio.")]
     [EmailAddress(ErrorMessage = "El correo no es válido.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "El correo admite hasta 100 caracteres.")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
@@ -26,10 +26,10 @@ public class RegistroVecinoDto
     public string Password { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "El teléfono no es válido.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")]
     public string? Telefono { get; set; }
 
-    [StringLength(250)]
+    [StringLength(250, ErrorMessage = "La dirección admite hasta 250 caracteres.")]
     public string? Direccion { get; set; }
 
     [Range(1, int.MaxValue, ErrorMessage = "Debe indicar una comuna.")]
