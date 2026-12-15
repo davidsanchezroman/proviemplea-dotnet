@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { adminService } from '../../services/api';
+import { adminService, mensajeError } from '../../services/api';
 import { Download, FileSpreadsheet, Loader2 } from 'lucide-react';
 
 const hojas = [
@@ -22,7 +22,7 @@ const hojas = [
 const mensajeDeError = async (e) => {
     try {
         const cuerpo = JSON.parse(await e.response.data.text());
-        return Object.values(cuerpo.errors ?? {}).flat()[0] ?? cuerpo.title;
+        return mensajeError({ response: { data: cuerpo } });
     } catch {
         return null;
     }
