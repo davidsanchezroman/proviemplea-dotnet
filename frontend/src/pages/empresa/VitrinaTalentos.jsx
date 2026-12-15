@@ -10,7 +10,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { empresaService, vitrinaService } from '../../services/api';
+import { empresaService, mensajeError, vitrinaService } from '../../services/api';
 import SolicitarIntermediacionModal from '../../components/empresa/SolicitarIntermediacionModal';
 import { Search, Eye, Users, Briefcase, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -68,7 +68,7 @@ const VitrinaTalentos = () => {
         } catch (err) {
             setTalentos([]);
             setPaginacion({ pagina: 1, totalPaginas: 1, totalResultados: 0 });
-            setError(err.response?.data?.detail || err.response?.data?.title || 'No fue posible cargar la vitrina de talentos.');
+            setError(mensajeError(err, 'No fue posible cargar la vitrina de talentos.'));
         } finally {
             setLoading(false);
         }
