@@ -101,9 +101,10 @@ const Login = () => {
                     {/* Stats */}
                     <div className="grid grid-cols-3 gap-4 pt-4">
                         {[
-                            { valor: '12.000+', label: 'Vecinos' },
-                            { valor: '450+', label: 'Empresas' },
-                            { valor: '89%', label: 'Satisfacción' },
+                            // Rasgos del servicio, no cifras: aún no hay datos reales de uso que mostrar.
+                            { valor: 'CV ciego', label: 'Sin datos personales' },
+                            { valor: 'OMIL', label: 'Valida e intermedia' },
+                            { valor: '3 perfiles', label: 'Vecino, empresa y OMIL' },
                         ].map((stat) => (
                             <div key={stat.label} className="bg-white/10 rounded-xl p-4 text-center">
                                 <p className="text-2xl font-black text-white">{stat.valor}</p>
