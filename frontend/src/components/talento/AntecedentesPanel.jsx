@@ -3,6 +3,7 @@ import {
     AlertCircle, Award, Briefcase, CheckCircle, Clock3, GraduationCap, Loader2,
     Pencil, Plus, Trash2, X,
 } from 'lucide-react';
+import { mensajeError } from '../../services/api';
 
 const nivelesEducacionales = ['Básica', 'Media', 'Técnica', 'Universitaria', 'Postgrado'];
 
@@ -28,13 +29,6 @@ const nuevoCurso = () => ({
     nombre: '',
     anioObtencion: new Date().getFullYear(),
 });
-
-const obtenerError = (error, alternativa) => {
-    const data = error.response?.data;
-    if (data?.detail || data?.title) return data.detail || data.title;
-    const errores = data?.errors && Object.values(data.errors).flat();
-    return errores?.[0] || alternativa;
-};
 
 const fechaVisible = (fecha) => {
     if (!fecha) return '';
@@ -81,7 +75,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
                     if (err.response?.status === 404) {
                         setPerfilExiste(false);
                     } else {
-                        setError(obtenerError(err, 'No fue posible cargar los antecedentes.'));
+                        setError(mensajeError(err, 'No fue posible cargar los antecedentes.'));
                     }
                 }
             } finally {
@@ -124,7 +118,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
             setEstudioEditando(null);
             setMensaje(actual.id ? 'Antecedente educacional actualizado.' : 'Antecedente educacional agregado.');
         } catch (err) {
-            setError(obtenerError(err, 'No fue posible guardar el antecedente educacional.'));
+            setError(mensajeError(err, 'No fue posible guardar el antecedente educacional.'));
         } finally {
             setGuardando('');
         }
@@ -160,7 +154,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
             setExperienciaEditando(null);
             setMensaje(actual.id ? 'Experiencia laboral actualizada.' : 'Experiencia laboral agregada.');
         } catch (err) {
-            setError(obtenerError(err, 'No fue posible guardar la experiencia laboral.'));
+            setError(mensajeError(err, 'No fue posible guardar la experiencia laboral.'));
         } finally {
             setGuardando('');
         }
@@ -187,7 +181,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
             setCursoEditando(null);
             setMensaje(actual.id ? 'Curso complementario actualizado.' : 'Curso complementario agregado.');
         } catch (err) {
-            setError(obtenerError(err, 'No fue posible guardar el curso complementario.'));
+            setError(mensajeError(err, 'No fue posible guardar el curso complementario.'));
         } finally {
             setGuardando('');
         }
@@ -203,7 +197,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
             setEstudios(prev => prev.filter(item => item.id !== estudio.id));
             setMensaje('Antecedente educacional eliminado.');
         } catch (err) {
-            setError(obtenerError(err, 'No fue posible eliminar el antecedente educacional.'));
+            setError(mensajeError(err, 'No fue posible eliminar el antecedente educacional.'));
         } finally {
             setEliminando('');
         }
@@ -219,7 +213,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
             setExperiencias(prev => prev.filter(item => item.id !== experiencia.id));
             setMensaje('Experiencia laboral eliminada.');
         } catch (err) {
-            setError(obtenerError(err, 'No fue posible eliminar la experiencia laboral.'));
+            setError(mensajeError(err, 'No fue posible eliminar la experiencia laboral.'));
         } finally {
             setEliminando('');
         }
@@ -235,7 +229,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
             setCursos(prev => prev.filter(item => item.id !== curso.id));
             setMensaje('Curso complementario eliminado.');
         } catch (err) {
-            setError(obtenerError(err, 'No fue posible eliminar el curso complementario.'));
+            setError(mensajeError(err, 'No fue posible eliminar el curso complementario.'));
         } finally {
             setEliminando('');
         }
