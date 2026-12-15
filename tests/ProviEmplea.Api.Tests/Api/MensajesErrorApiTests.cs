@@ -30,7 +30,7 @@ public sealed class MensajesErrorApiTests : IDisposable
     }
 
     private static void SinIngles(string[] errores) =>
-        Assert.DoesNotContain(errores, e => e.StartsWith("The ") || e.Contains("JSON") || e.Contains("System."));
+        Assert.DoesNotContain(errores, e => e.StartsWith("The ") || e.StartsWith("A value") || e.Contains("JSON") || e.Contains("System."));
 
     [Theory]
     [InlineData("{\"comunaId\":\"\"}")]   // select sin elegir enviado como texto vacío
@@ -51,6 +51,18 @@ public sealed class MensajesErrorApiTests : IDisposable
             new { telefono = new string('9', 25) }));
 
         Assert.Contains("El teléfono admite hasta 20 caracteres.", errores);
+        SinIngles(errores);
+    }
+
+    [Fact]
+    public async Task Formulario_con_numero_invalido_responde_en_espanol()
+    {
+        // El registro del vecino es multipart (lleva el comprobante): aquí actúan los mensajes del binding.
+        var form = new MultipartFormDataContent { { new StringContent("abc"), "ComunaId" } };
+
+        var errores = await Errores(await _anonimo.PostAsync("/api/vecinos/registro", form));
+
+        Assert.Contains(MensajesEnEspanol.FormatoInvalido, errores);
         SinIngles(errores);
     }
 }
