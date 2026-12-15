@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle, Edit, Loader2, UserRound, X } from 'lucide-react';
-import { catalogoService, privacidadService } from '../../services/api';
+import { catalogoService, mensajeError, privacidadService } from '../../services/api';
 import { aFecha } from '../../utils/formatters';
-
-const errorApi = (error) =>
-    error.response?.data?.detail || error.response?.data?.title;
 
 const inputClass = 'w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-[#4198B4] focus:ring-2 focus:ring-[#4198B4]/20';
 
@@ -36,7 +33,7 @@ const DatosPersonalesForm = ({ disabled = false }) => {
                 setComunas(comunasRes.data || []);
             })
             .catch(err => {
-                if (activo) setError(errorApi(err) || 'No fue posible cargar tus datos personales.');
+                if (activo) setError(mensajeError(err, 'No fue posible cargar tus datos personales.'));
             })
             .finally(() => {
                 if (activo) setCargando(false);
@@ -77,7 +74,7 @@ const DatosPersonalesForm = ({ disabled = false }) => {
             setEditando(false);
             setMensaje('Tus datos personales fueron actualizados.');
         } catch (err) {
-            setError(errorApi(err) || 'No fue posible corregir tus datos.');
+            setError(mensajeError(err, 'No fue posible corregir tus datos.'));
         } finally {
             setGuardando(false);
         }
