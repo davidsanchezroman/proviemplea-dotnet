@@ -70,22 +70,22 @@ public sealed record EmpresaTitularDto(
 /// <summary>Campos personales que el titular autenticado puede corregir en su cuenta.</summary>
 public sealed record ActualizarDatosTitularDto
 {
-    [Required, Run]
+    [Required(ErrorMessage = "El RUN es obligatorio."), Run]
     public required string Run { get; init; }
 
-    [Required, StringLength(150, MinimumLength = 3)]
+    [Required(ErrorMessage = "El nombre es obligatorio."), StringLength(150, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 150 caracteres.")]
     public required string NombreCompleto { get; init; }
 
-    [Required, EmailAddress, StringLength(100)]
+    [Required(ErrorMessage = "El correo es obligatorio."), EmailAddress(ErrorMessage = "El correo no es válido."), StringLength(100, ErrorMessage = "El correo admite hasta 100 caracteres.")]
     public required string Email { get; init; }
 
-    [Phone, StringLength(20)]
+    [Phone(ErrorMessage = "El teléfono no es válido."), StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")]
     public string? Telefono { get; init; }
 
-    [StringLength(250)]
+    [StringLength(250, ErrorMessage = "La dirección admite hasta 250 caracteres.")]
     public string? Direccion { get; init; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "La comuna indicada no es válida.")]
     public int ComunaId { get; init; }
 }
 
@@ -101,23 +101,23 @@ public sealed record RectificarVecinoDto
     public string? Run { get; init; }
 
     /// <summary>Null (o ausente) lo deja igual.</summary>
-    [EmailAddress(ErrorMessage = "El correo no es válido."), StringLength(100)]
+    [EmailAddress(ErrorMessage = "El correo no es válido."), StringLength(100, ErrorMessage = "El correo admite hasta 100 caracteres.")]
     public string? Email { get; init; }
 
     /// <summary>Obligatorio (10 caracteres o más) si cambia el RUN o el correo; queda en el historial de la ficha.</summary>
     [StringLength(400, ErrorMessage = "El motivo admite hasta 400 caracteres.")]
     public string? Motivo { get; init; }
 
-    [Required, StringLength(150, MinimumLength = 3)]
+    [Required(ErrorMessage = "El nombre es obligatorio."), StringLength(150, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 150 caracteres.")]
     public required string NombreCompleto { get; init; }
 
-    [Phone, StringLength(20)]
+    [Phone(ErrorMessage = "El teléfono no es válido."), StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")]
     public string? Telefono { get; init; }
 
-    [StringLength(250)]
+    [StringLength(250, ErrorMessage = "La dirección admite hasta 250 caracteres.")]
     public string? Direccion { get; init; }
 
-    [Range(1, int.MaxValue)]
+    [Range(1, int.MaxValue, ErrorMessage = "La comuna indicada no es válida.")]
     public int ComunaId { get; init; }
 }
 
@@ -138,4 +138,4 @@ public sealed record SolicitudAnonimizacionAdminDto(
 /// <summary>Resolución administrativa de una solicitud de anonimización.</summary>
 public sealed record ResolverAnonimizacionDto(
     bool Completar,
-    [param: Required, StringLength(500, MinimumLength = 10)] string Motivo);
+    [param: Required(ErrorMessage = "El motivo es obligatorio."), StringLength(500, MinimumLength = 10, ErrorMessage = "El motivo debe tener entre 10 y 500 caracteres.")] string Motivo);
