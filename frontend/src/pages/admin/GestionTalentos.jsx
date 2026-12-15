@@ -10,7 +10,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { adminService } from '../../services/api';
+import { adminService, mensajeError } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
 import {
     Users, UserPlus, Search, CheckCircle, XCircle,
@@ -61,7 +61,7 @@ const GestionTalentos = () => {
                 t.id === id ? { ...t, estadoValidacion: estado } : t
             ));
         } catch (err) {
-            alert(err.response?.data?.detail || err.response?.data?.title || 'Error al validar.');
+            alert(mensajeError(err, 'Error al validar.'));
         } finally {
             setValidando(null);
         }
