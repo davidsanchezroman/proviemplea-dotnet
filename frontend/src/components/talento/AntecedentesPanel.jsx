@@ -339,7 +339,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
                                                 {fechaVisible(estudio.fechaInicio)} — {estudio.enCurso ? 'En curso' : fechaVisible(estudio.fechaTermino) || 'Sin fecha de término'}
                                             </p>
                                         </div>
-                                        <div className="flex shrink-0 gap-2">
+                                        <div className="flex shrink-0 flex-wrap gap-2">
                                             <button type="button" disabled={!!guardando || !!eliminando} onClick={() => { setError(''); setEstudioEditando({ ...estudio, fechaTermino: estudio.fechaTermino || '' }); }} aria-label={`Editar ${estudio.titulo}`} className={botonSecundario}>
                                                 <Pencil className="h-4 w-4" /> Editar
                                             </button>
@@ -430,7 +430,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
                                             </p>
                                             {experiencia.descripcion && <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">{experiencia.descripcion}</p>}
                                         </div>
-                                        <div className="flex shrink-0 gap-2">
+                                        <div className="flex shrink-0 flex-wrap gap-2">
                                             <button type="button" disabled={!!guardando || !!eliminando} onClick={() => { setError(''); setExperienciaEditando({ ...experiencia, fechaTermino: experiencia.fechaTermino || '', descripcion: experiencia.descripcion || '' }); }} aria-label={`Editar ${experiencia.cargo}`} className={botonSecundario}>
                                                 <Pencil className="h-4 w-4" /> Editar
                                             </button>
@@ -517,7 +517,7 @@ const AntecedentesPanel = ({ servicio, sinPerfil = null }) => {
                                             <h3 className="font-bold text-slate-800">{curso.nombre}</h3>
                                             <p className="mt-1 text-sm text-slate-500">{curso.anioObtencion}</p>
                                         </div>
-                                        <div className="flex shrink-0 gap-2">
+                                        <div className="flex shrink-0 flex-wrap gap-2">
                                             <button
                                                 type="button"
                                                 disabled={!!guardando || !!eliminando}
