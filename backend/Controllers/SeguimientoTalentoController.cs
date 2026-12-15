@@ -24,8 +24,8 @@ public sealed class SeguimientoTalentoController : ControllerBase
     [HttpGet("intermediaciones")]
     [ProducesResponseType(typeof(PaginaDto<IntermediacionTalentoResumenDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult> ListarIntermediaciones(
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La página debe ser 1 o mayor.")] int pagina = 1,
+        [FromQuery, Range(1, 50, ErrorMessage = "El tamaño de página debe estar entre 1 y 50.")] int tamanoPagina = 20,
         CancellationToken ct = default) =>
         Responder(await _intermediacion.ListarTalentoAsync(User.Id(), pagina, tamanoPagina, ct));
 
@@ -40,8 +40,8 @@ public sealed class SeguimientoTalentoController : ControllerBase
     [HttpGet("notificaciones")]
     [ProducesResponseType(typeof(NotificacionesTalentoPaginaDto), StatusCodes.Status200OK)]
     public async Task<ActionResult> ListarNotificaciones(
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La página debe ser 1 o mayor.")] int pagina = 1,
+        [FromQuery, Range(1, 50, ErrorMessage = "El tamaño de página debe estar entre 1 y 50.")] int tamanoPagina = 20,
         CancellationToken ct = default) =>
         Responder(await _intermediacion.ListarNotificacionesTalentoAsync(
             User.Id(), pagina, tamanoPagina, ct));
