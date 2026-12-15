@@ -7,7 +7,7 @@ public class FiltrosVitrinaDto
 {
     /// <summary>Texto contenido en la carrera u ocupación (sin distinguir tildes ni mayúsculas).</summary>
     /// <example>analista</example>
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "La carrera admite hasta 100 caracteres.")]
     public string? Carrera { get; set; }
 
     /// <example>Universitaria</example>
