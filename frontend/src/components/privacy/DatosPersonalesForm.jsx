@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle, Edit, Loader2, UserRound, X } from 'lucide-react';
 import { catalogoService, privacidadService } from '../../services/api';
+import { aFecha } from '../../utils/formatters';
 
 const errorApi = (error) =>
     error.response?.data?.detail || error.response?.data?.title;
@@ -83,7 +84,7 @@ const DatosPersonalesForm = ({ disabled = false }) => {
     };
 
     const fechaRegistro = datos?.fechaRegistroUtc
-        ? new Date(datos.fechaRegistroUtc).toLocaleString('es-CL')
+        ? aFecha(datos.fechaRegistroUtc).toLocaleString('es-CL')
         : '—';
     const comuna = comunas.find(item => Number(item.id) === Number(datos?.comunaId))?.nombre
         || 'No informada';

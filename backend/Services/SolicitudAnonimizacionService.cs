@@ -219,9 +219,9 @@ public sealed class SolicitudAnonimizacionService : ISolicitudAnonimizacionServi
         {
             try
             {
-                _almacenamiento.Eliminar(ruta);
+                await _almacenamiento.EliminarAsync(ruta, CancellationToken.None);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Azure.RequestFailedException)
             {
                 _logger.LogWarning(ex, "No se pudo borrar el comprobante {Ruta} de la solicitud {SolicitudId}", ruta, solicitud.Id);
             }

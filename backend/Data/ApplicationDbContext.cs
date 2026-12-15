@@ -78,6 +78,8 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(s => s.PerfilLaboralId).OnDelete(DeleteBehavior.NoAction);
             e.HasOne(s => s.EjecutivoOmilAsignado).WithMany()
                 .HasForeignKey(s => s.IdEjecutivoOmilAsignado).OnDelete(DeleteBehavior.NoAction);
+            e.HasOne(s => s.ContactoCompartidoPor).WithMany()
+                .HasForeignKey(s => s.ContactoCompartidoPorId).OnDelete(DeleteBehavior.NoAction);
             e.HasIndex(s => new { s.EmpresaId, s.PerfilLaboralId })
                 .IsUnique()
                 .HasFilter("[ProcesoActivo] = 1");
@@ -210,6 +212,10 @@ public class ApplicationDbContext : DbContext
             e.HasOne(c => c.PerfilLaboral).WithMany(p => p.CursosComplementarios)
                 .HasForeignKey(c => c.PerfilLaboralId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        // Autor de un alta presencial (T-07), sin navegación: evita otra relación de Usuario consigo mismo.
+        modelBuilder.Entity<Usuario>()
+            .HasOne<Usuario>().WithMany().HasForeignKey(u => u.CreadoPorAdminId).OnDelete(DeleteBehavior.NoAction);
 
         modelBuilder.Entity<ValidacionCuenta>(e =>
         {

@@ -11,10 +11,10 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
+import { MODALIDADES_CONTRATACION } from '../../constants/api';
 import { empresaService, catalogoService } from '../../services/api';
 import { Building2, Edit, Save, Loader2, AlertCircle, CheckCircle, Users, X } from 'lucide-react';
 
-const MODALIDADES = ['Contrato directo', 'EST', 'Outsourcing'];
 
 // ValidationProblemDetails trae el motivo en errors; ProblemDetails, en detail.
 const mensajeApi = (err, porDefecto) => {
@@ -40,8 +40,21 @@ const PerfilEmpresa = () => {
         tipoEmpresa: '',
         resenaEmpresa: '',
         modalidadContratacion: '',
+        telefono: '',
     });
+    const [miembros, setMiembros] = useState(null);   // null = cargando
+    const [errorMiembros, setErrorMiembros] = useState(false);
     const esAdministrador = perfil?.miRol === 'Administrador';
+
+    // Solo el administrador puede leer el equipo (la API responde 403 al reclutador).
+    useEffect(() => {
+        if (!esAdministrador) return undefined;
+        let vigente = true;
+        empresaService.getUsuarios()
+            .then(({ data }) => { if (vigente) setMiembros(data || []); })
+            .catch(() => { if (vigente) setErrorMiembros(true); });
+        return () => { vigente = false; };
+    }, [esAdministrador]);
 
     // El logo se pide con el token (no es público) y se muestra como URL local del blob.
     const tieneLogo = perfil?.tieneLogo;
@@ -80,6 +93,7 @@ const PerfilEmpresa = () => {
                     tipoEmpresa: datos?.tipoEmpresa || '',
                     resenaEmpresa: datos?.resenaEmpresa || '',
                     modalidadContratacion: datos?.modalidadContratacion || '',
+                    telefono: datos?.telefono || '',
                 });
             } catch {
                 setPerfil(null);
@@ -101,6 +115,7 @@ const PerfilEmpresa = () => {
                 beneficios: form.beneficios,
                 resenaEmpresa: form.resenaEmpresa,
                 modalidadContratacion: form.modalidadContratacion || null,
+                telefono: form.telefono.trim(),
             };
             const res = await empresaService.updatePerfil(payload);
             setPerfil(res.data);
@@ -259,6 +274,28 @@ const PerfilEmpresa = () => {
                                     )}
                                 </div>
 
+                                {/* Teléfono de contacto: el del representante, visible para la OMIL */}
+                                {esAdministrador && (
+                                    <div>
+                                        <label htmlFor="telefono" className="text-sm font-semibold text-slate-700 block mb-1.5">
+                                            Teléfono de contacto
+                                        </label>
+                                        {editando ? (
+                                            <>
+                                                <input id="telefono" type="tel" value={form.telefono} maxLength={20}
+                                                    onChange={e => setForm({ ...form, telefono: e.target.value })}
+                                                    placeholder="+56 9 8765 4321" autoComplete="tel"
+                                                    aria-describedby="telefono-ayuda" className={inputClass} />
+                                                <p id="telefono-ayuda" className="mt-1.5 text-xs text-slate-500">
+                                                    La OMIL lo usa para comunicarse contigo sobre tus solicitudes.
+                                                </p>
+                                            </>
+                                        ) : (
+                                            <p className="text-sm text-slate-700">{perfil?.telefono || '—'}</p>
+                                        )}
+                                    </div>
+                                )}
+
                                 {/* Rubro */}
                                 <div>
                                     <label className="text-sm font-semibold text-slate-700 block mb-1.5">
@@ -307,7 +344,7 @@ const PerfilEmpresa = () => {
                                             onChange={e => setForm({ ...form, modalidadContratacion: e.target.value })}
                                             className={inputClass}>
                                             <option value="">Sin indicar</option>
-                                            {MODALIDADES.map(m => <option key={m} value={m}>{m}</option>)}
+                                            {MODALIDADES_CONTRATACION.map(m => <option key={m} value={m}>{m}</option>)}
                                         </select>
                                     ) : (
                                         <p className="text-sm text-slate-700">{perfil?.modalidadContratacion || '—'}</p>
@@ -358,9 +395,31 @@ const PerfilEmpresa = () => {
                                 <h3 className="font-bold text-sm flex items-center gap-2"
                                     style={{ color: '#0F243E' }}>
                                     <Users className="w-4 h-4" style={{ color: '#4198B4' }} />
-                                    Usuarios de la empresa
+                                    Usuarios de la empresa{miembros && ` (${miembros.length})`}
                                 </h3>
                             </div>
+                            {errorMiembros ? (
+                                <p role="alert" className="mb-4 text-sm text-red-700">No fue posible cargar los usuarios.</p>
+                            ) : !miembros ? (
+                                <p className="mb-4 text-sm text-slate-500">Cargando usuarios…</p>
+                            ) : (
+                                <ul aria-label="Usuarios de la empresa" className="mb-4 divide-y divide-slate-100">
+                                    {miembros.map(m => (
+                                        <li key={m.usuarioId} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                                            <div className="min-w-0">
+                                                <p className="text-sm font-semibold text-slate-700">{m.nombreCompleto}</p>
+                                                <p className="break-all text-xs text-slate-500">{m.email}</p>
+                                            </div>
+                                            <div className="flex gap-2 text-[11px] font-bold">
+                                                <span className="rounded-full bg-[#E8F4F7] px-2.5 py-1 text-[#287A96]">{m.rol}</span>
+                                                <span className={`rounded-full px-2.5 py-1 ${m.activo ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'}`}>
+                                                    {m.activo ? 'Activo' : 'Desactivado'}
+                                                </span>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
                             <p className="text-sm text-slate-500">
                                 Agrega reclutadores, cambia roles o desactiva accesos.{' '}
                                 <Link to="/empresa/equipo" className="font-bold text-[#4198B4] hover:underline">

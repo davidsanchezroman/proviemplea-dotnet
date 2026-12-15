@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using ProviEmplea.Api.Tests.Soporte;
 using ProviEmplea.Models;
 using ProviEmplea.Services;
@@ -52,9 +53,7 @@ public sealed class RectificacionOmilApiTests : IDisposable
             telefono = "+56 9 1111 2222",
             direccion = "Av. Providencia 1234",
             comunaId = _providencia,
-            run = "11111111-1",                   // fuera de la lista blanca: se ignora
-            email = "otro@rectificacion.invalid",
-            estadoValidacion = "Rechazada",
+            estadoValidacion = "Rechazada",       // fuera de la lista blanca: se ignora
         });
 
         Assert.Equal(HttpStatusCode.NoContent, r.StatusCode);
@@ -66,6 +65,38 @@ public sealed class RectificacionOmilApiTests : IDisposable
             var a = db.AuditoriaAccesoDatos.Single(x => x.Accion == "Rectificacion");
             Assert.Equal(("AdminOMIL", "DatosPersonales", _vecinoId.ToString(), "RectificacionOMIL"), (a.ActorRol, a.Recurso, a.RecursoId, a.Finalidad));
         });
+    }
+
+    // Entrada: RUN y correo nuevos. Acción: la OMIL los envía sin motivo, repetidos y con motivo.
+    // Resultado: 400, 409 y luego el cambio con su motivo en el historial, sin los valores ni cambio de estado.
+    [Fact]
+    public async Task Cambiar_run_o_correo_exige_motivo_y_queda_en_el_historial()
+    {
+        using var admin = await AdminAsync();
+        var ruta = $"/api/admin/vecinos/{_vecinoId}";
+        object Cuerpo(string run, string email, string? motivo) =>
+            new { run, email, motivo, nombreCompleto = "Vecino Prueba", comunaId = _providencia };
+        const string motivo = "Error de digitación en el registro.";
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(ruta, Cuerpo("12.345.678-5", "nuevo@rectificacion.invalid", null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(ruta, Cuerpo("12.345.678-0", EmailVecino, motivo))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync(ruta, Cuerpo("12.345.678-5", EmailEmpresa, motivo))).StatusCode);
+        _app.EnBd(db => Assert.Equal((_run, EmailVecino), (db.Usuarios.Single(u => u.Id == _vecinoId).Run, db.Usuarios.Single(u => u.Id == _vecinoId).Email)));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(ruta, Cuerpo("12.345.678-5", "Nuevo@Rectificacion.invalid", motivo))).StatusCode);
+        // Reenviar los mismos valores no es un cambio: no pide motivo ni agrega historial.
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync(ruta, Cuerpo("12345678-5", "nuevo@rectificacion.invalid", null))).StatusCode);
+
+        _app.EnBd(db =>
+        {
+            var u = db.Usuarios.Single(x => x.Id == _vecinoId);
+            Assert.Equal(("12345678-5", "nuevo@rectificacion.invalid", "Aprobada"), (u.Run, u.Email, u.EstadoValidacion));
+            var h = db.ValidacionesCuenta.Single(v => v.CuentaId == _vecinoId);
+            Assert.Equal(("Aprobada", $"Corrección de la OMIL: RUN y correo. {motivo}"), (h.EstadoNuevo, h.Motivo));
+            Assert.Single(db.AuditoriaAccesoDatos.Where(x => x.Recurso == "IdentidadVecino" && x.ActorRol == "AdminOMIL"));
+        });
+        // El ingreso ahora usa el correo nuevo.
+        using var vecino = await _app.ClienteAutenticadoAsync("nuevo@rectificacion.invalid", Clave);
     }
 
     [Fact]
@@ -144,6 +175,9 @@ public sealed class RectificacionOmilApiTests : IDisposable
             sectorIndustrialId = _rubro,
             tipoEmpresa = "Pequeña",
             beneficios = "Seguro complementario",
+            resenaEmpresa = "Reseña corregida por la OMIL.",
+            modalidadContratacion = "EST",
+            telefono = "+56 2 2345 6789",
             rutEmpresa = "76543210-3",             // fuera de la lista blanca: se ignora
             estadoValidacion = "Rechazada",
         });
@@ -153,9 +187,13 @@ public sealed class RectificacionOmilApiTests : IDisposable
         {
             var e = db.Empresas.Single(x => x.Id == _empresaId);
             Assert.Equal(("Empresa Corregida SpA", "Pequeña", "Seguro complementario"), (e.RazonSocial, e.TipoEmpresa, e.Beneficios));
+            Assert.Equal(("Reseña corregida por la OMIL.", "EST"), (e.ResenaEmpresa, e.ModalidadContratacion));
+            Assert.Equal("+56 2 2345 6789", db.Usuarios.Single(u => u.Id == e.UsuarioId).Telefono);
             Assert.Equal(("RE-EMP-1", "Aprobada"), (e.RutEmpresa, e.EstadoValidacion));
             Assert.Single(db.AuditoriaAccesoDatos.Where(x => x.Accion == "Rectificacion" && x.Recurso == "Empresa" && x.Finalidad == "RectificacionOMIL"));
         });
+        var detalle = await admin.GetFromJsonAsync<JsonElement>($"/api/admin/empresas/{_empresaId}");
+        Assert.Equal("+56 2 2345 6789", detalle.GetProperty("telefono").GetString());
     }
 
     [Fact]

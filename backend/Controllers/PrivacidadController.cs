@@ -23,6 +23,7 @@ public sealed class PrivacidadController : ControllerBase
             _opciones.UrlPolitica,
             _opciones.TextoConsentimientoDatos,
             _opciones.TextoConsentimientoInclusion,
+            _opciones.TextoConsentimientoContacto,
             _opciones.DiasInactividadMuestra,
             _opciones.RetencionAutomaticaHabilitada));
 }

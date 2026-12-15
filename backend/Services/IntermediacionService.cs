@@ -64,6 +64,7 @@ public sealed class IntermediacionService : IIntermediacionService
 
         var consulta = _db.SolicitudesTalento.AsNoTracking()
             .Where(s => s.EmpresaId == empresaId.Value);
+        var conContacto = ConContactoVigente();
         var total = await consulta.CountAsync(ct);
         var filas = await consulta
             .OrderByDescending(s => s.FechaSolicitudUtc).ThenByDescending(s => s.Id)
@@ -76,7 +77,8 @@ public sealed class IntermediacionService : IIntermediacionService
                 s.FechaSolicitudUtc,
                 s.FechaUltimaActualizacionUtc,
                 s.EtapaEmpresa,
-                s.Mensajes.Count(m => m.RolRemitente == Roles.AdminOmil && m.LeidoUtc == null)))
+                s.Mensajes.Count(m => m.RolRemitente == Roles.AdminOmil && m.LeidoUtc == null),
+                conContacto.Any(c => c.Id == s.Id)))
             .ToListAsync(ct);
         return Resultado<PaginaDto<IntermediacionEmpresaDto>>.Ok(
             Paginar(filas, total, pagina, tamanoPagina));
@@ -130,8 +132,62 @@ public sealed class IntermediacionService : IIntermediacionService
         }
         return Resultado<IntermediacionEmpresaDto>.Ok(new IntermediacionEmpresaDto(
             solicitud.Id, CodigoTalento.Formatear(solicitud.PerfilLaboralId), solicitud.CargoReferencia,
-            solicitud.Estado, solicitud.FechaSolicitudUtc, solicitud.FechaUltimaActualizacionUtc, solicitud.EtapaEmpresa));
+            solicitud.Estado, solicitud.FechaSolicitudUtc, solicitud.FechaUltimaActualizacionUtc, solicitud.EtapaEmpresa,
+            await _db.MensajesIntermediacion.CountAsync(m => m.IdSolicitud == solicitud.Id
+                && m.RolRemitente == Roles.AdminOmil && m.LeidoUtc == null, ct),
+            await ConContactoVigente().AnyAsync(s => s.Id == solicitud.Id, ct)));
     }
+
+    public async Task<Resultado<ContactoTalentoDto>> ObtenerContactoEmpresaAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default)
+    {
+        var empresaId = await EmpresaAprobadaIdAsync(usuarioId, ct);
+        if (empresaId is null) return Resultado<ContactoTalentoDto>.Prohibido(MensajeEmpresaNoAprobada);
+        if (!await _db.SolicitudesTalento.AnyAsync(s => s.Id == solicitudId && s.EmpresaId == empresaId, ct))
+            return Resultado<ContactoTalentoDto>.NoEncontrado(MensajeSolicitudAjena);
+
+        var contacto = await ConContactoVigente()
+            .Where(s => s.Id == solicitudId && s.EmpresaId == empresaId)
+            .Select(s => new ContactoTalentoDto(
+                s.PerfilLaboral.Usuario.NombreCompleto,
+                s.PerfilLaboral.Usuario.Email,
+                s.PerfilLaboral.Usuario.Telefono))
+            .SingleOrDefaultAsync(ct);
+        if (contacto is null)
+            return Resultado<ContactoTalentoDto>.Prohibido(
+                "Los datos de contacto no están disponibles: la OMIL no los compartió, el caso terminó o el talento retiró su autorización.");
+
+        // Si no se puede registrar la consulta, tampoco se entregan los datos.
+        AgregarAuditoria(usuarioId, Roles.Empresa, solicitudId, "ConsultaContactoTalento", _reloj.GetUtcNow());
+        await _db.SaveChangesAsync(ct);
+        return Resultado<ContactoTalentoDto>.Ok(contacto);
+    }
+
+    /// <summary>
+    /// Única regla que decide si una empresa puede ver el contacto: la OMIL lo compartió, el caso sigue
+    /// derivado y el talento mantiene su cuenta y sus dos autorizaciones. Se evalúa en cada lectura.
+    /// </summary>
+    private IQueryable<SolicitudTalento> ConContactoVigente() =>
+        _db.SolicitudesTalento.AsNoTracking().Where(s =>
+            s.ContactoCompartidoUtc != null
+            && s.ProcesoActivo
+            && s.Estado == EstadosSolicitudTalento.DerivadoEmpresa
+            && s.PerfilLaboral.Usuario.Activo
+            && s.PerfilLaboral.Usuario.EstadoValidacion == EstadosValidacion.Aprobada
+            && _db.Consentimientos
+                .Where(c => c.UsuarioId == s.PerfilLaboral.UsuarioId && c.Tipo == TiposConsentimiento.DatosPersonales)
+                .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+                .Select(c => (bool?)c.Aceptado).FirstOrDefault() == true
+            && _db.Consentimientos
+                .Where(c => c.UsuarioId == s.PerfilLaboral.UsuarioId && c.Tipo == TiposConsentimiento.ContactoEmpresas)
+                .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+                .Select(c => (bool?)c.Aceptado).FirstOrDefault() == true);
+
+    private async Task<bool> AutorizaAsync(int vecinoId, string tipo, CancellationToken ct) =>
+        await _db.Consentimientos.AsNoTracking()
+            .Where(c => c.UsuarioId == vecinoId && c.Tipo == tipo)
+            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+            .Select(c => (bool?)c.Aceptado).FirstOrDefaultAsync(ct) == true;
 
     // Las notas valen en cualquier caso propio (también antes de la derivación): son la memoria
     // interna de la empresa y no exponen datos del talento.
@@ -216,7 +272,7 @@ public sealed class IntermediacionService : IIntermediacionService
         if (caso is null)
             return Resultado<MensajeIntermediacionDto>.NoEncontrado("No existe una solicitud de intermediación con ese id.");
         if (!caso.ProcesoActivo) return Resultado<MensajeIntermediacionDto>.Conflicto(MensajeCasoCerrado);
-        // La empresa nunca recibe datos de contacto ni el nombre del vecino: la OMIL intermedia.
+        // El contacto se entrega solo al derivar, con autorización y registro: nunca por mensajes.
         if (DetectorPii.Detectar(dto.Contenido, caso.NombreCompleto) is { } motivo)
             return Resultado<MensajeIntermediacionDto>.Invalido(nameof(dto.Contenido), motivo);
         return Resultado<MensajeIntermediacionDto>.Ok(await GuardarMensajeAsync(solicitudId, adminId, Roles.AdminOmil, dto.Contenido, ct));
@@ -459,7 +515,10 @@ public sealed class IntermediacionService : IIntermediacionService
                 s.FechaUltimaActualizacionUtc,
                 s.EmpresaId,
                 s.EtapaEmpresa,
-                s.Mensajes.Count(m => m.RolRemitente == Roles.Empresa && m.LeidoUtc == null)))
+                s.Mensajes.Count(m => m.RolRemitente == Roles.Empresa && m.LeidoUtc == null),
+                // Distingue el descarte de la empresa del cierre que hace la OMIL (T-08).
+                s.Bitacora.Any(b => b.ActorRol == Roles.Empresa
+                    && b.EstadoNuevo == EstadosSolicitudTalento.CerradoSinColocacion)))
             .ToListAsync(ct);
 
         var ahora = _reloj.GetUtcNow();
@@ -496,6 +555,7 @@ public sealed class IntermediacionService : IIntermediacionService
             .Include(s => s.PerfilLaboral).ThenInclude(p => p.Usuario)
             .Include(s => s.Empresa).ThenInclude(e => e.Usuario)
             .Include(s => s.Bitacora).ThenInclude(b => b.Actor)
+            .Include(s => s.ContactoCompartidoPor)
             .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
         if (solicitud is null)
             return Resultado<IntermediacionDetalleOmilDto>.NoEncontrado(
@@ -507,11 +567,7 @@ public sealed class IntermediacionService : IIntermediacionService
             return Resultado<IntermediacionDetalleOmilDto>.Conflicto(
                 "El talento ya no está habilitado para la gestión de intermediación.");
 
-        var consentimientoVigente = await _db.Consentimientos.AsNoTracking()
-            .Where(c => c.UsuarioId == talento.Id && c.Tipo == TiposConsentimiento.DatosPersonales)
-            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
-            .Select(c => (bool?)c.Aceptado).FirstOrDefaultAsync(ct);
-        if (consentimientoVigente != true)
+        if (!await AutorizaAsync(talento.Id, TiposConsentimiento.DatosPersonales, ct))
             return Resultado<IntermediacionDetalleOmilDto>.Prohibido(
                 "El talento no tiene consentimiento vigente para el tratamiento de sus datos.");
 
@@ -550,7 +606,7 @@ public sealed class IntermediacionService : IIntermediacionService
                 solicitud.Empresa.RutEmpresa,
                 solicitud.Empresa.RazonSocial,
                 solicitud.Empresa.Usuario.NombreCompleto,
-                solicitud.Empresa.Usuario.Email,
+                solicitud.Empresa.Usuario.Email!,   // solo los vecinos pueden no tener correo
                 solicitud.Empresa.Usuario.Telefono),
             solicitud.Bitacora.OrderBy(b => b.FechaRegistro).ThenBy(b => b.Id)
                 .Select(b => new BitacoraIntermediacionDto(
@@ -564,7 +620,10 @@ public sealed class IntermediacionService : IIntermediacionService
                     b.Observacion,
                     b.ObservacionTalento,
                     b.FechaRegistro))
-                .ToArray());
+                .ToArray(),
+            await AutorizaAsync(talento.Id, TiposConsentimiento.ContactoEmpresas, ct),
+            solicitud.ContactoCompartidoUtc,
+            solicitud.ContactoCompartidoPor?.NombreCompleto);
 
         await _db.SaveChangesAsync(ct);
         return Resultado<IntermediacionDetalleOmilDto>.Ok(detalle);
@@ -577,7 +636,8 @@ public sealed class IntermediacionService : IIntermediacionService
             return Resultado<IntermediacionEstadoActualizadoDto>.Prohibido("La cuenta OMIL no está habilitada.");
 
         var solicitud = await _db.SolicitudesTalento
-            .Include(s => s.PerfilLaboral)
+            .Include(s => s.PerfilLaboral).ThenInclude(p => p.Usuario)
+            .Include(s => s.Empresa)
             .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
         if (solicitud is null)
             return Resultado<IntermediacionEstadoActualizadoDto>.NoEncontrado(
@@ -588,6 +648,10 @@ public sealed class IntermediacionService : IIntermediacionService
         if (!TransicionPermitida(solicitud.Estado, dto.Estado))
             return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
                 "La transición de estado solicitada no está permitida.");
+        if (dto.CompartirContacto
+            && await MotivoContactoNoCompartibleAsync(solicitud.PerfilLaboral.Usuario, ct) is { } impedimento)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
+                $"{impedimento} Puedes derivar el caso sin esos datos.");
 
         var ahora = _reloj.GetUtcNow();
         if (dto.Estado == EstadosSolicitudTalento.Colocado)
@@ -626,6 +690,7 @@ public sealed class IntermediacionService : IIntermediacionService
 
         solicitud.IdEjecutivoOmilAsignado ??= adminId;
         RegistrarTransicion(solicitud, dto.Estado, dto.MotivoCierre, dto.Observacion, adminId, Roles.AdminOmil, ahora);
+        if (dto.CompartirContacto) CompartirContacto(solicitud, adminId, ahora);
 
         try
         {
@@ -644,6 +709,56 @@ public sealed class IntermediacionService : IIntermediacionService
             solicitud.IdEjecutivoOmilAsignado,
             solicitud.ProcesoActivo,
             solicitud.FechaUltimaActualizacionUtc));
+    }
+
+    public async Task<Resultado<IntermediacionEstadoActualizadoDto>> CompartirContactoAsync(
+        int adminId, int solicitudId, CancellationToken ct = default)
+    {
+        if (!await EsAdminActivoAsync(adminId, ct))
+            return Resultado<IntermediacionEstadoActualizadoDto>.Prohibido("La cuenta OMIL no está habilitada.");
+        var solicitud = await _db.SolicitudesTalento
+            .Include(s => s.PerfilLaboral).ThenInclude(p => p.Usuario)
+            .Include(s => s.Empresa)
+            .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
+        if (solicitud is null)
+            return Resultado<IntermediacionEstadoActualizadoDto>.NoEncontrado(
+                "No existe una solicitud de intermediación con ese id.");
+        if (!solicitud.ProcesoActivo || solicitud.Estado != EstadosSolicitudTalento.DerivadoEmpresa)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
+                "El contacto solo se comparte en casos derivados a la empresa que sigan abiertos.");
+        if (solicitud.ContactoCompartidoUtc is not null)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto("El contacto ya se compartió con la empresa.");
+        if (await MotivoContactoNoCompartibleAsync(solicitud.PerfilLaboral.Usuario, ct) is { } impedimento)
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(impedimento);
+
+        var ahora = _reloj.GetUtcNow();
+        CompartirContacto(solicitud, adminId, ahora);
+        solicitud.FechaUltimaActualizacionUtc = ahora;
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Cambio concurrente al compartir el contacto de la solicitud {SolicitudId}", solicitudId);
+            return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
+                "La solicitud cambió mientras la editabas. Recarga el caso e inténtalo nuevamente.");
+        }
+        return Resultado<IntermediacionEstadoActualizadoDto>.Ok(new IntermediacionEstadoActualizadoDto(
+            solicitud.Id, solicitud.Estado, solicitud.IdEjecutivoOmilAsignado, solicitud.ProcesoActivo,
+            solicitud.FechaUltimaActualizacionUtc));
+    }
+
+    /// <summary>Por qué no se puede entregar el contacto del talento a una empresa; null si se puede.</summary>
+    private async Task<string?> MotivoContactoNoCompartibleAsync(Usuario talento, CancellationToken ct)
+    {
+        if (!talento.Activo || talento.EstadoValidacion != EstadosValidacion.Aprobada
+            || !await AutorizaAsync(talento.Id, TiposConsentimiento.DatosPersonales, ct)
+            || !await AutorizaAsync(talento.Id, TiposConsentimiento.ContactoEmpresas, ct))
+            return "El talento no autoriza compartir su contacto con empresas.";
+        return talento.Email is null && talento.Telefono is null
+            ? "El talento no tiene correo ni teléfono registrados: agrégalos en su ficha."
+            : null;
     }
 
     public async Task<Resultado<BitacoraIntermediacionDto>> AgregarBitacoraAsync(
@@ -816,6 +931,44 @@ public sealed class IntermediacionService : IIntermediacionService
         if (notificacion is not null)
             _db.NotificacionesIntermediacion.Add(notificacion);
         AgregarAuditoria(actorId, actorRol, solicitud.Id, "CambioEstadoIntermediacion", ahora);
+    }
+
+    /// <summary>Deja constancia de la entrega y avisa al talento qué empresa recibió sus datos.</summary>
+    private void CompartirContacto(SolicitudTalento solicitud, int adminId, DateTimeOffset ahora)
+    {
+        var talento = solicitud.PerfilLaboral.Usuario;
+        var datos = (talento.Email, talento.Telefono) switch
+        {
+            (not null, not null) => "tu nombre, correo y teléfono",
+            (not null, null) => "tu nombre y correo",
+            _ => "tu nombre y teléfono",
+        };
+        var aviso = $"La OMIL compartió {datos} con {solicitud.Empresa.RazonSocial} para que pueda contactarte. "
+            + "Puedes retirar esta autorización en Privacidad y mis datos.";
+
+        solicitud.ContactoCompartidoUtc = ahora;
+        solicitud.ContactoCompartidoPorId = adminId;
+        // La bitácora no se puede corregir ni borrar: nunca lleva los datos, solo el hecho.
+        _db.BitacoraIntermediacion.Add(new BitacoraIntermediacion
+        {
+            IdSolicitud = solicitud.Id,
+            ActorUsuarioId = adminId,
+            ActorRol = Roles.AdminOmil,
+            TipoAccion = TiposAccionIntermediacion.Otro,
+            Observacion = "Se compartieron los datos de contacto del talento con la empresa.",
+            ObservacionTalento = aviso,
+            FechaRegistro = ahora,
+        });
+        _db.NotificacionesIntermediacion.Add(new NotificacionIntermediacion
+        {
+            IdSolicitud = solicitud.Id,
+            UsuarioId = talento.Id,
+            Tipo = TiposNotificacionIntermediacion.ActualizacionOmil,
+            Titulo = "Compartimos tu contacto con una empresa",
+            Mensaje = aviso,
+            FechaUtc = ahora,
+        });
+        AgregarAuditoria(adminId, Roles.AdminOmil, solicitud.Id, "ContactoTalentoCompartido", ahora);
     }
 
     private void AgregarAuditoria(int actorId, string actorRol, int solicitudId, string accion, DateTimeOffset fecha) =>

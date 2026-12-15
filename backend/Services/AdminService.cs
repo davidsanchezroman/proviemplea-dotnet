@@ -57,7 +57,15 @@ public class AdminService : IAdminService
             u.ComprobantesResidencia.OrderByDescending(c => c.FechaCarga)
                 .Select(c => new ComprobanteDto(c.Id, c.NombreArchivoOriginal, c.TipoContenido, c.TamanoBytes, c.FechaCarga)).ToList(),
             await HistorialAsync(TiposCuenta.Vecino, u.Id, ct),
-            u.ComunaId));
+            u.ComunaId,
+            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.DatosPersonales, ct),
+            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.InclusionLaboral, ct),
+            await ConsentimientoVigenteAsync(u.Id, TiposConsentimiento.ContactoEmpresas, ct),
+            u.CreadoPorAdminId is null ? null
+                : await _db.Usuarios.Where(a => a.Id == u.CreadoPorAdminId).Select(a => a.NombreCompleto).SingleOrDefaultAsync(ct),
+            await _db.Consentimientos.Where(c => c.UsuarioId == u.Id && c.Tipo == TiposConsentimiento.DatosPersonales && c.Respaldo != null)
+                .OrderByDescending(c => c.Id).Select(c => c.Respaldo).FirstOrDefaultAsync(ct),
+            AccesosCuenta.De(u)));
     }
 
     public async Task<Resultado<VecinoAdminDto>> CambiarEstadoVecinoAsync(int adminId, int vecinoId, CambiarEstadoDto dto, CancellationToken ct = default)
@@ -88,7 +96,7 @@ public class AdminService : IAdminService
             .OrderBy(e => e.FechaRegistro).ThenBy(e => e.Id)
             .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
             .Select(e => new EmpresaAdminDto(e.Id, e.RutEmpresa, e.RazonSocial, e.SectorIndustrial.Nombre, e.TipoEmpresa,
-                e.DominioCorreo, e.Usuario.NombreCompleto, e.Usuario.Email, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count))
+                e.DominioCorreo, e.Usuario.NombreCompleto, e.Usuario.Email!, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count))
             .ToListAsync(ct);
         AuditarLecturas(adminId, "Empresa", filas.Select(f => f.Id), "RevisionOMIL");
         await _db.SaveChangesAsync(ct);
@@ -104,16 +112,30 @@ public class AdminService : IAdminService
 
         AuditarLecturas(adminId, "Empresa", [e.Id], "RevisionOMIL");
         await _db.SaveChangesAsync(ct);
+
+        // Autores y respaldos de las altas presenciales (T-07).
+        var usuarios = e.Miembros.Select(m => m.Usuario).Append(e.Usuario).ToList();
+        var autorIds = usuarios.Select(u => u.CreadoPorAdminId).OfType<int>().Distinct().ToList();
+        var autores = await _db.Usuarios.Where(u => autorIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.NombreCompleto, ct);
+        var ids = usuarios.Select(u => u.Id).ToList();
+        var respaldos = (await _db.Consentimientos.AsNoTracking()
+                .Where(c => ids.Contains(c.UsuarioId) && c.Respaldo != null).OrderBy(c => c.Id).ToListAsync(ct))
+            .ToLookup(c => c.UsuarioId, c => c.Respaldo);
+        string? Autor(Usuario u) => u.CreadoPorAdminId is { } id ? autores.GetValueOrDefault(id) : null;
+
         return Resultado<EmpresaDetalleAdminDto>.Ok(new EmpresaDetalleAdminDto(
             AEmpresa(e),
             e.Beneficios,
             e.Miembros.OrderBy(m => m.Rol).ThenBy(m => m.Usuario.NombreCompleto)
-                .Select(m => new MiembroEmpresaDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email, m.Rol, m.Usuario.Activo, m.FechaAlta))
+                .Select(m => new UsuarioEmpresaAdminDto(m.UsuarioId, m.Usuario.NombreCompleto, m.Usuario.Email!, m.Rol, m.Usuario.Activo, m.FechaAlta,
+                    Autor(m.Usuario), respaldos[m.UsuarioId].LastOrDefault(), AccesosCuenta.De(m.Usuario)))
                 .ToList(),
             await HistorialAsync(TiposCuenta.Empresa, e.Id, ct),
             e.SectorIndustrialId,
             e.ResenaEmpresa,
-            e.ModalidadContratacion));
+            e.ModalidadContratacion,
+            e.Usuario.Telefono,
+            Autor(e.Usuario)));
     }
 
     public async Task<Resultado<EmpresaAdminDto>> CambiarEstadoEmpresaAsync(int adminId, int empresaId, CambiarEstadoDto dto, CancellationToken ct = default)
@@ -144,7 +166,7 @@ public class AdminService : IAdminService
 
         AgregarAuditoria(adminId, Roles.AdminOmil, "ConsultaComprobante", "Comprobante", c.Id.ToString(), "ValidacionResidencia");
         await _db.SaveChangesAsync(ct);
-        var stream = _almacenamiento.AbrirLectura(c.RutaAlmacenamiento);
+        var stream = await _almacenamiento.AbrirLecturaAsync(c.RutaAlmacenamiento, ct);
         if (stream is null)
         {
             _logger.LogError("Falta el archivo del comprobante {ComprobanteId} en el almacenamiento", c.Id);
@@ -184,6 +206,13 @@ public class AdminService : IAdminService
             FechaUtc = _reloj.GetUtcNow().UtcDateTime,
         });
 
+    private Task<bool> ConsentimientoVigenteAsync(int usuarioId, string tipo, CancellationToken ct) =>
+        _db.Consentimientos
+            .Where(c => c.UsuarioId == usuarioId && c.Tipo == tipo)
+            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+            .Select(c => c.Aceptado)
+            .FirstOrDefaultAsync(ct);
+
     private async Task<IReadOnlyList<HistorialValidacionDto>> HistorialAsync(string tipo, int cuentaId, CancellationToken ct) =>
         await _db.ValidacionesCuenta.AsNoTracking()
             .Where(v => v.TipoCuenta == tipo && v.CuentaId == cuentaId)
@@ -197,7 +226,7 @@ public class AdminService : IAdminService
 
     private static EmpresaAdminDto AEmpresa(Empresa e) => new(
         e.Id, e.RutEmpresa, e.RazonSocial, e.SectorIndustrial.Nombre, e.TipoEmpresa, e.DominioCorreo,
-        e.Usuario.NombreCompleto, e.Usuario.Email, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count);
+        e.Usuario.NombreCompleto, e.Usuario.Email!, e.EstadoValidacion, e.FechaRegistro, e.Miembros.Count);
 
     private static PaginaDto<T> Pagina<T>(IReadOnlyList<T> filas, int total, int pagina, int tamano) =>
         new(pagina, tamano, total, (int)Math.Ceiling(total / (double)tamano), filas);

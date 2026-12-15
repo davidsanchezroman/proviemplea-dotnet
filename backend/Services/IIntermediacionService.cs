@@ -14,6 +14,10 @@ public interface IIntermediacionService
     Task<Resultado<IntermediacionEmpresaDto>> CambiarEtapaEmpresaAsync(
         int usuarioId, int solicitudId, CambiarEtapaEmpresaDto dto, CancellationToken ct = default);
 
+    /// <summary>Contacto del talento, si se compartió y el caso y la autorización siguen vigentes. Cada lectura se audita.</summary>
+    Task<Resultado<ContactoTalentoDto>> ObtenerContactoEmpresaAsync(
+        int usuarioId, int solicitudId, CancellationToken ct = default);
+
     /// <summary>Notas privadas de la empresa sobre un caso propio (T-04).</summary>
     Task<Resultado<IReadOnlyList<NotaInternaDto>>> ListarNotasEmpresaAsync(
         int usuarioId, int solicitudId, CancellationToken ct = default);
@@ -59,6 +63,10 @@ public interface IIntermediacionService
 
     Task<Resultado<IntermediacionEstadoActualizadoDto>> CambiarEstadoAsync(
         int adminId, int solicitudId, CambiarEstadoIntermediacionDto dto, CancellationToken ct = default);
+
+    /// <summary>Comparte el contacto en un caso ya derivado, si el talento autorizó después o volvió a autorizar.</summary>
+    Task<Resultado<IntermediacionEstadoActualizadoDto>> CompartirContactoAsync(
+        int adminId, int solicitudId, CancellationToken ct = default);
 
     Task<Resultado<BitacoraIntermediacionDto>> AgregarBitacoraAsync(
         int adminId, int solicitudId, AgregarBitacoraIntermediacionDto dto, CancellationToken ct = default);

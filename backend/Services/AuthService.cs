@@ -66,7 +66,7 @@ public class AuthService : IAuthService
         usuario.FechaUltimaActividadUtc = _reloj.GetUtcNow().UtcDateTime;
         await _db.SaveChangesAsync(ct);
         var (token, expira) = _tokens.Emitir(usuario);
-        return ResultadoLogin.Ok(new LoginRespuestaDto(token, expira, usuario.Id, usuario.TipoUsuario, usuario.EstadoValidacion));
+        return ResultadoLogin.Ok(new LoginRespuestaDto(token, expira, usuario.Id, usuario.TipoUsuario, usuario.EstadoValidacion, usuario.DebeCambiarClave));
     }
 
     /// <summary>
@@ -101,7 +101,9 @@ public class AuthService : IAuthService
         if (cuentaId is null) return null;
 
         return await _db.ValidacionesCuenta
-            .Where(v => v.TipoCuenta == tipo && v.CuentaId == cuentaId && v.EstadoNuevo == EstadosValidacion.Rechazada)
+            .Where(v => v.TipoCuenta == tipo && v.CuentaId == cuentaId && v.EstadoNuevo == EstadosValidacion.Rechazada
+                // Corregir el RUN o el correo de una cuenta rechazada no es un motivo de rechazo.
+                && !v.Motivo!.StartsWith(DatosTitularService.PrefijoIdentidad))
             .OrderByDescending(v => v.Fecha).ThenByDescending(v => v.Id)
             .Select(v => v.Motivo)
             .FirstOrDefaultAsync(ct);

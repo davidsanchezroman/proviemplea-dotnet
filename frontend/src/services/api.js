@@ -4,7 +4,7 @@ import { API_BASE_URL } from '../constants/api';
 const api = axios.create({
     baseURL: API_BASE_URL,
     headers: { 'Content-Type': 'application/json' },
-    timeout: 10000,
+    timeout: 90000, // en Azure la API y la base se suspenden sin uso: la primera respuesta puede tardar ~1 min
 });
 
 api.interceptors.request.use(
@@ -79,6 +79,8 @@ export const privacidadService = {
         api.put('/consentimientos/me/datos-personales', { acepta }),
     actualizarConsentimientoInclusion: (acepta) =>
         api.put('/consentimientos/me/inclusion-laboral', { acepta }),
+    actualizarConsentimientoContacto: (acepta) =>
+        api.put('/consentimientos/me/contacto-empresas', { acepta }),
     getDatosTitular: () => api.get('/usuarios/me'),
     actualizarDatosTitular: (datos) => api.put('/usuarios/me', datos),
     exportarDatosTitular: () => api.get('/usuarios/me/exportacion'),
@@ -201,6 +203,8 @@ export const empresaService = {
         api.get('/empresa/intermediaciones', { params: { pagina, tamanoPagina } }),
     cambiarEtapaIntermediacion: (id, etapa, motivoCierre) =>
         api.patch(`/empresa/intermediaciones/${id}/etapa`, { etapa, motivoCierre }),
+    // Cada llamada queda registrada en la API: pedirlo solo cuando la persona pulsa "Ver contacto".
+    getContactoIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/contacto`),
     getNotasIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/notas`),
     agregarNotaIntermediacion: (id, texto) => api.post(`/empresa/intermediaciones/${id}/notas`, { texto }),
     getMensajesIntermediacion: (id) => api.get(`/empresa/intermediaciones/${id}/mensajes`),
@@ -235,6 +239,7 @@ export const intermediacionOmilService = {
     enviarMensaje: (id, contenido) => api.post(`/omil/intermediaciones/${id}/mensajes`, { contenido }),
     detalle: (id) => api.get(`/omil/intermediaciones/${id}`),
     cambiarEstado: (id, datos) => api.patch(`/omil/intermediaciones/${id}/estado`, datos),
+    compartirContacto: (id) => api.post(`/omil/intermediaciones/${id}/contacto`),
     agregarBitacora: (id, datos) => api.post(`/omil/intermediaciones/${id}/bitacora`, datos),
 };
 
@@ -253,8 +258,43 @@ export const adminService = {
     getVecino: (id) => api.get(`/admin/vecinos/${id}`),
     getComprobante: (id) => api.get(`/admin/comprobantes/${id}/archivo`, { responseType: 'blob' }),
     validarEmpresa: (id, datos) => api.patch(`/admin/empresas/${id}/estado`, datos),
-    // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; sin RUN, correo ni estado).
+    // T-07: alta presencial. La respuesta trae la clave temporal, que no se vuelve a entregar.
+    crearVecino: (datos) => {
+        const formData = new FormData();
+        Object.entries(datos).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') formData.append(key, value);
+        });
+        return api.post('/admin/vecinos', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+    },
+    crearEmpresa: (datos) => api.post('/admin/empresas', datos),
+    crearUsuarioEmpresa: (id, datos) => api.post(`/admin/empresas/${id}/usuarios`, datos),
+    entregarAccesoEmpresa: (id, usuarioId) => api.post(`/admin/empresas/${id}/usuarios/${usuarioId}/acceso`),
+    entregarAcceso: (id) => api.post(`/admin/vecinos/${id}/acceso`),
+    registrarContactoEmpresas: (id, acepta, respaldo) =>
+        api.put(`/admin/vecinos/${id}/contacto-empresas`, { acepta, respaldo }),
+    // T-06: la OMIL corrige datos a pedido del titular (lista blanca en la API; RUN y correo exigen motivo).
     rectificarVecino: (id, datos) => api.put(`/admin/vecinos/${id}`, datos),
+    // T-06: CV del vecino editado en atención presencial; mismos métodos que talentoService.
+    perfilDeVecino: (vecinoId) => {
+        const ruta = `/admin/vecinos/${vecinoId}/perfil`;
+        return {
+            getPerfil: () => api.get(ruta),
+            updatePerfil: (datos) => api.put(ruta, datos),
+            cambiarDisponibilidad: (disponible) => api.patch(`${ruta}/disponibilidad`, { disponible }),
+            getEstudios: () => api.get(`${ruta}/estudios`),
+            addEducacion: (datos) => api.post(`${ruta}/estudios`, datos),
+            updateEducacion: (id, datos) => api.put(`${ruta}/estudios/${id}`, datos),
+            deleteEducacion: (id) => api.delete(`${ruta}/estudios/${id}`),
+            getExperiencias: () => api.get(`${ruta}/experiencias`),
+            addLaboral: (datos) => api.post(`${ruta}/experiencias`, datos),
+            updateLaboral: (id, datos) => api.put(`${ruta}/experiencias/${id}`, datos),
+            deleteLaboral: (id) => api.delete(`${ruta}/experiencias/${id}`),
+            getCursos: () => api.get(`${ruta}/cursos`),
+            addCurso: (datos) => api.post(`${ruta}/cursos`, datos),
+            updateCurso: (id, datos) => api.put(`${ruta}/cursos/${id}`, datos),
+            deleteCurso: (id) => api.delete(`${ruta}/cursos/${id}`),
+        };
+    },
     rectificarEmpresa: (id, datos) => api.put(`/admin/empresas/${id}`, datos),
     getSolicitudesAnonimizacion: () => api.get('/admin/anonimizaciones'),
     resolverAnonimizacion: (id, datos) => api.patch(`/admin/anonimizaciones/${id}`, datos),

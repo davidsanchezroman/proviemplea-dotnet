@@ -27,6 +27,8 @@ const PrivateRoute = ({ children, roles = [] }) => {
     if (cargando) return <CargandoSesion />;
     if (!estaAutenticado) return <Navigate to="/login" replace />;
 
+    if (usuario?.debeCambiarClave) return <Navigate to="/cambiar-clave" replace />;
+
     if (roles.length > 0 && !roles.includes(usuario?.id_rol)) {
         if (usuario?.id_rol === ROLES.TALENTO) return <Navigate to="/talento/dashboard" replace />;
         if (usuario?.id_rol === ROLES.EMPRESA) return <Navigate to="/empresa/dashboard" replace />;

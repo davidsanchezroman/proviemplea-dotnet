@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Inbox, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, BriefcaseBusiness, ChevronLeft, ChevronRight, Inbox, Loader2, UserRound } from 'lucide-react';
 import Navbar from '../layout/Navbar';
 import Sidebar from '../layout/Sidebar';
 import { ESTADOS_INTERMEDIACION, ETAPAS_EMPRESA } from '../../constants/api';
@@ -41,6 +41,54 @@ const MensajesCaso = ({ solicitud, onLeidos }) => {
                 </div>
             )}
         </details>
+    );
+};
+
+// Contacto que la OMIL compartió al derivar. Se pide solo al pulsar el botón: cada consulta queda registrada.
+const ContactoTalento = ({ solicitud }) => {
+    const [contacto, setContacto] = useState(null);
+    const [cargando, setCargando] = useState(false);
+    const [error, setError] = useState('');
+
+    const ver = async () => {
+        setCargando(true);
+        setError('');
+        try {
+            setContacto((await empresaService.getContactoIntermediacion(solicitud.id)).data);
+        } catch (err) {
+            setError(mapearErrorApi(err, 'No fue posible cargar los datos de contacto.'));
+        } finally {
+            setCargando(false);
+        }
+    };
+
+    return (
+        <section aria-label={`Contacto de ${solicitud.codigoTalento}`} className="mt-3 rounded-xl border border-[#4198B4]/40 bg-[#E8F4F7] p-3 text-sm text-slate-700">
+            {contacto ? (
+                <>
+                    <p className="font-bold text-[#0F243E]">{contacto.nombreCompleto}</p>
+                    <p className="mt-1 break-words">
+                        Correo: {contacto.email
+                            ? <a href={`mailto:${contacto.email}`} className="font-semibold text-[#287A96] hover:underline">{contacto.email}</a>
+                            : 'no informado'}
+                    </p>
+                    <p>
+                        Teléfono: {contacto.telefono
+                            ? <a href={`tel:${contacto.telefono}`} className="font-semibold text-[#287A96] hover:underline">{contacto.telefono}</a>
+                            : 'no informado'}
+                    </p>
+                </>
+            ) : (
+                <button type="button" onClick={ver} disabled={cargando} className="inline-flex items-center gap-2 font-bold text-[#287A96] hover:underline disabled:opacity-50">
+                    {cargando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <UserRound className="h-4 w-4" aria-hidden="true" />}
+                    Ver datos de contacto
+                </button>
+            )}
+            <p className="mt-2 text-xs text-slate-600">
+                Úsalos solo para este proceso. Cada consulta queda registrada y dejarás de verlos cuando el caso termine.
+            </p>
+            {error && <p role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
+        </section>
     );
 };
 
@@ -200,7 +248,7 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                                     {esHistorial ? 'Historial de intermediaciones' : 'Seguimiento de intermediaciones'}
                                 </h1>
                                 <p className="mt-1 text-sm text-slate-500">
-                                    Consulta el avance gestionado por la OMIL. Esta vista no incluye datos personales del talento.
+                                    Consulta el avance gestionado por la OMIL. Solo verás el contacto del talento si la OMIL lo comparte al derivar el caso.
                                 </p>
                             </div>
                             <Link to="/empresa/vitrina" className="inline-flex items-center gap-2 rounded-xl bg-[#4198B4] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#287A96]">
@@ -273,6 +321,7 @@ const IntermediacionesEmpresa = ({ vista = 'seguimiento' }) => {
                                                         Enviada {formatearFecha(solicitud.fechaCreacion)}
                                                         {' · '}Actualizada {formatearFechaRelativa(solicitud.fechaUltimaActualizacion)}
                                                     </p>
+                                                    {!esHistorial && solicitud.contactoDisponible && <ContactoTalento solicitud={solicitud} />}
                                                     {!esHistorial && solicitud.estado === 'DerivadoEmpresa' && (
                                                         <GestionCaso solicitud={solicitud} onActualizada={actualizada =>
                                                             setSolicitudes(actuales => actuales.map(s => (s.id === actualizada.id ? actualizada : s)))} />

@@ -4,7 +4,7 @@
 // (la OMIL puede aprobarla en una demo en vivo).
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { API, api, registrarVecinoE2E as registrarVecinoPrueba, sesion, tokenDe } from '../soporte.js';
+import { API, PDF_MINIMO, api, registrarVecinoE2E as registrarVecinoPrueba, runValido, sesion, tokenDe } from '../soporte.js';
 
 test.use({ storageState: sesion('admin') });
 
@@ -147,6 +147,68 @@ test.describe('Panel OMIL', () => {
     }
   });
 
+  test('E2E-81 la OMIL crea el perfil laboral y los antecedentes de un vecino en atención presencial', async ({ page }) => {
+    const vecino = await registrarVecinoPrueba();
+    const admin = tokenDe('admin');
+    page.on('dialog', (dialogo) => dialogo.accept());   // confirmación de eliminar
+    try {
+      await page.goto(`/admin/talentos/${vecino.id}`);
+      await page.getByRole('link', { name: 'Crear perfil laboral' }).click();
+      await expect(page.getByText('Guarda primero el perfil laboral')).toBeVisible();
+
+      const perfil = page.getByRole('region', { name: 'Perfil laboral' });
+      await expect(perfil.getByLabel('Marca de inclusión laboral Ley 21.015')).toBeDisabled();   // la autoriza solo el vecino
+      await perfil.getByLabel('Carrera u ocupación').fill('Llamar al +56 9 1234 5678');
+      await perfil.getByRole('button', { name: 'Guardar perfil' }).click();
+      await expect(perfil.getByRole('alert')).toContainText('no puede incluir datos personales');
+      await perfil.getByLabel('Carrera u ocupación').fill('Jardinero');
+      await perfil.getByLabel('Nivel educacional').selectOption('Media');
+      await perfil.getByRole('button', { name: 'Guardar perfil' }).click();
+      await expect(page.getByText('Perfil laboral guardado.')).toBeVisible();
+
+      await page.getByRole('button', { name: 'Agregar experiencia' }).click();
+      await page.getByLabel('Cargo').fill('Ayudante de jardín');
+      await page.getByLabel('Empresa', { exact: true }).fill('Vivero del Sur');
+      await page.getByLabel('Fecha de inicio').fill('2022-03-01');
+      await page.getByLabel('Es el trabajo actual').check();
+      await page.getByRole('button', { name: 'Guardar experiencia' }).click();
+      await expect(page.getByText('Experiencia laboral agregada.')).toBeVisible();
+      await page.getByRole('button', { name: 'Agregar curso' }).click();
+      await page.getByLabel('Nombre del curso').fill('Riego tecnificado');
+      await page.getByRole('button', { name: 'Guardar curso' }).click();
+      await expect(page.getByText('Curso complementario agregado.')).toBeVisible();
+      await page.getByRole('button', { name: 'Eliminar Riego tecnificado' }).click();
+      await expect(page.getByText('Curso complementario eliminado.')).toBeVisible();
+
+      await page.reload();
+      await expect(perfil.getByLabel('Carrera u ocupación')).toHaveValue('Jardinero');
+      await expect(page.getByRole('heading', { name: 'Ayudante de jardín' })).toBeVisible();
+    } finally {
+      await api(admin, 'PATCH', `/admin/vecinos/${vecino.id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
+    }
+  });
+
+  test('E2E-82 cambiar el correo de un vecino pide un motivo y queda en el historial', async ({ page }) => {
+    const vecino = await registrarVecinoPrueba();
+    const correo = `corregido.${Date.now()}@e2e.invalid`;
+    try {
+      await page.goto(`/admin/talentos/${vecino.id}`);
+      await page.getByRole('button', { name: 'Corregir datos' }).click();
+      const form = page.getByRole('form', { name: 'Corregir datos del vecino' });
+      await expect(form.getByLabel(/Motivo/)).toHaveCount(0);
+      await form.getByLabel('Correo', { exact: true }).fill(correo);
+      await form.getByLabel(/Motivo/).fill('El correo se escribió mal al registrarse.');
+      await form.getByRole('button', { name: 'Guardar corrección' }).click();
+      await expect(page.getByText('Datos corregidos.')).toBeVisible();
+      await expect(page.getByText(correo)).toBeVisible();
+      await expect(page.getByText('Corrección de la OMIL: Correo. El correo se escribió mal al registrarse.')).toBeVisible();
+    } finally {
+      await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${vecino.id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
+    }
+  });
+
   test('E2E-69 la ficha de empresa abre la corrección con los datos actuales sin RUT', async ({ page }) => {
     const { body } = await api(tokenDe('admin'), 'GET', '/admin/empresas?estado=Aprobada&tamanoPagina=1');
     const empresa = body.resultados[0];
@@ -158,6 +220,155 @@ test.describe('Panel OMIL', () => {
     await expect(form.getByLabel(/RUT/)).toHaveCount(0);
     await form.getByRole('button', { name: 'Cancelar' }).click();   // sin guardar: no toca los datos demo
     await expect(form).toHaveCount(0);
+  });
+
+  test('E2E-79 la OMIL corrige reseña, modalidad y teléfono de la empresa', async ({ page }) => {
+    const { body } = await api(tokenDe('admin'), 'GET', '/admin/empresas?estado=Aprobada&tamanoPagina=1');
+    const ruta = `/admin/empresas/${body.resultados[0].id}`;
+    const { body: original } = await api(tokenDe('admin'), 'GET', ruta);
+    try {
+      await page.goto(ruta);
+      await page.getByRole('button', { name: 'Corregir datos' }).click();
+      const form = page.getByRole('form', { name: 'Corregir datos de la empresa' });
+      await form.getByLabel('Reseña').fill('Reseña corregida en oficina.');
+      await form.getByLabel('Modalidad de contratación').selectOption('EST');
+      await form.getByLabel('Teléfono de contacto').fill('+56 2 2345 6789');
+      await form.getByRole('button', { name: 'Guardar corrección' }).click();
+      await expect(page.getByRole('status')).toContainText('Datos corregidos');
+      await expect(page.getByText('Reseña corregida en oficina.')).toBeVisible();
+      await expect(page.getByText('Modalidad: EST')).toBeVisible();
+      await expect(page.getByText('Teléfono: +56 2 2345 6789')).toBeVisible();
+    } finally {
+      const r = await api(tokenDe('admin'), 'PUT', ruta, {
+        razonSocial: original.empresa.razonSocial,
+        sectorIndustrialId: original.sectorIndustrialId,
+        tipoEmpresa: original.empresa.tipoEmpresa,
+        beneficios: original.beneficios,
+        resenaEmpresa: original.resenaEmpresa,
+        modalidadContratacion: original.modalidadContratacion,
+        telefono: original.telefono ?? '',
+      });
+      expect(r.status).toBe(204);
+    }
+  });
+
+  test('E2E-83 la OMIL crea un talento sin correo, le agrega el correo y la persona cambia su clave', async ({ page, browser }) => {
+    const sufijo = Date.now().toString().slice(-7);
+    const correo = `presencial.${sufijo}@e2e.invalid`;
+    await page.goto('/admin/talentos');
+    await page.getByRole('link', { name: 'Crear nuevo talento' }).click();
+    const alta = page.getByRole('form', { name: 'Crear nuevo talento' });
+    await alta.getByLabel('RUN').fill(runValido(`2${sufijo}`));
+    await alta.getByLabel('Nombre completo').fill('Talento Presencial E2E');
+    await alta.getByLabel('Comuna').selectOption({ label: 'Providencia' });
+    await alta.getByLabel(/Comprobante/).setInputFiles({ name: 'boleta.pdf', mimeType: 'application/pdf', buffer: PDF_MINIMO });
+    await alta.getByLabel(/firmó la autorización de tratamiento/).check();
+    await alta.getByLabel('Dónde quedó el documento firmado').fill('Folio E2E 83');
+    await alta.getByRole('button', { name: 'Crear talento' }).click();
+    await expect(page.getByText('Se creó la cuenta de Talento Presencial E2E.')).toBeVisible();
+    await expect(page.getByTestId('clave-temporal')).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Ver ficha' }).click();
+    await expect(page.getByText(/Creado por la OMIL: .*Folio E2E 83/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Entregar acceso' })).toHaveCount(0);
+    const id = page.url().split('/').pop();
+    await page.getByRole('button', { name: 'Corregir datos' }).click();
+    const correccion = page.getByRole('form', { name: 'Corregir datos del vecino' });
+    await correccion.getByLabel('Correo', { exact: true }).fill(correo);
+    await correccion.getByLabel(/Motivo/).fill('La persona abrió un correo nuevo.');
+    await correccion.getByRole('button', { name: 'Guardar corrección' }).click();
+    await page.getByRole('button', { name: 'Entregar acceso' }).click();
+    const clave = await page.getByTestId('clave-temporal').innerText();
+
+    const contexto = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const persona = await contexto.newPage();
+      await persona.goto('/login');
+      await persona.locator('#correo').fill(correo);
+      await persona.locator('#password').fill(clave);
+      await persona.locator('button[type="submit"]').click();
+      await expect(persona).toHaveURL(/\/cambiar-clave$/);
+      await persona.goto('/talento/dashboard');
+      await expect(persona).toHaveURL(/\/cambiar-clave$/);
+      await persona.getByLabel('Contraseña actual').fill(clave);
+      await persona.getByLabel(/^Contraseña nueva/).fill('ClaveE2E2026!');
+      await persona.getByLabel('Repite la contraseña nueva').fill('ClaveE2E2026!');
+      await persona.getByRole('button', { name: 'Cambiar contraseña' }).click();
+      await expect(persona).toHaveURL(/\/talento\/dashboard$/);
+      await page.reload();
+      await expect(page.getByRole('button', { name: 'Corregir datos' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Entregar acceso|clave temporal/ })).toHaveCount(0);
+    } finally {
+      await contexto.close();
+      await api(tokenDe('admin'), 'PATCH', `/admin/vecinos/${id}/estado`,
+        { estado: 'Rechazada', motivo: 'Vecino de prueba E2E, se rechaza al terminar.' });
+    }
+  });
+
+  test('E2E-84 la OMIL crea una empresa, suma un usuario y el administrador cambia la clave temporal', async ({ page, browser }) => {
+    const sufijo = Date.now().toString().slice(-6);
+    const correo = `rrhh@empresa8${sufijo}.invalid`;   // patrón que borra demo/limpiar-e2e.sh
+    await page.goto('/admin/empresas');
+    await page.getByRole('link', { name: 'Crear nueva empresa' }).click();
+    const alta = page.getByRole('form', { name: 'Crear nueva empresa' });
+    await alta.getByLabel('RUT de la empresa').fill(runValido(`78${sufijo}`));
+    await alta.getByLabel('Razón social').fill(`Empresa Presencial ${sufijo}`);
+    await alta.getByLabel('Rubro').selectOption({ index: 1 });
+    await alta.getByLabel('Tipo de empresa').selectOption('Micro');
+    await alta.getByLabel('Comuna').selectOption({ label: 'Providencia' });
+    await alta.getByLabel('RUN del representante').fill(runValido(`18${sufijo}`));
+    await alta.getByLabel('Nombre completo').fill('Representante E2E');
+    await alta.getByLabel('Correo corporativo').fill('alguien@gmail.com');
+    await alta.getByLabel(/firmó la autorización/).check();
+    await alta.getByLabel('Dónde quedó el documento firmado').fill('Folio E2E 84');
+    await alta.getByRole('button', { name: 'Crear empresa' }).click();
+    await expect(alta.getByRole('alert')).toContainText('correo corporativo');
+    await alta.getByLabel('Correo corporativo').fill(correo);
+    await alta.getByRole('button', { name: 'Crear empresa' }).click();
+    const primera = await page.getByTestId('clave-temporal').innerText();
+
+    await page.getByRole('link', { name: 'Ver ficha de la empresa' }).click();
+    await expect(page.getByText(/Creada por la OMIL: /)).toBeVisible();
+    await expect(page.getByText(/Autorización firmada: Folio E2E 84/)).toBeVisible();
+    const id = page.url().split('/').pop();
+    await page.getByRole('button', { name: 'Generar otra clave temporal' }).click();
+    const clave = await page.getByTestId('clave-temporal').innerText();
+    expect(clave).not.toBe(primera);
+
+    await page.getByRole('button', { name: 'Crear nuevo usuario' }).click();
+    const nuevo = page.getByRole('form', { name: 'Crear nuevo usuario' });
+    await nuevo.getByLabel('RUN').fill(runValido(`17${sufijo}`));
+    await nuevo.getByLabel('Nombre completo').fill('Reclutadora E2E');
+    await nuevo.getByLabel('Correo corporativo').fill('alguien@otro-dominio.cl');
+    await nuevo.getByLabel('Rol').selectOption('Reclutador');
+    await nuevo.getByLabel(/firmó la autorización/).check();
+    await nuevo.getByLabel('Dónde quedó el documento firmado').fill('Folio E2E 84-B');
+    await nuevo.getByRole('button', { name: 'Crear usuario' }).click();
+    await expect(nuevo.getByRole('alert')).toContainText('dominio de la empresa');
+    await nuevo.getByLabel('Correo corporativo').fill(`equipo@empresa8${sufijo}.invalid`);
+    await nuevo.getByRole('button', { name: 'Crear usuario' }).click();
+    await expect(nuevo).toBeHidden();
+    await expect(page.getByTestId('clave-temporal')).not.toHaveText(clave);
+    await expect(page.getByText(`equipo@empresa8${sufijo}.invalid · Reclutador`)).toBeVisible();
+
+    const contexto = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    try {
+      const persona = await contexto.newPage();
+      await persona.goto('/login');
+      await persona.locator('#correo').fill(correo);
+      await persona.locator('#password').fill(clave);
+      await persona.locator('button[type="submit"]').click();
+      await expect(persona).toHaveURL(/\/cambiar-clave$/);
+      await persona.getByLabel('Contraseña actual').fill(clave);
+      await persona.getByLabel(/^Contraseña nueva/).fill('ClaveE2E2026!');
+      await persona.getByLabel('Repite la contraseña nueva').fill('ClaveE2E2026!');
+      await persona.getByRole('button', { name: 'Cambiar contraseña' }).click();
+      await expect(persona).toHaveURL(/\/empresa\/dashboard$/);
+    } finally {
+      await contexto.close();
+      await api(tokenDe('admin'), 'PATCH', `/admin/empresas/${id}/estado`,
+        { estado: 'Rechazada', motivo: 'Empresa de prueba E2E, se rechaza al terminar.' });
+    }
   });
 
   test('E2E-56 el envío manual de talentos se retiró y lleva a Seguimiento', async ({ page }) => {

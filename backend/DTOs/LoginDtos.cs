@@ -19,7 +19,8 @@ public record LoginRespuestaDto(
     DateTime ExpiraEnUtc,
     int UsuarioId,
     string TipoUsuario,
-    string EstadoValidacion);
+    string EstadoValidacion,
+    bool DebeCambiarClave);
 
 /// <summary>
 /// Identidad para la barra superior (GET /api/auth/sesion). El front la guarda solo en memoria:

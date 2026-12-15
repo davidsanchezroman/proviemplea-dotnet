@@ -40,11 +40,16 @@ public sealed class CabecerasSeguridadApiTests : IDisposable
     {
         ["environment"] = "Production",
         ["AllowedHosts"] = hosts,
+        ["Cors:AllowedOrigins:0"] = "https://proviemplea.test",
+        ["Almacenamiento:Proveedor"] = "AzureBlob",
+        ["Almacenamiento:BlobServiceUri"] = "https://prueba.blob.core.windows.net",
+        ["Almacenamiento:BlobContenedor"] = "comprobantes",
         ["Privacidad:EsProvisional"] = "false",
         ["Privacidad:Version"] = "PRUEBA-1",
         ["Privacidad:UrlPolitica"] = "https://politica.prueba.test/",
         ["Privacidad:TextoConsentimientoDatos"] = "Texto de prueba.",
         ["Privacidad:TextoConsentimientoInclusion"] = "Texto de prueba.",
+        ["Privacidad:TextoConsentimientoContacto"] = "Texto de prueba.",
     };
 
     // Entrada: Production con AllowedHosts "*". Acción: iniciar la API. Resultado: no arranca (PB_20 A5).

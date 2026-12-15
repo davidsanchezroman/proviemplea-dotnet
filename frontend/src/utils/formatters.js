@@ -3,10 +3,14 @@
 // archivo: src/utils/formatters.js
 // =============================================
 
+// La API envía algunas fechas en UTC sin zona ("2026-12-13T21:30:00"); el navegador las leería como hora local.
+export const aFecha = (fecha) =>
+    new Date(typeof fecha === 'string' && /T[\d:.]+$/.test(fecha) ? `${fecha}Z` : fecha);
+
 export const formatearFecha = (fecha) => {
     if (!fecha) return '—';
     try {
-        return new Date(fecha).toLocaleDateString('es-CL', {
+        return aFecha(fecha).toLocaleDateString('es-CL', {
             day: '2-digit', month: '2-digit', year: 'numeric',
         });
     } catch { return '—'; }
@@ -15,9 +19,9 @@ export const formatearFecha = (fecha) => {
 export const formatearFechaRelativa = (fecha) => {
     if (!fecha) return '—';
     const ahora = new Date();
-    const date = new Date(fecha);
+    const date = aFecha(fecha);
     const dias = Math.floor((ahora - date) / (1000 * 60 * 60 * 24));
-    if (dias === 0) return 'Hoy';
+    if (dias <= 0) return 'Hoy';
     if (dias === 1) return 'Hace 1 día';
     if (dias < 7) return `Hace ${dias} días`;
     if (dias < 30) return `Hace ${Math.floor(dias / 7)} semanas`;

@@ -22,6 +22,8 @@ public class AdminController : ControllerBase
     private readonly IEstadisticasService _estadisticas;
     private readonly IDatosTitularService _datosTitular;
     private readonly IEmpresaService _empresas;
+    private readonly IVecinoService _vecinos;
+    private readonly IConsentimientoService _consentimientos;
 
     public AdminController(
         IAdminService admin,
@@ -29,8 +31,12 @@ public class AdminController : ControllerBase
         ISolicitudTalentoService solicitudesTalento,
         IEstadisticasService estadisticas,
         IDatosTitularService datosTitular,
-        IEmpresaService empresas)
+        IEmpresaService empresas,
+        IVecinoService vecinos,
+        IConsentimientoService consentimientos)
     {
+        _consentimientos = consentimientos;
+        _vecinos = vecinos;
         _datosTitular = datosTitular;
         _empresas = empresas;
         _admin = admin;
@@ -104,16 +110,65 @@ public class AdminController : ControllerBase
         this.Responder(await _admin.ObtenerVecinoAsync(User.Id(), id, ct), Ok);
 
     /// <summary>
-    /// La OMIL corrige nombre, teléfono, dirección o comuna de un vecino a su pedido (T-06). RUN,
-    /// correo y consentimientos no se tocan. Cambiar la comuna de un vecino aprobado lo devuelve a
+    /// Alta presencial de un talento (T-07). La cuenta queda aprobada y con el ejecutivo como autor. Si
+    /// trae correo, la respuesta incluye una clave temporal que no se vuelve a mostrar.
+    /// </summary>
+    /// <response code="409">El RUN o el correo ya tiene cuenta.</response>
+    [HttpPost("vecinos")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(VecinosController.LimiteFormulario)]
+    [RequestFormLimits(MultipartBodyLengthLimit = VecinosController.LimiteFormulario)]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CrearVecino([FromForm] AltaVecinoOmilDto dto, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";   // lleva la clave temporal
+        return this.Responder(await _vecinos.CrearPorOmilAsync(User.Id(), dto, ct),
+            alta => CreatedAtAction(nameof(ObtenerVecino), new { id = alta.Id }, alta));
+    }
+
+    /// <summary>
+    /// Entrega una clave temporal a un vecino sin clave propia (T-07): se agregó su correo después del
+    /// alta o perdió la clave temporal antes de usarla.
+    /// </summary>
+    /// <response code="409">Sin correo, o la persona ya tiene su propia contraseña.</response>
+    [HttpPost("vecinos/{id:int}/acceso")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EntregarAcceso(int id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return this.Responder(await _vecinos.EntregarAccesoAsync(User.Id(), id, ct), Ok);
+    }
+
+    /// <summary>
+    /// La OMIL corrige los datos personales de un vecino a su pedido (T-06). Cambiar el RUN o el correo
+    /// exige un motivo; los consentimientos no se tocan. Cambiar la comuna de un vecino aprobado lo devuelve a
     /// Pendiente para revalidar su residencia. Queda en AuditoriaAccesoDatos.
     /// </summary>
     [HttpPut("vecinos/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> RectificarVecino(int id, RectificarVecinoDto dto, CancellationToken ct) =>
         this.Responder(await _datosTitular.RectificarPorOmilAsync(User.Id(), id, dto, ct), _ => NoContent());
+
+    /// <summary>
+    /// Registra la autorización (o su retiro) para compartir el contacto con empresas, firmada en la oficina
+    /// por una persona que no tiene clave propia. Quien la tiene decide en su cuenta.
+    /// </summary>
+    /// <response code="409">La persona tiene clave propia, la decisión ya está registrada o falta la autorización de datos.</response>
+    [HttpPut("vecinos/{id:int}/contacto-empresas")]
+    [ProducesResponseType(typeof(EstadoConsentimientoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> RegistrarContactoEmpresas(
+        int id, [FromBody] AutorizacionContactoPresencialDto dto, CancellationToken ct) =>
+        this.Responder(await _consentimientos.RegistrarContactoPresencialAsync(User.Id(), id, dto, ct), Ok);
 
     /// <summary>Aprueba o rechaza la cuenta de un vecino. Al aprobarla, su perfil aparece en la vitrina.</summary>
     [HttpPatch("vecinos/{id:int}/estado")]
@@ -141,8 +196,53 @@ public class AdminController : ControllerBase
         this.Responder(await _admin.ObtenerEmpresaAsync(User.Id(), id, ct), Ok);
 
     /// <summary>
+    /// Alta presencial de una empresa con su primer administrador (T-07). Queda aprobada y con el ejecutivo
+    /// como autor; la respuesta incluye una clave temporal que no se vuelve a mostrar.
+    /// </summary>
+    /// <response code="409">El RUT, el RUN o el correo ya está registrado.</response>
+    [HttpPost("empresas")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CrearEmpresa(AltaEmpresaOmilDto dto, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";   // lleva la clave temporal
+        return this.Responder(await _empresas.CrearPorOmilAsync(User.Id(), dto, ct),
+            alta => CreatedAtAction(nameof(ObtenerEmpresa), new { id = alta.Id }, alta));
+    }
+
+    /// <summary>
+    /// Alta presencial de un administrador o reclutador en una empresa aprobada (T-07). Queda con el
+    /// ejecutivo como autor; la respuesta incluye una clave temporal que no se vuelve a mostrar.
+    /// </summary>
+    /// <response code="409">La empresa no está aprobada, o el RUN o el correo ya está registrado.</response>
+    [HttpPost("empresas/{id:int}/usuarios")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CrearUsuarioEmpresa(int id, AltaUsuarioEmpresaOmilDto dto, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";   // lleva la clave temporal
+        return this.Responder(await _empresas.CrearUsuarioPorOmilAsync(User.Id(), id, dto, ct),
+            alta => CreatedAtAction(nameof(ObtenerEmpresa), new { id }, alta));
+    }
+
+    /// <summary>Entrega otra clave temporal a un usuario de la empresa que aún no crea la suya (T-07).</summary>
+    /// <response code="409">La persona ya tiene su propia contraseña.</response>
+    [HttpPost("empresas/{id:int}/usuarios/{usuarioId:int}/acceso")]
+    [ProducesResponseType(typeof(AccesoEntregadoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> EntregarAccesoEmpresa(int id, int usuarioId, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return this.Responder(await _empresas.EntregarAccesoAsync(User.Id(), id, usuarioId, ct), Ok);
+    }
+
+    /// <summary>
     /// La OMIL corrige el perfil de una empresa a su pedido (T-06): razón social, rubro, tipo,
-    /// beneficios, reseña y modalidad. Nunca el RUT, los correos ni el estado. Queda auditado.
+    /// beneficios, reseña, modalidad y teléfono de contacto. Nunca el RUT, los correos ni el estado. Queda auditado.
     /// </summary>
     [HttpPut("empresas/{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

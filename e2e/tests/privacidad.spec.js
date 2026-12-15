@@ -88,6 +88,26 @@ test.describe('Anonimización (panel OMIL)', () => {
 });
 
 test.describe('Cambio de contraseña', () => {
+  for (const rol of ['vecino', 'empresa', 'admin']) {
+    test(`E2E-77 el menú de la cuenta lleva al cambio de contraseña (${rol})`, async ({ browser }) => {
+      const contexto = await browser.newContext({ storageState: sesion(rol) });
+      const page = await contexto.newPage();
+      const abrir = async () => {
+        await page.getByRole('button', { name: /^Mi cuenta/ }).click();
+        await page.getByRole('link', { name: 'Cambiar contraseña' }).click();
+        await expect(page.getByLabel('Contraseña actual')).toBeFocused();
+        await page.waitForLoadState('networkidle');
+        await expect(page.getByLabel('Contraseña actual')).toBeInViewport();
+      };
+      await page.goto(`${FRONT}/${{ vecino: 'talento', empresa: 'empresa', admin: 'admin' }[rol]}/dashboard`);
+      await abrir();
+      // También funciona si ya se está en la página, más arriba.
+      await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0, 0); });
+      await abrir();
+      await contexto.close();
+    });
+  }
+
   test('E2E-52 el titular cambia su contraseña y vuelve a ingresar con la nueva', async ({ browser }) => {
     test.setTimeout(CON_LOGIN);
     const vecino = await registrarVecinoE2E('2');

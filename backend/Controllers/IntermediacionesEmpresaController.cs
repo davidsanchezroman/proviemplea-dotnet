@@ -64,6 +64,19 @@ public sealed class IntermediacionesEmpresaController : ControllerBase
     public async Task<ActionResult> CambiarEtapa(int id, [FromBody] CambiarEtapaEmpresaDto dto, CancellationToken ct) =>
         this.Responder(await _intermediacion.CambiarEtapaEmpresaAsync(User.Id(), id, dto, ct), Ok);
 
+    /// <summary>Contacto del talento que la OMIL compartió al derivar; cada consulta queda registrada.</summary>
+    /// <response code="403">No se compartió, el caso terminó o el talento retiró su autorización.</response>
+    /// <response code="404">La solicitud no es de la empresa.</response>
+    [HttpGet("{id:int}/contacto")]
+    [ProducesResponseType(typeof(ContactoTalentoDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ObtenerContacto(int id, CancellationToken ct)
+    {
+        Response.Headers.CacheControl = "no-store";
+        return this.Responder(await _intermediacion.ObtenerContactoEmpresaAsync(User.Id(), id, ct), Ok);
+    }
+
     /// <summary>Notas privadas de la empresa sobre el caso (no las ven la OMIL ni el vecino).</summary>
     [HttpGet("{id:int}/notas")]
     [ProducesResponseType(typeof(IReadOnlyList<NotaInternaDto>), StatusCodes.Status200OK)]

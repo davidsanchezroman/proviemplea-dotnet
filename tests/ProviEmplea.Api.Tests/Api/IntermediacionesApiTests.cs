@@ -303,6 +303,32 @@ public sealed class IntermediacionesApiTests : IDisposable
         Assert.Equal(HttpStatusCode.Created, (await empresa.PostAsJsonAsync(RutaEmpresa, SolicitudBody())).StatusCode);
     }
 
+    // Entrada: un caso que descarta la empresa y otro que cierra la OMIL. Acción: listar la bandeja.
+    // Resultado: ambos quedan CerradoSinColocacion, pero solo el primero figura como descartado (T-08).
+    [Fact]
+    public async Task Bandeja_distingue_el_descarte_de_la_empresa_del_cierre_omil()
+    {
+        using var empresa = await EmpresaAsync();
+        using var admin = await AdminAsync();
+        const string motivo = "El perfil no calza con el turno requerido.";
+        var descartada = await CrearSolicitudAsync(empresa);
+        await DerivarAsync(admin, descartada);
+        (await empresa.PatchAsJsonAsync($"{RutaEmpresa}/{descartada}/etapa",
+            new { etapa = "NoSeleccionado", motivoCierre = motivo })).EnsureSuccessStatusCode();
+        var cerrada = await CrearSolicitudAsync(empresa);
+        await DerivarAsync(admin, cerrada);
+        (await admin.PatchAsJsonAsync($"/api/omil/intermediaciones/{cerrada}/estado",
+            new { estado = "CerradoSinColocacion", observacion = "Se finaliza el caso.", motivoCierre = motivo })).EnsureSuccessStatusCode();
+
+        var pagina = await admin.GetFromJsonAsync<JsonElement>("/api/omil/intermediaciones");
+        var porId = pagina.GetProperty("solicitudes").GetProperty("resultados").EnumerateArray()
+            .ToDictionary(s => s.GetProperty("id").GetInt32());
+
+        Assert.All(porId.Values, s => Assert.Equal("CerradoSinColocacion", s.GetProperty("estado").GetString()));
+        Assert.True(porId[descartada].GetProperty("descartadoPorEmpresa").GetBoolean());
+        Assert.False(porId[cerrada].GetProperty("descartadoPorEmpresa").GetBoolean());
+    }
+
     // Entrada: nota de la empresa dueña del caso. Acción: leerla como otra empresa, la OMIL y el vecino.
     // Resultado: solo la empresa dueña la ve; las demás reciben 404 o no la encuentran en sus vistas.
     [Fact]

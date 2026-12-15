@@ -186,6 +186,39 @@ public sealed class EmpresasApiTests : IDisposable
         Assert.Equal("76123456-0", cuerpo.GetProperty("rutEmpresa").GetString()); // el RUT no cambia
     }
 
+    // Entrada: administrador que edita el teléfono de contacto. Acción: PUT /api/empresas/me.
+    // Resultado: se guarda en el representante (el que ve la OMIL); ausente no lo cambia, vacío lo borra,
+    // un valor inválido da 400 y el reclutador no lo recibe.
+    [Fact]
+    public async Task Administrador_edita_el_telefono_de_contacto()
+    {
+        var admin = await AdminAndesAsync();
+        await admin.PostAsJsonAsync("/api/empresas/me/usuarios", Reclutador());
+        var reclutador = await _app.ClienteAutenticadoAsync("rrhh@andes.cl", Clave);
+        Task<HttpResponseMessage> Editar(string? telefono) => admin.PutAsJsonAsync("/api/empresas/me",
+            new { razonSocial = "Andes SpA", sectorIndustrialId = _rubroId, tipoEmpresa = "Mediana", telefono });
+        string? EnBd()
+        {
+            string? valor = null;
+            _app.EnBd(db => valor = db.Empresas.Select(e => e.Usuario.Telefono).Single());
+            return valor;
+        }
+
+        var guardado = await Json(await Editar("+56 9 8765 4321"));
+        Assert.Equal("+56 9 8765 4321", guardado.GetProperty("telefono").GetString());
+        Assert.Equal("+56 9 8765 4321", EnBd());
+        Assert.Equal(JsonValueKind.Null, (await Json(await reclutador.GetAsync("/api/empresas/me"))).GetProperty("telefono").ValueKind);
+
+        Assert.Equal(HttpStatusCode.OK, (await Editar(null)).StatusCode);
+        Assert.Equal("+56 9 8765 4321", EnBd());
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await Editar("llámame")).StatusCode);
+        Assert.Equal("+56 9 8765 4321", EnBd());
+
+        Assert.Equal(HttpStatusCode.OK, (await Editar("")).StatusCode);
+        Assert.Null(EnBd());
+    }
+
     // Entrada: administrador con reseña y modalidad. Acción: PUT /api/empresas/me.
     // Resultado: se guardan y TipoEmpresa sigue funcionando; una modalidad fuera del dominio da 400 (T-01).
     [Fact]

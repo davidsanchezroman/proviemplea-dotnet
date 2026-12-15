@@ -9,7 +9,8 @@ namespace ProviEmplea.Services;
 
 public sealed class AntecedentesService : IAntecedentesService
 {
-    private const string MensajeSinPerfil = "Primero debes crear tu perfil profesional.";
+    private const string MensajeSinPerfil = "Primero debes crear el perfil profesional.";
+    private const string MensajeNoHabilitada = "La cuenta no está habilitada.";
     private readonly ApplicationDbContext _db;
     private readonly IAuditoriaDatosService _auditoria;
 
@@ -20,10 +21,10 @@ public sealed class AntecedentesService : IAntecedentesService
     }
 
     public async Task<Resultado<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>> ListarEstudiosAsync(
-        int usuarioId, CancellationToken ct = default)
+        int usuarioId, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>.NoEncontrado(MensajeSinPerfil);
 
         var estudios = await _db.AntecedentesEducacionales.AsNoTracking()
@@ -31,15 +32,15 @@ public sealed class AntecedentesService : IAntecedentesService
             .OrderByDescending(a => a.FechaInicio).ThenByDescending(a => a.Id)
             .Select(a => ARespuesta(a))
             .ToListAsync(ct);
-        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "EstudiosPerfil", perfilId.ToString(), "GestionCV", ct);
+        await _auditoria.RegistrarCvAsync(usuarioId, adminId, "ConsultaPropia", "EstudiosPerfil", perfilId.ToString(), ct);
         return Resultado<IReadOnlyList<AntecedenteEducacionalRespuestaDto>>.Ok(estudios);
     }
 
     public async Task<Resultado<AntecedenteEducacionalRespuestaDto>> CrearEstudioAsync(
-        int usuarioId, AntecedenteEducacionalDto dto, CancellationToken ct = default)
+        int usuarioId, AntecedenteEducacionalDto dto, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<AntecedenteEducacionalRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<AntecedenteEducacionalRespuestaDto>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<AntecedenteEducacionalRespuestaDto>.NoEncontrado(MensajeSinPerfil);
         if (DetectorPii.Detectar(dto.Titulo, estado.NombreCompleto) is { } motivo)
             return Resultado<AntecedenteEducacionalRespuestaDto>.Invalido(nameof(dto.Titulo),
@@ -57,15 +58,15 @@ public sealed class AntecedentesService : IAntecedentesService
         };
         _db.AntecedentesEducacionales.Add(estudio);
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Creacion", "Estudio", estudio.Id, ct);
+        await AuditarAsync(usuarioId, "Creacion", "Estudio", estudio.Id, adminId, ct);
         return Resultado<AntecedenteEducacionalRespuestaDto>.Ok(ARespuesta(estudio));
     }
 
     public async Task<Resultado<AntecedenteEducacionalRespuestaDto>> ActualizarEstudioAsync(
-        int usuarioId, int id, AntecedenteEducacionalDto dto, CancellationToken ct = default)
+        int usuarioId, int id, AntecedenteEducacionalDto dto, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<AntecedenteEducacionalRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<AntecedenteEducacionalRespuestaDto>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<AntecedenteEducacionalRespuestaDto>.NoEncontrado(MensajeSinPerfil);
         if (DetectorPii.Detectar(dto.Titulo, estado.NombreCompleto) is { } motivo)
             return Resultado<AntecedenteEducacionalRespuestaDto>.Invalido(nameof(dto.Titulo),
@@ -82,14 +83,14 @@ public sealed class AntecedentesService : IAntecedentesService
         estudio.FechaTermino = dto.FechaTermino;
         estudio.EnCurso = dto.EnCurso;
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Rectificacion", "Estudio", estudio.Id, ct);
+        await AuditarAsync(usuarioId, "Rectificacion", "Estudio", estudio.Id, adminId, ct);
         return Resultado<AntecedenteEducacionalRespuestaDto>.Ok(ARespuesta(estudio));
     }
 
-    public async Task<Resultado<bool>> EliminarEstudioAsync(int usuarioId, int id, CancellationToken ct = default)
+    public async Task<Resultado<bool>> EliminarEstudioAsync(int usuarioId, int id, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<bool>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<bool>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<bool>.NoEncontrado(MensajeSinPerfil);
 
         var estudio = await _db.AntecedentesEducacionales
@@ -98,15 +99,15 @@ public sealed class AntecedentesService : IAntecedentesService
 
         _db.AntecedentesEducacionales.Remove(estudio);
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Eliminacion", "Estudio", estudio.Id, ct);
+        await AuditarAsync(usuarioId, "Eliminacion", "Estudio", estudio.Id, adminId, ct);
         return Resultado<bool>.Ok(true);
     }
 
     public async Task<Resultado<IReadOnlyList<ExperienciaLaboralRespuestaDto>>> ListarExperienciasAsync(
-        int usuarioId, CancellationToken ct = default)
+        int usuarioId, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<IReadOnlyList<ExperienciaLaboralRespuestaDto>>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<IReadOnlyList<ExperienciaLaboralRespuestaDto>>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<IReadOnlyList<ExperienciaLaboralRespuestaDto>>.NoEncontrado(MensajeSinPerfil);
 
         var experiencias = await _db.ExperienciasLaborales.AsNoTracking()
@@ -114,15 +115,15 @@ public sealed class AntecedentesService : IAntecedentesService
             .OrderByDescending(a => a.FechaInicio).ThenByDescending(a => a.Id)
             .Select(a => ARespuesta(a))
             .ToListAsync(ct);
-        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "ExperienciasPerfil", perfilId.ToString(), "GestionCV", ct);
+        await _auditoria.RegistrarCvAsync(usuarioId, adminId, "ConsultaPropia", "ExperienciasPerfil", perfilId.ToString(), ct);
         return Resultado<IReadOnlyList<ExperienciaLaboralRespuestaDto>>.Ok(experiencias);
     }
 
     public async Task<Resultado<ExperienciaLaboralRespuestaDto>> CrearExperienciaAsync(
-        int usuarioId, ExperienciaLaboralDto dto, CancellationToken ct = default)
+        int usuarioId, ExperienciaLaboralDto dto, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<ExperienciaLaboralRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<ExperienciaLaboralRespuestaDto>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<ExperienciaLaboralRespuestaDto>.NoEncontrado(MensajeSinPerfil);
         var errorPii = ValidarTextoVisible(dto.Cargo, dto.Empresa, dto.Descripcion, estado.NombreCompleto);
         if (errorPii is not null) return Resultado<ExperienciaLaboralRespuestaDto>.Invalido(errorPii.Value.Campo, errorPii.Value.Mensaje);
@@ -139,15 +140,15 @@ public sealed class AntecedentesService : IAntecedentesService
         };
         _db.ExperienciasLaborales.Add(experiencia);
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Creacion", "Experiencia", experiencia.Id, ct);
+        await AuditarAsync(usuarioId, "Creacion", "Experiencia", experiencia.Id, adminId, ct);
         return Resultado<ExperienciaLaboralRespuestaDto>.Ok(ARespuesta(experiencia));
     }
 
     public async Task<Resultado<ExperienciaLaboralRespuestaDto>> ActualizarExperienciaAsync(
-        int usuarioId, int id, ExperienciaLaboralDto dto, CancellationToken ct = default)
+        int usuarioId, int id, ExperienciaLaboralDto dto, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<ExperienciaLaboralRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<ExperienciaLaboralRespuestaDto>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<ExperienciaLaboralRespuestaDto>.NoEncontrado(MensajeSinPerfil);
         var errorPii = ValidarTextoVisible(dto.Cargo, dto.Empresa, dto.Descripcion, estado.NombreCompleto);
         if (errorPii is not null) return Resultado<ExperienciaLaboralRespuestaDto>.Invalido(errorPii.Value.Campo, errorPii.Value.Mensaje);
@@ -163,14 +164,14 @@ public sealed class AntecedentesService : IAntecedentesService
         experiencia.FechaTermino = dto.FechaTermino;
         experiencia.ActualmenteTrabajando = dto.ActualmenteTrabajando;
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Rectificacion", "Experiencia", experiencia.Id, ct);
+        await AuditarAsync(usuarioId, "Rectificacion", "Experiencia", experiencia.Id, adminId, ct);
         return Resultado<ExperienciaLaboralRespuestaDto>.Ok(ARespuesta(experiencia));
     }
 
-    public async Task<Resultado<bool>> EliminarExperienciaAsync(int usuarioId, int id, CancellationToken ct = default)
+    public async Task<Resultado<bool>> EliminarExperienciaAsync(int usuarioId, int id, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<bool>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<bool>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<bool>.NoEncontrado(MensajeSinPerfil);
 
         var experiencia = await _db.ExperienciasLaborales
@@ -179,15 +180,15 @@ public sealed class AntecedentesService : IAntecedentesService
 
         _db.ExperienciasLaborales.Remove(experiencia);
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Eliminacion", "Experiencia", experiencia.Id, ct);
+        await AuditarAsync(usuarioId, "Eliminacion", "Experiencia", experiencia.Id, adminId, ct);
         return Resultado<bool>.Ok(true);
     }
 
     public async Task<Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>> ListarCursosAsync(
-        int usuarioId, CancellationToken ct = default)
+        int usuarioId, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>.NoEncontrado(MensajeSinPerfil);
 
         var cursos = await _db.CursosComplementarios.AsNoTracking()
@@ -195,15 +196,15 @@ public sealed class AntecedentesService : IAntecedentesService
             .OrderByDescending(c => c.AnioObtencion).ThenBy(c => c.Id)
             .Select(c => ARespuesta(c))
             .ToListAsync(ct);
-        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "CursosPerfil", perfilId.ToString(), "GestionCV", ct);
+        await _auditoria.RegistrarCvAsync(usuarioId, adminId, "ConsultaPropia", "CursosPerfil", perfilId.ToString(), ct);
         return Resultado<IReadOnlyList<CursoComplementarioRespuestaDto>>.Ok(cursos);
     }
 
     public async Task<Resultado<CursoComplementarioRespuestaDto>> CrearCursoAsync(
-        int usuarioId, CursoComplementarioDto dto, CancellationToken ct = default)
+        int usuarioId, CursoComplementarioDto dto, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<CursoComplementarioRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<CursoComplementarioRespuestaDto>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<CursoComplementarioRespuestaDto>.NoEncontrado(MensajeSinPerfil);
         if (DetectorPii.Detectar(dto.Nombre, estado.NombreCompleto) is { } motivo)
             return Resultado<CursoComplementarioRespuestaDto>.Invalido(nameof(dto.Nombre),
@@ -217,15 +218,15 @@ public sealed class AntecedentesService : IAntecedentesService
         };
         _db.CursosComplementarios.Add(curso);
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Creacion", "CursoComplementario", curso.Id, ct);
+        await AuditarAsync(usuarioId, "Creacion", "CursoComplementario", curso.Id, adminId, ct);
         return Resultado<CursoComplementarioRespuestaDto>.Ok(ARespuesta(curso));
     }
 
     public async Task<Resultado<CursoComplementarioRespuestaDto>> ActualizarCursoAsync(
-        int usuarioId, int id, CursoComplementarioDto dto, CancellationToken ct = default)
+        int usuarioId, int id, CursoComplementarioDto dto, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<CursoComplementarioRespuestaDto>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<CursoComplementarioRespuestaDto>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<CursoComplementarioRespuestaDto>.NoEncontrado(MensajeSinPerfil);
         if (DetectorPii.Detectar(dto.Nombre, estado.NombreCompleto) is { } motivo)
             return Resultado<CursoComplementarioRespuestaDto>.Invalido(nameof(dto.Nombre),
@@ -238,14 +239,14 @@ public sealed class AntecedentesService : IAntecedentesService
         curso.Nombre = dto.Nombre.Trim();
         curso.AnioObtencion = dto.AnioObtencion;
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Rectificacion", "CursoComplementario", curso.Id, ct);
+        await AuditarAsync(usuarioId, "Rectificacion", "CursoComplementario", curso.Id, adminId, ct);
         return Resultado<CursoComplementarioRespuestaDto>.Ok(ARespuesta(curso));
     }
 
-    public async Task<Resultado<bool>> EliminarCursoAsync(int usuarioId, int id, CancellationToken ct = default)
+    public async Task<Resultado<bool>> EliminarCursoAsync(int usuarioId, int id, CancellationToken ct = default, int? adminId = null)
     {
         var estado = await ObtenerEstadoPerfilAsync(usuarioId, ct);
-        if (!estado.Habilitado) return Resultado<bool>.Prohibido("Tu cuenta no está habilitada.");
+        if (!estado.Habilitado) return Resultado<bool>.Prohibido(MensajeNoHabilitada);
         if (estado.PerfilId is not { } perfilId) return Resultado<bool>.NoEncontrado(MensajeSinPerfil);
 
         var curso = await _db.CursosComplementarios
@@ -254,13 +255,12 @@ public sealed class AntecedentesService : IAntecedentesService
 
         _db.CursosComplementarios.Remove(curso);
         await _db.SaveChangesAsync(ct);
-        await AuditarAsync(usuarioId, "Eliminacion", "CursoComplementario", curso.Id, ct);
+        await AuditarAsync(usuarioId, "Eliminacion", "CursoComplementario", curso.Id, adminId, ct);
         return Resultado<bool>.Ok(true);
     }
 
-    private Task AuditarAsync(int usuarioId, string accion, string recurso, int recursoId, CancellationToken ct) =>
-        _auditoria.RegistrarAsync(
-            usuarioId, Roles.Vecino, accion, recurso, recursoId.ToString(), "GestionCV", ct);
+    private Task AuditarAsync(int usuarioId, string accion, string recurso, int recursoId, int? adminId, CancellationToken ct) =>
+        _auditoria.RegistrarCvAsync(usuarioId, adminId, accion, recurso, recursoId.ToString(), ct);
 
     private async Task<EstadoPerfil> ObtenerEstadoPerfilAsync(int usuarioId, CancellationToken ct)
     {

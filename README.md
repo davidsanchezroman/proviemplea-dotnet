@@ -121,7 +121,7 @@ Cuidados al probar:
 Navegador ──HTTP──> frontend (nginx, React)       puerto 3000
           ──JSON + JWT──> backend (.NET 8 Web API) puerto 5000 ──EF Core──> sqlserver (SQL Server 2019)
                                                     └── volumen comprobantes_data (PDF, PNG, JPG)
-db-init (sqlcmd) aplica las migraciones V1 a V25 y termina
+db-init (sqlcmd) aplica las migraciones V1 a V27 y termina
 ```
 
 La API sigue tres capas: los controladores reciben y validan la petición y revisan el rol; los servicios (`I*Service`, registrados en `Program.cs`) aplican las reglas de negocio; `ApplicationDbContext` lee y escribe en la base. Los DTO definen qué datos entran y salen, de modo que las entidades nunca se exponen.
@@ -136,21 +136,38 @@ Algunas decisiones que conviene conocer antes de tocar el código:
 
 Los diagramas C4 (niveles 1 a 3), el modelo entidad-relación y el esquema físico están en el informe final del proyecto.
 
+## Despliegue en Azure
+
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
+
+Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Bash.
+
+| Paso | Comando | Qué hace |
+|---|---|---|
+| 1 | `bash infra/desplegar.sh comprobar` | Revisa la cuenta y genera los secretos en `infra/secretos.env` (no se versiona) |
+| 2 | `bash infra/desplegar.sh simular` | Muestra los recursos que se crearían |
+| 3 | `bash infra/desplegar.sh base` | Crea registro, base de datos, almacenamiento y entorno |
+| 4 | `bash infra/desplegar.sh migrar` | Aplica las migraciones y crea la cuenta de la API, sin permisos de administrador |
+| 5 | `bash infra/desplegar.sh apps` | Publica y despliega la API y la web |
+
+`bash infra/desplegar.sh borrar` elimina todo el piloto. Para ahorrar crédito, la web, la API y la base se suspenden sin uso: el primer acceso puede tardar cerca de un minuto. Si la base agota la cuota gratuita del mes, queda en pausa hasta el mes siguiente.
+
 ## Estructura del repositorio
 
 | Carpeta | Contenido |
 |---|---|
 | `backend/` | Web API: `Controllers` → `Services` → `Data`, con `DTOs`, `Models` y `Validation`. Ejemplos de peticiones en los archivos `.http` |
-| `database/` | Migraciones `V1` a `V25`, `migrate.sh` y pruebas de integridad en `tests/` |
+| `database/` | Migraciones `V1` a `V27`, `migrate.sh` y pruebas de integridad en `tests/` |
 | `frontend/` | Interfaz React. Cliente HTTP en `src/services/api.js`, sesión en `src/context/AuthContext.jsx`, rutas protegidas con `components/layout/PrivateRoute.jsx` |
 | `tests/` | Pruebas xUnit de la API (`ProviEmplea.Api.Tests`), carga (`carga/`) y seguridad (`seguridad/`) |
 | `e2e/` | Pruebas de navegador con Playwright |
 | `demo/` | Carga y limpieza de datos de demostración |
+| `infra/` | Infraestructura del piloto en Azure (Bicep) y script de despliegue |
 | `docker-compose.yml` | `sqlserver` → `db-init` → `backend`, más `frontend` |
 
 ## Documentación de la API
 
-En `Development`, Swagger documenta los 79 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
+En `Development`, Swagger documenta los 103 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
 
 | Grupo | Rutas principales | Rol |
 |---|---|---|
@@ -167,7 +184,8 @@ Hay ejemplos listos para usar en `backend/perfil-ciego.http`, `backend/solicitud
 
 - Registrarse exige aceptar el tratamiento de datos. Sin ese consentimiento vigente, el vecino no aparece en la vitrina y la empresa no puede buscar.
 - El dato de discapacidad (Ley 21.015) es sensible: requiere un consentimiento aparte y voluntario, y sin él la vitrina no lo muestra.
-- La empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. El CV ciego completo solo se entrega con el caso en gestión o derivado, y cada lectura queda auditada.
+- En la búsqueda la empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. Al derivar un caso, la OMIL puede compartir nombre, correo y teléfono (nunca el RUN) si el vecino dio esa autorización aparte, voluntaria y revocable. También puede compartirlo después, en un caso ya derivado. Si la persona no tiene clave propia, firma la autorización en la oficina y la OMIL la registra en su ficha con el respaldo del documento. La empresa los ve solo en ese caso y mientras siga derivado; el vecino recibe un aviso y cada consulta queda en `AuditoriaAccesoDatos`. No se envían por correo.
+- El CV ciego completo solo se entrega con el caso en gestión o derivado, y cada lectura queda auditada.
 - El titular puede revisar, corregir, descargar y pedir la eliminación de sus datos desde "Privacidad y datos".
 - **Los textos de la política y de los consentimientos son provisionales.** La OMIL y el área jurídica municipal deben entregar la versión final. Mientras tanto, la API se niega a arrancar en `Production`: es intencional.
 
@@ -190,6 +208,6 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 
 - Verificación por correo de la cuenta de empresa: no hay servidor de correo configurado.
 - Mensajería: el vecino todavía no participa en los mensajes del caso y falta un contador global de no leídos.
-- Despliegue en la nube y pipeline de integración continua: decisión pendiente del equipo.
+- Despliegue en Azure: infraestructura en `infra/`; entorno de prueba publicado el 12/12/2026. La instalación final será en servidores de la OMIL y requiere permitir almacenamiento local de archivos fuera de `Development`. No hay pipeline de integración continua.
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.

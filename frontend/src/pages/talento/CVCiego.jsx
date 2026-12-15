@@ -346,8 +346,8 @@ const CVCiego = () => {
                   flex items-start gap-3">
                                     <Lock className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
                                     <p className="text-xs text-indigo-700 leading-relaxed">
-                                        <strong>Privacidad:</strong> La OMIL gestiona la intermediación. La API no entrega
-                                        tu nombre, correo ni teléfono a las empresas.
+                                        <strong>Privacidad:</strong> El CV ciego no incluye tu nombre, correo ni teléfono.
+                                        La OMIL solo puede entregarlos a una empresa a la que te derive, si lo autorizas.
                                     </p>
                                 </div>
                                     </>

@@ -33,6 +33,7 @@ const RegistroEmpresa = lazy(() => import('./pages/auth/RegistroEmpresa'));
 const RecuperarPassword = lazy(() => import('./pages/auth/RecuperarPassword'));
 const NuevoComprobante = lazy(() => import('./pages/auth/NuevoComprobante'));
 const PrivacidadCuenta = lazy(() => import('./pages/cuenta/PrivacidadCuenta'));
+const CambiarClaveTemporal = lazy(() => import('./pages/cuenta/CambiarClaveTemporal'));
 
 // Talento
 const DashboardTalento = lazy(() => import('./pages/talento/DashboardTalento'));
@@ -58,8 +59,11 @@ const HistorialSolicitudes = lazy(() => import('./pages/empresa/HistorialSolicit
 const DashboardAdmin = lazy(() => import('./pages/admin/DashboardAdmin'));
 const GestionTalentos = lazy(() => import('./pages/admin/GestionTalentos'));
 const DetalleTalentoAdmin = lazy(() => import('./pages/admin/DetalleTalentoAdmin'));
+const PerfilTalentoAdmin = lazy(() => import('./pages/admin/PerfilTalentoAdmin'));
+const NuevoTalentoAdmin = lazy(() => import('./pages/admin/NuevoTalentoAdmin'));
 const GestionEmpresas = lazy(() => import('./pages/admin/GestionEmpresas'));
 const DetalleEmpresa = lazy(() => import('./pages/admin/DetalleEmpresa'));
+const NuevaEmpresaAdmin = lazy(() => import('./pages/admin/NuevaEmpresaAdmin'));
 const SeguimientoProcesos = lazy(() => import('./pages/admin/SeguimientoProcesos'));
 const Estadisticas = lazy(() => import('./pages/admin/Estadisticas'));
 const Exportacion = lazy(() => import('./pages/admin/Exportacion'));
@@ -83,6 +87,7 @@ function App() {
             <Route path="/acceso-denegado" element={<AccesoDenegado />} />
 
             {/* Datos personales */}
+            <Route path="/cambiar-clave" element={<CambiarClaveTemporal />} />
             <Route path="/cuenta/privacidad" element={
               <PrivateRoute><PrivacidadCuenta /></PrivateRoute>} />
 
@@ -135,8 +140,14 @@ function App() {
               <PrivateRoute roles={[ROLES.ADMIN]}><GestionTalentos /></PrivateRoute>} />
             <Route path="/admin/talentos/:id" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><DetalleTalentoAdmin /></PrivateRoute>} />
+            <Route path="/admin/talentos/nuevo" element={
+              <PrivateRoute roles={[ROLES.ADMIN]}><NuevoTalentoAdmin /></PrivateRoute>} />
+            <Route path="/admin/talentos/:id/perfil" element={
+              <PrivateRoute roles={[ROLES.ADMIN]}><PerfilTalentoAdmin /></PrivateRoute>} />
             <Route path="/admin/empresas" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><GestionEmpresas /></PrivateRoute>} />
+            <Route path="/admin/empresas/nueva" element={
+              <PrivateRoute roles={[ROLES.ADMIN]}><NuevaEmpresaAdmin /></PrivateRoute>} />
             <Route path="/admin/empresas/:id" element={
               <PrivateRoute roles={[ROLES.ADMIN]}><DetalleEmpresa /></PrivateRoute>} />
             <Route path="/admin/solicitudes" element={

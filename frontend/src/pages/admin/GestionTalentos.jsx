@@ -13,7 +13,7 @@ import Sidebar from '../../components/layout/Sidebar';
 import { adminService } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
 import {
-    Users, Search, CheckCircle, XCircle,
+    Users, UserPlus, Search, CheckCircle, XCircle,
     Clock, Eye, ChevronRight, Filter
 } from 'lucide-react';
 import { tablaMovil, cabeceraMovil, cuerpoMovil, filaMovil, celdaMovil, rotuloMovil } from '../../constants/tablaMovil';
@@ -68,7 +68,7 @@ const GestionTalentos = () => {
     };
 
     const talentosFiltrados = talentos.filter(t => {
-        const coincideBusqueda = (t.email || t.nombreCompleto || '').toLowerCase().includes(busqueda.toLowerCase());
+        const coincideBusqueda = `${t.nombreCompleto} ${t.run} ${t.email || ''}`.toLowerCase().includes(busqueda.toLowerCase());
         const coincideEstado = filtroEstado === 'Todos' || t.estadoValidacion === filtroEstado;
         return coincideBusqueda && coincideEstado;
     });
@@ -81,7 +81,7 @@ const GestionTalentos = () => {
                     <Sidebar />
                     <main className="flex-1 max-lg:min-w-0 max-lg:pb-20 space-y-6">
 
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <h1 className="text-2xl font-black" style={{ color: '#0F243E' }}>
                                     Gestión de Talentos
@@ -90,6 +90,9 @@ const GestionTalentos = () => {
                                     Valida y gestiona los perfiles de vecinos de Providencia.
                                 </p>
                             </div>
+                            <Link to="/admin/talentos/nuevo" className="inline-flex items-center gap-2 rounded-xl bg-[#287A96] px-4 py-2.5 text-sm font-bold text-white">
+                                <UserPlus className="h-4 w-4" aria-hidden="true" /> Crear nuevo talento
+                            </Link>
                         </div>
 
                         {/* Buscador y filtros */}
@@ -98,7 +101,7 @@ const GestionTalentos = () => {
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                                 <input type="text" value={busqueda}
                                     onChange={e => setBusqueda(e.target.value)}
-                                    placeholder="Buscar por correo..."
+                                    placeholder="Buscar por nombre, RUN o correo..."
                                     className="w-full pl-10 pr-4 py-2.5 text-sm border border-slate-200
                     rounded-xl outline-none focus:border-[#4198B4]" />
                             </div>
@@ -162,7 +165,7 @@ const GestionTalentos = () => {
                                                         </div>
                                                         <div className="max-lg:min-w-0">
                                                             <p className="text-sm font-bold text-slate-700">{talento.nombreCompleto}</p>
-                                                            <p className="text-xs text-slate-400 max-lg:break-all">{talento.email} · ID: {talento.id}</p>
+                                                            <p className="text-xs text-slate-400 max-lg:break-all">{talento.email || 'Sin correo'} · ID: {talento.id}</p>
                                                         </div>
                                                     </div>
                                                 </td>

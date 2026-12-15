@@ -47,25 +47,8 @@ public class PerfilController : ControllerBase
     [ProducesResponseType(typeof(PerfilProfesionalRespuestaDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(PerfilProfesionalRespuestaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<PerfilProfesionalRespuestaDto>> Guardar([FromBody] PerfilProfesionalDto dto, CancellationToken ct)
-    {
-        var resultado = await _perfilService.GuardarAsync(User.Id(), dto, ct);
-
-        if (resultado.UsuarioNoHabilitado)
-            return Problem("Tu cuenta no está habilitada para crear un perfil.", statusCode: StatusCodes.Status403Forbidden);
-
-        if (resultado.ErroresValidacion is not null)
-        {
-            foreach (var (campo, mensajes) in resultado.ErroresValidacion)
-                foreach (var mensaje in mensajes)
-                    ModelState.AddModelError(campo, mensaje);
-            return ValidationProblem(ModelState);
-        }
-
-        return resultado.Creado
-            ? StatusCode(StatusCodes.Status201Created, resultado.Perfil)
-            : Ok(resultado.Perfil);
-    }
+    public async Task<ActionResult<PerfilProfesionalRespuestaDto>> Guardar([FromBody] PerfilProfesionalDto dto, CancellationToken ct) =>
+        this.ResponderPerfil(await _perfilService.GuardarAsync(User.Id(), dto, ct));
 
     /// <summary>
     /// Vuelve a publicar el perfil en la vitrina después de un proceso que terminó en contratación

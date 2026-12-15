@@ -167,7 +167,7 @@ const DashboardAdmin = () => {
                                                 <div>
                                                     <p className="text-xs font-bold text-slate-700">{u.nombreCompleto}</p>
                                                     <p className="text-xs text-slate-400">
-                                                        {u.email} · {formatearFechaRelativa(u.fechaRegistro)}
+                                                        {u.email || 'Sin correo'} · {formatearFechaRelativa(u.fechaRegistro)}
                                                     </p>
                                                 </div>
                                             </div>

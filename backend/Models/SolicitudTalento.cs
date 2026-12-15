@@ -16,10 +16,14 @@ public class SolicitudTalento
     public bool ProcesoActivo { get; set; } = true;
     /// <summary>Avance que registra la empresa en un caso derivado (V23); se conserva al cerrar.</summary>
     public string? EtapaEmpresa { get; set; }
+    /// <summary>Cuándo y quién compartió el contacto del talento con la empresa (V27); null = no se compartió.</summary>
+    public DateTimeOffset? ContactoCompartidoUtc { get; set; }
+    public int? ContactoCompartidoPorId { get; set; }
 
     public Empresa Empresa { get; set; } = null!;
     public PerfilLaboral PerfilLaboral { get; set; } = null!;
     public Usuario? EjecutivoOmilAsignado { get; set; }
+    public Usuario? ContactoCompartidoPor { get; set; }
     public ICollection<BitacoraIntermediacion> Bitacora { get; set; } = new List<BitacoraIntermediacion>();
     public ICollection<NotaInternaEmpresa> NotasInternas { get; set; } = new List<NotaInternaEmpresa>();
     public ICollection<MensajeIntermediacion> Mensajes { get; set; } = new List<MensajeIntermediacion>();

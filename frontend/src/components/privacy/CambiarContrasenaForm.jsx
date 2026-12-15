@@ -6,7 +6,8 @@
 // tener entre 8 y 128 caracteres y ser distinta (lo valida también la API).
 // =============================================
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { CheckCircle, KeyRound, Loader2 } from 'lucide-react';
 import { privacidadService } from '../../services/api';
 
@@ -28,12 +29,22 @@ const validar = ({ contrasenaActual, contrasenaNueva, confirmacion }) => {
     return errores;
 };
 
-const CambiarContrasenaForm = () => {
+const CambiarContrasenaForm = ({ alCambiar }) => {
     const [form, setForm] = useState(VACIO);
     const [errores, setErrores] = useState({});
     const [error, setError] = useState('');
     const [listo, setListo] = useState(false);
     const [guardando, setGuardando] = useState(false);
+    const seccionRef = useRef(null);
+    const { hash, key } = useLocation();
+
+    // El menú de usuario enlaza a #cambiar-contrasena. El formulario aparece después de cargar
+    // los datos de la página, así que el navegador no puede desplazarse solo.
+    useEffect(() => {
+        if (hash !== '#cambiar-contrasena') return;
+        seccionRef.current?.scrollIntoView({ block: 'center' });
+        seccionRef.current?.querySelector('input')?.focus({ preventScroll: true });
+    }, [hash, key]);
 
     const cambiar = (e) => {
         setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -54,6 +65,7 @@ const CambiarContrasenaForm = () => {
             });
             setForm(VACIO);
             setListo(true);
+            alCambiar?.();
         } catch (err) {
             const data = err.response?.data;
             const api = data?.errors ?? {};
@@ -70,7 +82,7 @@ const CambiarContrasenaForm = () => {
     };
 
     return (
-        <section aria-labelledby="titulo-contrasena" className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+        <section ref={seccionRef} id="cambiar-contrasena" aria-labelledby="titulo-contrasena" className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
                 <KeyRound className="h-5 w-5 text-[#287A96]" aria-hidden="true" />
                 <h2 id="titulo-contrasena" className="font-bold text-[#0F243E]">Cambiar contraseña</h2>

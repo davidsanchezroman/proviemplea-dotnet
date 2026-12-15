@@ -22,17 +22,17 @@ public class PerfilService : IPerfilService
         _auditoria = auditoria;
     }
 
-    public async Task<PerfilProfesionalRespuestaDto?> ObtenerAsync(int usuarioId, CancellationToken ct = default)
+    public async Task<PerfilProfesionalRespuestaDto?> ObtenerAsync(int usuarioId, CancellationToken ct = default, int? adminId = null)
     {
         var perfil = await _db.PerfilesLaborales.AsNoTracking()
             .Include(p => p.IdiomasPerfil)
             .SingleOrDefaultAsync(p => p.UsuarioId == usuarioId, ct);
         if (perfil is not null)
-            await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "ConsultaPropia", "Perfil", perfil.Id.ToString(), "GestionCV", ct);
+            await _auditoria.RegistrarCvAsync(usuarioId, adminId, "ConsultaPropia", "Perfil", perfil.Id.ToString(), ct);
         return perfil is null ? null : ARespuesta(perfil);
     }
 
-    public async Task<ResultadoPerfil> GuardarAsync(int usuarioId, PerfilProfesionalDto dto, CancellationToken ct = default)
+    public async Task<ResultadoPerfil> GuardarAsync(int usuarioId, PerfilProfesionalDto dto, CancellationToken ct = default, int? adminId = null)
     {
         // El token puede seguir vigente después de desactivar la cuenta: se revisa en la BD.
         var usuario = await _db.Usuarios.AsNoTracking()
@@ -90,7 +90,7 @@ public class PerfilService : IPerfilService
         perfil.FechaActualizacion = _reloj.GetUtcNow().UtcDateTime;
 
         await _db.SaveChangesAsync(ct);
-        await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "Modificacion", "Perfil", perfil.Id.ToString(), "GestionCV", ct);
+        await _auditoria.RegistrarCvAsync(usuarioId, adminId, "Modificacion", "Perfil", perfil.Id.ToString(), ct);
         return ResultadoPerfil.Ok(ARespuesta(perfil), creado);
     }
 
@@ -156,7 +156,7 @@ public class PerfilService : IPerfilService
             : texto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
     public async Task<Resultado<DisponibilidadPerfilDto>> CambiarDisponibilidadAsync(
-        int usuarioId, bool disponible, CancellationToken ct = default)
+        int usuarioId, bool disponible, CancellationToken ct = default, int? adminId = null)
     {
         if (!disponible)
             return Resultado<DisponibilidadPerfilDto>.Invalido(
@@ -173,12 +173,24 @@ public class PerfilService : IPerfilService
             // La contratación la registró la OMIL; queda constancia de que el vecino la dejó sin efecto.
             perfil.FechaContratacionUtc = null;
             perfil.FechaActualizacion = _reloj.GetUtcNow().UtcDateTime;
-            await _auditoria.RegistrarAsync(usuarioId, Roles.Vecino, "Modificacion", "Perfil",
-                perfil.Id.ToString(), "GestionCV", ct);
+            await _auditoria.RegistrarCvAsync(usuarioId, adminId, "Modificacion", "Perfil", perfil.Id.ToString(), ct);
             await _db.SaveChangesAsync(ct);
         }
         return Resultado<DisponibilidadPerfilDto>.Ok(
             new DisponibilidadPerfilDto(perfil.FechaContratacionUtc is null, perfil.FechaContratacionUtc));
+    }
+
+    public async Task<Resultado<bool>> VerificarAccesoOmilAsync(int vecinoId, CancellationToken ct = default)
+    {
+        var activo = await _db.Usuarios
+            .Where(u => u.Id == vecinoId && u.TipoUsuario == Roles.Vecino)
+            .Select(u => (bool?)u.Activo)
+            .SingleOrDefaultAsync(ct);
+        if (activo is null) return Resultado<bool>.NoEncontrado("No existe un vecino con ese id.");
+        if (activo == false) return Resultado<bool>.Prohibido("La cuenta está bloqueada para cambios.");
+        return await ConsentimientoVigenteAsync(vecinoId, TiposConsentimiento.DatosPersonales, ct)
+            ? Resultado<bool>.Ok(true)
+            : Resultado<bool>.Prohibido("El vecino no tiene vigente la autorización para tratar sus datos personales.");
     }
 
     private static string? TextoOpcional(string? texto) =>

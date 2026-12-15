@@ -47,7 +47,7 @@ const RegistroEmpresa = () => {
                 NombreCompleto: form.nombreCompleto,
                 Email: form.email,
                 Password: form.password,
-                Telefono: form.telefono,
+                Telefono: form.telefono.trim() || null,   // opcional: la API rechaza el texto vacío
                 RutEmpresa: form.rutEmpresa,
                 RazonSocial: form.razonSocial,
                 SectorIndustrialId: Number(form.sectorIndustrialId),

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { FaFacebook, FaInstagram, FaYoutube, FaXTwitter } from 'react-icons/fa6';
 import AccesibilidadWidget from '../components/ui/AccesibilidadWidget';
+import { CONTACTO_OMIL } from '../constants/contacto';
 
 // ── Carrusel ──
 const slides = [
@@ -386,7 +387,7 @@ const Landing = () => {
                         <div>
                             <h4 className="text-white font-semibold text-sm mb-4 uppercase tracking-wider">Contacto OMIL</h4>
                             <div className="space-y-3">
-                                {[{ icon: MapPin, text: 'Av. Pedro de Valdivia 924' }, { icon: Phone, text: '+56 2 2374 8900' }, { icon: Mail, text: 'empleo@providencia.cl' }].map(({ icon: Icon, text }) => (
+                                {[{ icon: MapPin, text: CONTACTO_OMIL.direccion }, { icon: Phone, text: CONTACTO_OMIL.telefono }, { icon: Mail, text: CONTACTO_OMIL.correo }].map(({ icon: Icon, text }) => (
                                     <div key={text} className="flex items-start gap-2.5 text-sm">
                                         <Icon className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#4198B4' }} />
                                         <span>{text}</span>

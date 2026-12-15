@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import IntermediacionDetalleDrawer from '../../components/admin/IntermediacionDetalleDrawer';
-import { ESTADOS_INTERMEDIACION, ETAPAS_EMPRESA } from '../../constants/api';
+import { DESCARTE_EMPRESA, ESTADOS_INTERMEDIACION, ETAPAS_EMPRESA } from '../../constants/api';
 import { intermediacionOmilService } from '../../services/api';
-import { mapearErrorApi } from '../../utils/intermediacion';
+import { esEstadoFinalIntermediacion, mapearErrorApi } from '../../utils/intermediacion';
 import { formatearFechaRelativa } from '../../utils/formatters';
 import {
     AlertCircle, AlertTriangle, BriefcaseBusiness, CheckCircle, ChevronLeft,
@@ -232,7 +232,7 @@ const SeguimientoProcesos = () => {
                             ) : (
                                 <div className="divide-y divide-slate-100">
                                     {solicitudes.map(solicitud => {
-                                        const status = ESTADOS_INTERMEDIACION[solicitud.estado];
+                                        const status = solicitud.descartadoPorEmpresa ? DESCARTE_EMPRESA : ESTADOS_INTERMEDIACION[solicitud.estado];
                                         return (
                                             <article key={solicitud.id} className="flex flex-col gap-4 p-4 transition hover:bg-slate-50 sm:p-5 lg:flex-row lg:items-center">
                                                 <div className="min-w-0 flex-1">
@@ -244,7 +244,7 @@ const SeguimientoProcesos = () => {
                                                         <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${status?.color || 'bg-slate-100 text-slate-700'}`}>
                                                             {status?.label || solicitud.estado}
                                                         </span>
-                                                        {solicitud.etapaEmpresa && (
+                                                        {solicitud.etapaEmpresa && !esEstadoFinalIntermediacion(solicitud.estado) && (
                                                             <span className="rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-bold text-sky-800">
                                                                 Empresa: {ETAPAS_EMPRESA[solicitud.etapaEmpresa]}
                                                             </span>

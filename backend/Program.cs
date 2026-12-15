@@ -1,7 +1,10 @@
 using System.Reflection;
 using System.Text;
 using System.Threading.RateLimiting;
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -20,19 +23,44 @@ var builder = WebApplication.CreateBuilder(args);
 if (builder.Environment.IsProduction() && (builder.Configuration["AllowedHosts"] ?? "*").Trim() == "*")
     throw new InvalidOperationException("Defina AllowedHosts con el dominio publicado; \"*\" no se admite en producción.");
 
-// 1. Configurar CORS para permitir comunicación con el Frontend React (Vite)
+// 1. Configurar CORS para el frontend permitido en cada entorno.
+var origenesCors = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if ((builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing")) && origenesCors.Length == 0)
+    origenesCors = ["http://localhost:5173", "http://localhost:3000"];
+
+if (origenesCors.Length == 0)
+    throw new InvalidOperationException("Defina Cors__AllowedOrigins para habilitar el acceso desde el frontend.");
+
+var origenesNormalizados = origenesCors.Select(origen =>
+{
+    if (!Uri.TryCreate(origen, UriKind.Absolute, out var uri)
+        || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
+        || uri.AbsolutePath != "/"
+        || !string.IsNullOrEmpty(uri.Query)
+        || !string.IsNullOrEmpty(uri.Fragment)
+        || !string.IsNullOrEmpty(uri.UserInfo)
+        || (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing") && uri.Scheme != Uri.UriSchemeHttps))
+    {
+        throw new InvalidOperationException($"Origen CORS inválido o no seguro: {origen}");
+    }
+
+    return uri.GetLeftPart(UriPartial.Authority);
+}).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp",
         policy => policy
-            .WithOrigins("http://localhost:5173", "http://localhost:3000") // Puertos comunes de React/Vite
+            .WithOrigins(origenesNormalizados)
             .AllowAnyMethod()
             .AllowAnyHeader());
 });
 
 // 2. Inyección de dependencias del DbContext
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    // Reintenta cortes breves: Azure SQL sin servidor rechaza conexiones mientras se reanuda.
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+        sql => sql.EnableRetryOnFailure()));
 
 // 3. Servicios de aplicación (capa Services)
 builder.Services.AddSingleton(TimeProvider.System);
@@ -55,7 +83,32 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<Usuario>, PasswordHasher<Usuario>>();
 builder.Services.Configure<AlmacenamientoOptions>(builder.Configuration.GetSection(AlmacenamientoOptions.Seccion));
-builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
+var proveedorAlmacenamiento = builder.Configuration["Almacenamiento:Proveedor"]
+    ?? (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing") ? "Local" : null);
+if (string.Equals(proveedorAlmacenamiento, "Local", StringComparison.OrdinalIgnoreCase))
+{
+    if (!builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
+        throw new InvalidOperationException("El almacenamiento local solo está permitido en Development o Testing.");
+    builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoLocalComprobantes>();
+}
+else if (string.Equals(proveedorAlmacenamiento, "AzureBlob", StringComparison.OrdinalIgnoreCase))
+{
+    var blobServiceUri = builder.Configuration["Almacenamiento:BlobServiceUri"];
+    var blobContenedor = builder.Configuration["Almacenamiento:BlobContenedor"];
+    if (!Uri.TryCreate(blobServiceUri, UriKind.Absolute, out var blobUri) || blobUri.Scheme != Uri.UriSchemeHttps)
+        throw new InvalidOperationException("Defina Almacenamiento__BlobServiceUri como una URL HTTPS válida.");
+    if (string.IsNullOrWhiteSpace(blobContenedor)
+        || !System.Text.RegularExpressions.Regex.IsMatch(blobContenedor, "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"))
+        throw new InvalidOperationException("Defina Almacenamiento__BlobContenedor con un nombre de contenedor válido.");
+
+    builder.Services.AddSingleton(new BlobServiceClient(blobUri, new DefaultAzureCredential()));
+    builder.Services.AddSingleton<IAlmacenamientoComprobantes, AlmacenamientoAzureBlobComprobantes>();
+}
+else
+{
+    throw new InvalidOperationException("Defina Almacenamiento__Proveedor como Local (solo Development) o AzureBlob.");
+}
+
 builder.Services.AddOptions<PrivacidadOptions>()
     .Bind(builder.Configuration.GetSection(PrivacidadOptions.Seccion))
     .Validate(o => !builder.Environment.IsProduction() || o.TienePoliticaDefinitiva,
@@ -93,9 +146,12 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
             OnTokenValidated = async contexto =>
             {
                 var db = contexto.HttpContext.RequestServices.GetRequiredService<ApplicationDbContext>();
-                var activa = int.TryParse(contexto.Principal?.FindFirst(TokenService.ClaimId)?.Value, out var id)
-                    && await db.Usuarios.AnyAsync(u => u.Id == id && u.Activo, contexto.HttpContext.RequestAborted);
-                if (!activa) contexto.Fail("La cuenta está desactivada.");
+                var cuenta = int.TryParse(contexto.Principal?.FindFirst(TokenService.ClaimId)?.Value, out var id)
+                    ? await db.Usuarios.Where(u => u.Id == id && u.Activo).Select(u => new { u.DebeCambiarClave })
+                        .SingleOrDefaultAsync(contexto.HttpContext.RequestAborted)
+                    : null;
+                if (cuenta is null) contexto.Fail("La cuenta está desactivada.");
+                else if (cuenta.DebeCambiarClave) contexto.HttpContext.Items[nameof(PermiteClaveTemporalAttribute)] = true;
             },
         };
     });
@@ -183,6 +239,20 @@ app.UseCors("AllowReactApp");
 // app.UseHttpsRedirection(); //comentada porque no se está usando HTTPS en desarrollo
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Con clave temporal (T-07) solo se puede ver la sesión y cambiar la clave: la regla vale en la API,
+// no solo en la pantalla que la pide.
+app.Use((contexto, siguiente) =>
+{
+    var endpoint = contexto.GetEndpoint();
+    return contexto.Items.ContainsKey(nameof(PermiteClaveTemporalAttribute))
+        && endpoint?.Metadata.GetMetadata<IAuthorizeData>() is not null
+        && endpoint.Metadata.GetMetadata<PermiteClaveTemporalAttribute>() is null
+        ? Results.Problem("Cambia tu contraseña temporal para usar la plataforma.",
+            statusCode: StatusCodes.Status403Forbidden, title: "Cambio de contraseña obligatorio").ExecuteAsync(contexto)
+        : siguiente();
+});
+
 app.UseRateLimiter(); // después de autenticar: el límite del cambio de contraseña usa la cuenta del token
 
 app.MapControllers();

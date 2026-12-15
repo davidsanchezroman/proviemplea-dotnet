@@ -38,12 +38,19 @@ export const ESTADOS_INTERMEDIACION = {
     CerradoSinColocacion: { label: 'Cerrada sin colocación', color: 'bg-slate-100 text-slate-700' },
 };
 
+// Cierre registrado por la empresa; se muestra a la OMIL en vez de "Cerrada sin colocación" (T-08).
+export const DESCARTE_EMPRESA = { label: 'No seleccionado por la empresa', color: 'bg-red-100 text-red-800' };
+
 // Avance que registra la empresa en un caso derivado (T-04). "No seleccionado" cierra el caso.
 export const ETAPAS_EMPRESA = {
     Contactado: 'Contactado',
     Entrevista: 'En entrevista',
     Seleccionado: 'Seleccionado (espera confirmación OMIL)',
 };
+
+// Modalidades de contratación del perfil de empresa (las valida la API).
+export const MODALIDADES_CONTRATACION = ['Contrato directo', 'EST', 'Outsourcing'];
+export const TIPOS_EMPRESA = ['Micro', 'Pequeña', 'Mediana', 'Grande', 'Sin fines de lucro', 'Pública'];
 
 // ── Jornadas laborales ──
 export const JORNADAS = [

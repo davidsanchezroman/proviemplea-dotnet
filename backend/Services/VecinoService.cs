@@ -62,8 +62,6 @@ public class VecinoService : IVecinoService
         if (await _db.Usuarios.AnyAsync(u => u.Run == run || u.Email == email, ct))
             return ResultadoRegistro.Falla(ErrorRegistro.CuentaExistente, MensajeCuentaExistente);
 
-        var nombreGuardado = await _almacenamiento.GuardarAsync(archivo, tipo, ct);
-
         var usuario = new Usuario
         {
             Run = run,
@@ -76,33 +74,17 @@ public class VecinoService : IVecinoService
             EstadoValidacion = EstadosValidacion.Pendiente,
         };
         usuario.PasswordHash = _hasher.HashPassword(usuario, dto.Password);
-        usuario.ComprobantesResidencia.Add(NuevoComprobante(archivo, tipo, nombreGuardado));
         usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
             usuario, TiposConsentimiento.DatosPersonales, true, "RegistroVecino", _privacidad, _reloj.GetUtcNow()));
 
-        _db.Usuarios.Add(usuario);
-        try
-        {
-            // Una sola llamada: usuario y comprobante se insertan en la misma transacción.
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2627 or 2601 })
-        {
-            // Otro registro con el mismo RUN o correo entró entre la verificación y el insert.
-            _almacenamiento.Eliminar(nombreGuardado);
+        if (!await GuardarNuevoAsync(usuario, archivo, tipo, ct))
             return ResultadoRegistro.Falla(ErrorRegistro.CuentaExistente, MensajeCuentaExistente);
-        }
-        catch
-        {
-            _almacenamiento.Eliminar(nombreGuardado);
-            throw;
-        }
 
         _logger.LogInformation("Vecino {UsuarioId} registrado en estado {Estado}", usuario.Id, usuario.EstadoValidacion);
 
         return ResultadoRegistro.Ok(new RegistroVecinoRespuestaDto(
             usuario.Id,
-            usuario.Email,
+            email,
             usuario.EstadoValidacion,
             "Registro recibido. La OMIL validará tu comprobante de residencia."));
     }
@@ -148,13 +130,128 @@ public class VecinoService : IVecinoService
         }
         catch
         {
-            _almacenamiento.Eliminar(nombreGuardado);
+            await _almacenamiento.EliminarAsync(nombreGuardado, CancellationToken.None);
             throw;
         }
 
         _logger.LogInformation("Vecino {UsuarioId} subió un comprobante nuevo tras el rechazo", usuario.Id);
-        return ResultadoRegistro.Ok(new RegistroVecinoRespuestaDto(usuario.Id, usuario.Email, usuario.EstadoValidacion,
+        return ResultadoRegistro.Ok(new RegistroVecinoRespuestaDto(usuario.Id, email, usuario.EstadoValidacion,
             "Comprobante recibido. La OMIL revisará tu cuenta nuevamente."));
+    }
+
+    public async Task<Resultado<AccesoEntregadoDto>> CrearPorOmilAsync(int adminId, AltaVecinoOmilDto dto, CancellationToken ct = default)
+    {
+        var run = RunChileno.Normalizar(dto.Run)!;
+        var email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim().ToLowerInvariant();
+
+        if (!await _db.Comunas.AnyAsync(c => c.Id == dto.ComunaId, ct))
+            return Resultado<AccesoEntregadoDto>.Invalido(nameof(dto.ComunaId), "La comuna indicada no existe.");
+        var (tipo, errorArchivo) = await ValidarComprobanteAsync(dto.Comprobante, ct);
+        if (tipo is null)
+            return Resultado<AccesoEntregadoDto>.Invalido(nameof(dto.Comprobante), errorArchivo!);
+
+        // A la OMIL sí se le dice cuál de los dos se repite: ya ve los datos de todas las cuentas.
+        if (await _db.Usuarios.AnyAsync(u => u.Run == run, ct))
+            return Resultado<AccesoEntregadoDto>.Conflicto("Ya existe una cuenta con ese RUN. Búscala en Gestión de Talentos.");
+        if (email is not null && await _db.Usuarios.AnyAsync(u => u.Email == email, ct))
+            return Resultado<AccesoEntregadoDto>.Conflicto("Ese correo ya lo usa otra cuenta.");
+
+        var usuario = new Usuario
+        {
+            Run = run,
+            NombreCompleto = dto.NombreCompleto.Trim(),
+            Email = email,
+            Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim(),
+            Direccion = string.IsNullOrWhiteSpace(dto.Direccion) ? null : dto.Direccion.Trim(),
+            ComunaId = dto.ComunaId,
+            TipoUsuario = Roles.Vecino,
+            EstadoValidacion = EstadosValidacion.Aprobada,   // el ejecutivo vio el comprobante
+            CreadoPorAdminId = adminId,
+        };
+        var clave = email is null ? null : ClaveTemporal.Asignar(usuario, _hasher);
+
+        var respaldo = dto.RespaldoConsentimiento.Trim();
+        usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
+            usuario, TiposConsentimiento.DatosPersonales, true, OrigenPresencial, _privacidad, _reloj.GetUtcNow(), respaldo));
+        if (dto.AceptaInclusion)
+            usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
+                usuario, TiposConsentimiento.InclusionLaboral, true, OrigenPresencial, _privacidad, _reloj.GetUtcNow(), respaldo));
+        if (dto.AceptaContactoEmpresas)
+            usuario.Consentimientos.Add(ConsentimientoFactory.Crear(
+                usuario, TiposConsentimiento.ContactoEmpresas, true, OrigenPresencial, _privacidad, _reloj.GetUtcNow(), respaldo));
+
+        if (!await GuardarNuevoAsync(usuario, dto.Comprobante, tipo, ct))
+            return Resultado<AccesoEntregadoDto>.Conflicto(MensajeCuentaExistente);
+
+        // Necesitan el id ya asignado. El autor quedó guardado con la cuenta (CreadoPorAdminId).
+        _db.ValidacionesCuenta.Add(new ValidacionCuenta
+        {
+            TipoCuenta = TiposCuenta.Vecino,
+            CuentaId = usuario.Id,
+            EstadoNuevo = EstadosValidacion.Aprobada,
+            Motivo = MotivoAltaPresencial,
+            AdminId = adminId,
+            Fecha = _reloj.GetUtcNow().UtcDateTime,
+        });
+        Auditar(adminId, "Creacion", "Vecino", usuario.Id);
+        await _db.SaveChangesAsync(ct);
+
+        _logger.LogInformation("Admin {AdminId} creó al vecino {UsuarioId} en atención presencial", adminId, usuario.Id);
+        return Resultado<AccesoEntregadoDto>.Ok(new AccesoEntregadoDto(usuario.Id, email, clave));
+    }
+
+    public async Task<Resultado<AccesoEntregadoDto>> EntregarAccesoAsync(int adminId, int vecinoId, CancellationToken ct = default)
+    {
+        var usuario = await _db.Usuarios.SingleOrDefaultAsync(u => u.Id == vecinoId && u.TipoUsuario == Roles.Vecino, ct);
+        if (usuario is null) return Resultado<AccesoEntregadoDto>.NoEncontrado("No existe un vecino con ese id.");
+        if (!usuario.Activo) return Resultado<AccesoEntregadoDto>.Prohibido("La cuenta está bloqueada para cambios.");
+        if (usuario.Email is null) return Resultado<AccesoEntregadoDto>.Conflicto("Agrega primero el correo de la persona.");
+        // Con clave propia no se reemplaza: permitiría a un ejecutivo entrar a la cuenta de otro.
+        if (usuario.PasswordHash is not null && !usuario.DebeCambiarClave)
+            return Resultado<AccesoEntregadoDto>.Conflicto("La persona ya tiene su propia contraseña.");
+
+        var clave = ClaveTemporal.Asignar(usuario, _hasher);
+        Auditar(adminId, "EntregaAcceso", "Credenciales", usuario.Id);
+        await _db.SaveChangesAsync(ct);
+        return Resultado<AccesoEntregadoDto>.Ok(new AccesoEntregadoDto(usuario.Id, usuario.Email, clave));
+    }
+
+    /// <summary>Origen del consentimiento firmado en la oficina.</summary>
+    public const string OrigenPresencial = "AtencionPresencialOMIL";
+    internal const string MotivoAltaPresencial = "Cuenta creada por la OMIL en atención presencial.";
+
+    private void Auditar(int adminId, string accion, string recurso, int vecinoId) =>
+        _db.AuditoriaAccesoDatos.Add(new AuditoriaAccesoDatos
+        {
+            ActorUsuarioId = adminId,
+            ActorRol = Roles.AdminOmil,
+            Accion = accion,
+            Recurso = recurso,
+            RecursoId = vecinoId.ToString(),
+            Finalidad = OrigenPresencial,
+            FechaUtc = _reloj.GetUtcNow().UtcDateTime,
+        });
+
+    /// <summary>
+    /// Guarda el archivo e inserta usuario, comprobante y consentimientos en una transacción. False si
+    /// otro registro con el mismo RUN o correo entró entre la verificación y el insert.
+    /// </summary>
+    private async Task<bool> GuardarNuevoAsync(Usuario usuario, IFormFile archivo, TipoArchivo tipo, CancellationToken ct)
+    {
+        var nombreGuardado = await _almacenamiento.GuardarAsync(archivo, tipo, ct);
+        usuario.ComprobantesResidencia.Add(NuevoComprobante(archivo, tipo, nombreGuardado));
+        _db.Usuarios.Add(usuario);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            await _almacenamiento.EliminarAsync(nombreGuardado, CancellationToken.None);
+            if (ex is DbUpdateException { InnerException: SqlException { Number: 2627 or 2601 } }) return false;
+            throw;
+        }
     }
 
     /// <summary>Tamaño y tipo real (por sus primeros bytes) del comprobante; mensaje de error si no sirve.</summary>

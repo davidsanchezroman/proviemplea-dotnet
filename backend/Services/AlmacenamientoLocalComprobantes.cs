@@ -5,14 +5,6 @@ namespace ProviEmplea.Services;
 /// <summary>Guarda comprobantes en disco (en Docker, un volumen persistente).</summary>
 public class AlmacenamientoLocalComprobantes : IAlmacenamientoComprobantes
 {
-    private static readonly TipoArchivo Pdf = new("application/pdf", ".pdf");
-    private static readonly TipoArchivo Png = new("image/png", ".png");
-    private static readonly TipoArchivo Jpeg = new("image/jpeg", ".jpg");
-
-    private static readonly byte[] FirmaPdf = "%PDF-"u8.ToArray();
-    private static readonly byte[] FirmaPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-    private static readonly byte[] FirmaJpeg = [0xFF, 0xD8, 0xFF];
-
     private readonly string _directorio;
 
     public AlmacenamientoLocalComprobantes(IOptions<AlmacenamientoOptions> options, IWebHostEnvironment env)
@@ -27,15 +19,7 @@ public class AlmacenamientoLocalComprobantes : IAlmacenamientoComprobantes
         var cabecera = new byte[8];
         await using var stream = archivo.OpenReadStream();
         var leidos = await stream.ReadAtLeastAsync(cabecera, cabecera.Length, throwOnEndOfStream: false, ct);
-        return IdentificarPorFirma(cabecera.AsSpan(0, leidos));
-    }
-
-    private static TipoArchivo? IdentificarPorFirma(ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.StartsWith(FirmaPdf)) return Pdf;
-        if (bytes.StartsWith(FirmaPng)) return Png;
-        if (bytes.StartsWith(FirmaJpeg)) return Jpeg;
-        return null;
+        return DetectorTipoArchivo.Identificar(cabecera.AsSpan(0, leidos));
     }
 
     public async Task<string> GuardarAsync(IFormFile archivo, TipoArchivo tipo, CancellationToken ct = default)
@@ -49,16 +33,20 @@ public class AlmacenamientoLocalComprobantes : IAlmacenamientoComprobantes
         return nombre;
     }
 
-    public Stream? AbrirLectura(string nombreArchivo)
+    public Task<Stream?> AbrirLecturaAsync(string nombreArchivo, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         // GetFileName descarta cualquier ruta: solo se leen archivos del directorio de comprobantes.
         var ruta = Path.Combine(_directorio, Path.GetFileName(nombreArchivo));
-        return File.Exists(ruta) ? new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
+        Stream? stream = File.Exists(ruta) ? new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
+        return Task.FromResult(stream);
     }
 
-    public void Eliminar(string nombreArchivo)
+    public Task EliminarAsync(string nombreArchivo, CancellationToken ct = default)
     {
+        ct.ThrowIfCancellationRequested();
         var ruta = Path.Combine(_directorio, Path.GetFileName(nombreArchivo));
         if (File.Exists(ruta)) File.Delete(ruta);
+        return Task.CompletedTask;
     }
 }
