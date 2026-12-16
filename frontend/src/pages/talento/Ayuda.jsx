@@ -69,7 +69,7 @@ const categorias = [
             },
             {
                 q: '¿Cuánto dura un proceso de selección?',
-                a: 'Depende de cada empresa. La OMIL hace seguimiento de cada proceso. Puedes ver el estado actualizado en "Mis Solicitudes" e "Historial de procesos".',
+                a: 'Depende de cada empresa. La OMIL hace seguimiento de cada proceso. Puedes ver el estado actualizado en "Mis Solicitudes".',
             },
             {
                 q: '¿Puedo rechazar una solicitud de empresa?',
