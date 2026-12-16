@@ -4,13 +4,10 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import AutorizacionContacto from '../../components/admin/AutorizacionContacto';
 import ClaveTemporal from '../../components/admin/ClaveTemporal';
-import { adminService, catalogoService } from '../../services/api';
+import { adminService, catalogoService, mensajeError } from '../../services/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
 import { ArrowLeft, Briefcase, CheckCircle, Download, Edit, History, KeyRound, Loader2, Mail, MapPin, Phone, User, XCircle } from 'lucide-react';
 
-// Primer error de validación de la API o su detalle.
-const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
-    || err.response?.data?.detail || err.response?.data?.title;
 const inputClass = 'mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm';
 
 const DetalleTalentoAdmin = () => {
@@ -46,7 +43,7 @@ const DetalleTalentoAdmin = () => {
             setDetalle(res.data);
             setMensaje(`Cuenta ${estado.toLowerCase()} correctamente.`);
         } catch (err) {
-            setMensaje(err.response?.data?.detail || err.response?.data?.title || 'Error al validar.');
+            setMensaje(mensajeError(err, 'Error al validar.'));
         } finally {
             setValidando(false);
         }
@@ -87,7 +84,7 @@ const DetalleTalentoAdmin = () => {
             setForm(null);
             setMensaje('Datos corregidos. La corrección quedó registrada en la auditoría.');
         } catch (err) {
-            setMensaje(errorApi(err) || 'No fue posible corregir los datos.');
+            setMensaje(mensajeError(err, 'No fue posible corregir los datos.'));
         } finally {
             setGuardando(false);
         }
@@ -101,7 +98,7 @@ const DetalleTalentoAdmin = () => {
             setAcceso(data);
             setDetalle(prev => ({ ...prev, acceso: 'ClaveTemporal' }));
         } catch (err) {
-            setMensaje(errorApi(err) || 'No fue posible entregar el acceso.');
+            setMensaje(mensajeError(err, 'No fue posible entregar el acceso.'));
         }
     };
 

@@ -4,16 +4,16 @@ namespace ProviEmplea.DTOs;
 
 public class AntecedenteEducacionalDto : IValidatableObject
 {
-    [Required]
-    [StringLength(120, MinimumLength = 2)]
+    [Required(ErrorMessage = "El título es obligatorio.")]
+    [StringLength(120, MinimumLength = 2, ErrorMessage = "El título debe tener entre 2 y 120 caracteres.")]
     public string Titulo { get; set; } = string.Empty;
 
-    [Required]
-    [AllowedValues("Básica", "Media", "Técnica", "Universitaria", "Postgrado")]
+    [Required(ErrorMessage = "El nivel educacional es obligatorio.")]
+    [AllowedValues("Básica", "Media", "Técnica", "Universitaria", "Postgrado", ErrorMessage = "Nivel educacional no válido. Use: Básica, Media, Técnica, Universitaria o Postgrado.")]
     public string NivelEducacional { get; set; } = string.Empty;
 
-    [Required]
-    [StringLength(120, MinimumLength = 2)]
+    [Required(ErrorMessage = "La institución es obligatoria.")]
+    [StringLength(120, MinimumLength = 2, ErrorMessage = "La institución debe tener entre 2 y 120 caracteres.")]
     public string Institucion { get; set; } = string.Empty;
 
     public DateOnly FechaInicio { get; set; }
@@ -50,15 +50,15 @@ public record AntecedenteEducacionalAnonimoDto(
 
 public class ExperienciaLaboralDto : IValidatableObject
 {
-    [Required]
-    [StringLength(120, MinimumLength = 2)]
+    [Required(ErrorMessage = "El cargo es obligatorio.")]
+    [StringLength(120, MinimumLength = 2, ErrorMessage = "El cargo debe tener entre 2 y 120 caracteres.")]
     public string Cargo { get; set; } = string.Empty;
 
-    [Required]
-    [StringLength(120, MinimumLength = 2)]
+    [Required(ErrorMessage = "El nombre de la empresa es obligatorio.")]
+    [StringLength(120, MinimumLength = 2, ErrorMessage = "El nombre de la empresa debe tener entre 2 y 120 caracteres.")]
     public string Empresa { get; set; } = string.Empty;
 
-    [StringLength(1200)]
+    [StringLength(1200, ErrorMessage = "La descripción admite hasta 1.200 caracteres.")]
     public string? Descripcion { get; set; }
 
     public DateOnly FechaInicio { get; set; }
@@ -98,10 +98,10 @@ public record ExperienciaLaboralAnonimaDto(
 /// <summary>Curso complementario que el vecino incorpora al CV ciego.</summary>
 public sealed class CursoComplementarioDto
 {
-    [Required, StringLength(150, MinimumLength = 2)]
+    [Required(ErrorMessage = "El nombre del curso es obligatorio."), StringLength(150, MinimumLength = 2, ErrorMessage = "El nombre del curso debe tener entre 2 y 150 caracteres.")]
     public string Nombre { get; set; } = string.Empty;
 
-    [Range(1900, 2100)]
+    [Range(1900, 2100, ErrorMessage = "El año de obtención debe estar entre 1900 y 2100.")]
     public int AnioObtencion { get; set; }
 }
 

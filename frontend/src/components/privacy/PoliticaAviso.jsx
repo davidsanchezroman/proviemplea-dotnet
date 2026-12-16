@@ -2,7 +2,7 @@ import { AlertTriangle, ExternalLink, ShieldCheck } from 'lucide-react';
 
 const PoliticaAviso = ({ politica, texto, titulo = 'Autorización de tratamiento de datos' }) => (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-        <div className="flex items-start gap-3">
+        <div className="flex flex-col sm:flex-row items-start gap-3">
             <div className="mt-0.5 rounded-lg bg-[#E8F4F7] p-2 text-[#287A96]">
                 {politica.esProvisional
                     ? <AlertTriangle className="h-5 w-5" />

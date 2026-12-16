@@ -4,12 +4,14 @@ Portal de empleo inverso con currículum ciego para la Oficina Municipal de Inte
 
 Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 
+**Piloto en línea (solo datos ficticios):** <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io>. Las cuentas de prueba se entregan aparte; no se publican en este repositorio.
+
 | Capa | Tecnología |
 |---|---|
 | Interfaz web | React 19, Vite 8, Tailwind 3, servida con nginx sin root |
 | API | ASP.NET Core (.NET 8), Entity Framework Core, JWT |
-| Base de datos | SQL Server 2019 (requisito municipal; no se usan funciones exclusivas de 2022) |
-| Ejecución | Docker Compose |
+| Base de datos | SQL Server 2019 (requisito municipal; no se usan funciones exclusivas de 2022). Ver [entornos](#entornos-de-la-base-de-datos) |
+| Ejecución | Docker Compose en local; Azure Container Apps en el piloto |
 | Pruebas | xUnit con cobertura (coverlet), pruebas T-SQL, Playwright (escritorio y móvil), k6 y OWASP ZAP |
 
 ## Contenido
@@ -19,11 +21,13 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 3. [Datos y cuentas de demostración](#datos-y-cuentas-de-demostración)
 4. [Pruebas](#pruebas)
 5. [Arquitectura](#arquitectura)
-6. [Estructura del repositorio](#estructura-del-repositorio)
-7. [Documentación de la API](#documentación-de-la-api)
-8. [Privacidad y datos personales](#privacidad-y-datos-personales)
-9. [Solución de problemas](#solución-de-problemas)
-10. [Estado y pendientes](#estado-y-pendientes)
+6. [Despliegue en Azure](#despliegue-en-azure)
+7. [Entornos de la base de datos](#entornos-de-la-base-de-datos)
+8. [Estructura del repositorio](#estructura-del-repositorio)
+9. [Documentación de la API](#documentación-de-la-api)
+10. [Privacidad y datos personales](#privacidad-y-datos-personales)
+11. [Solución de problemas](#solución-de-problemas)
+12. [Estado y pendientes](#estado-y-pendientes)
 
 ## Requisitos
 
@@ -134,11 +138,29 @@ Algunas decisiones que conviene conocer antes de tocar el código:
 - La bitácora de intermediación es de solo inserción: un trigger impide modificarla o borrarla.
 - Las migraciones son scripts SQL numerados (`database/V<n>__*.sql`) e idempotentes. Una migración ya aplicada no se edita: se agrega la siguiente.
 
-Los diagramas C4 (niveles 1 a 3), el modelo entidad-relación y el esquema físico están en el informe final del proyecto.
+### Diagramas
+
+Están en [`docs/diagramas/`](docs/diagramas): cada uno tiene su fuente Mermaid (`.mmd`, GitHub la muestra como diagrama) y una imagen PNG para el informe.
+
+| Diagrama | Fuente | Imagen |
+|---|---|---|
+| C4 nivel 1: contexto | [c4-contexto.mmd](docs/diagramas/c4-contexto.mmd) | [PNG](docs/diagramas/c4-contexto.png) |
+| C4 nivel 2: contenedores (local) | [c4-contenedores.mmd](docs/diagramas/c4-contenedores.mmd) | [PNG](docs/diagramas/c4-contenedores.png) |
+| C4 nivel 3: componentes de la API | [c4-componentes-api.mmd](docs/diagramas/c4-componentes-api.mmd) | [PNG](docs/diagramas/c4-componentes-api.png) |
+| Despliegue del piloto en Azure | [despliegue-azure.mmd](docs/diagramas/despliegue-azure.mmd) | [PNG](docs/diagramas/despliegue-azure.png) |
+| Modelo entidad-relación (V1 a V27) | [mer.mmd](docs/diagramas/mer.mmd) | [PNG](docs/diagramas/mer.png) |
+| Flujo de intermediación | [flujo-intermediacion.mmd](docs/diagramas/flujo-intermediacion.mmd) | [PNG](docs/diagramas/flujo-intermediacion.png) |
+| Estados de una solicitud | [estados-intermediacion.mmd](docs/diagramas/estados-intermediacion.mmd) | [PNG](docs/diagramas/estados-intermediacion.png) |
+
+![Contenedores en local](docs/diagramas/c4-contenedores.png)
+
+El esquema físico completo (tipos, restricciones e índices) está en las migraciones `database/V*.sql`.
 
 ## Despliegue en Azure
 
-Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `684ed85`, publicada el 13/12/2026; revisada el 16/12/2026: salud `Healthy`, HTTP redirige a HTTPS, Swagger no publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
+
+Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
 
 Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Bash.
 
@@ -152,6 +174,23 @@ Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Ba
 
 `bash infra/desplegar.sh borrar` elimina todo el piloto. Para ahorrar crédito, la web, la API y la base se suspenden sin uso: el primer acceso puede tardar cerca de un minuto. Si la base agota la cuota gratuita del mes, queda en pausa hasta el mes siguiente.
 
+En Azure el navegador llama a la API directamente en su propio dominio (CORS acepta solo el de la web). En local, la API responde en el puerto 5000.
+
+## Entornos de la base de datos
+
+| Entorno | Motor | Por qué |
+|---|---|---|
+| Local / desarrollo | SQL Server 2019 en Docker | Requisito municipal; comprueba la compatibilidad de cada migración |
+| Piloto en Azure (prueba) | Azure SQL Database serverless, oferta gratuita (`GP_S_Gen5`, 2 vCore, 32 GB, `AutoPause`) | Costo cero, mismo motor de SQL Server; se pausa al agotar la cuota en vez de cobrar |
+| Instalación final | SQL Server 2019 en los servidores de la Municipalidad | Requisito del municipio |
+
+Límites conocidos:
+
+- Azure SQL no es idéntico a SQL Server 2019. El nivel de compatibilidad de la base del piloto está por confirmar; por eso las pruebas de base de datos se corren siempre sobre SQL Server 2019 local.
+- Azure SQL no admite `USE`: `database/migrate.sh` lo omite al ejecutar, sin modificar los scripts.
+- La base del piloto acepta conexiones desde servicios de Azure con usuario y contraseña. Es aceptable solo con datos ficticios.
+- Fuera de `Development` la API exige Blob Storage para los archivos. Para instalar en servidores municipales hay que permitir el almacenamiento local.
+
 ## Estructura del repositorio
 
 | Carpeta | Contenido |
@@ -162,7 +201,8 @@ Requisitos: Azure CLI con sesión iniciada (`az login`), Docker Desktop y Git Ba
 | `tests/` | Pruebas xUnit de la API (`ProviEmplea.Api.Tests`), carga (`carga/`) y seguridad (`seguridad/`) |
 | `e2e/` | Pruebas de navegador con Playwright |
 | `demo/` | Carga y limpieza de datos de demostración |
-| `infra/` | Infraestructura del piloto en Azure (Bicep) y script de despliegue |
+| `infra/` | Infraestructura del piloto en Azure (Bicep), script de despliegue y `DECISIONES.md` |
+| `docs/` | Diagramas de arquitectura, despliegue, datos y flujos (`docs/diagramas/`) |
 | `docker-compose.yml` | `sqlserver` → `db-init` → `backend`, más `frontend` |
 
 ## Documentación de la API
@@ -202,12 +242,21 @@ Hay ejemplos listos para usar en `backend/perfil-ciego.http`, `backend/solicitud
 
 ## Estado y pendientes
 
-Al 10/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro y validación, CV ciego, vitrina con filtros, solicitud de intermediación, gestión y bitácora de la OMIL, mensajes por caso, colocación, estadísticas, reporte Excel y derechos sobre los datos. La interfaz también se adapta a celulares.
+Al 16/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro y validación (también el alta presencial en la oficina), CV ciego, vitrina con filtros, solicitud de intermediación, gestión y bitácora de la OMIL, mensajes por caso, entrega del contacto con autorización del vecino, colocación, estadísticas, reporte Excel y derechos sobre los datos. La interfaz se adapta a celulares y los mensajes de error de la API están en español.
+
+| Indicador (16/12/2026) | Valor |
+|---|---|
+| Endpoints de la API | 103, en 16 controladores |
+| Migraciones | 27 (`V1` a `V27`), 25 tablas |
+| Pruebas de la API (xUnit) | 378 aprobadas. Cobertura medida el 14/12 en `develop` (373 pruebas): 94,6 % de líneas y 78,5 % de ramas |
+| Pruebas de navegador (Playwright) | 107 casos; 106 aprobados en la corrida completa (E2E-09 choca con el límite de 10 inicios de sesión por minuto y pasa al repetirla) |
+| Pruebas de base de datos | 75 casos rechazados por SQL Server como se espera, ninguno aceptado |
 
 Pendientes conocidos (el detalle está en el backlog del equipo):
 
-- Verificación por correo de la cuenta de empresa: no hay servidor de correo configurado.
+- Avisos por correo: no hay servidor de correo configurado, así que no se verifica por correo la cuenta de empresa ni se avisa al vecino por correo (la OMIL lo pidió el 11/12; queda como trabajo futuro). Los avisos se ven dentro de la plataforma.
 - Mensajería: el vecino todavía no participa en los mensajes del caso y falta un contador global de no leídos.
-- Despliegue en Azure: infraestructura en `infra/`; entorno de prueba publicado el 12/12/2026. La instalación final será en servidores de la OMIL y requiere permitir almacenamiento local de archivos fuera de `Development`. No hay pipeline de integración continua.
+- Instalación final en servidores de la OMIL: requiere permitir almacenamiento local de archivos fuera de `Development` y confirmar el nivel de compatibilidad de SQL Server.
+- No hay pipeline de integración continua: las pruebas se corren con los scripts de la sección [Pruebas](#pruebas).
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.

@@ -158,7 +158,7 @@ const DashboardEmpresa = () => {
                                     {solicitudes.slice(0, 5).map((sol, idx) => {
                                         const estado = ESTADOS_INTERMEDIACION[sol.estado];
                                         return (
-                                            <div key={idx} className="flex items-center justify-between
+                                            <div key={idx} className="flex flex-wrap items-center justify-between gap-2
                         p-3 bg-slate-50 rounded-xl">
                                                 <div className="flex items-center gap-3">
                                                     <div className="w-8 h-8 rounded-lg flex items-center
@@ -177,7 +177,7 @@ const DashboardEmpresa = () => {
                                                     </div>
                                                 </div>
                                                 {estado && (
-                                                    <span className={`text-xs font-bold px-2.5 py-1
+                                                    <span className={`text-xs font-bold px-2.5 py-1 whitespace-nowrap
                             rounded-full ${estado.color}`}>
                                                         {estado.label}
                                                     </span>

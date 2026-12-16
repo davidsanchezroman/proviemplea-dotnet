@@ -5,16 +5,13 @@ import Sidebar from '../../components/layout/Sidebar';
 import PoliticaAviso from '../../components/privacy/PoliticaAviso';
 import DatosPersonalesForm from '../../components/privacy/DatosPersonalesForm';
 import CambiarContrasenaForm from '../../components/privacy/CambiarContrasenaForm';
-import { privacidadService } from '../../services/api';
+import { mensajeError, privacidadService } from '../../services/api';
 import { formatearFecha } from '../../utils/formatters';
 import { useAuth } from '../../context/AuthContext';
 import {
     AlertCircle, CheckCircle, Download, FileText, Loader2, LockKeyhole,
     RotateCcw, Shield,
 } from 'lucide-react';
-
-const errorApi = (error, alternativa) =>
-    error.response?.data?.detail || error.response?.data?.title || alternativa;
 
 // Textos de cada autorización: confirmación al retirarla y resultado.
 const AUTORIZACIONES = {
@@ -64,7 +61,7 @@ const PrivacidadCuenta = () => {
                 setHistorial(historialRes.data || []);
             })
             .catch((err) => {
-                if (activo) setError(errorApi(err, 'No fue posible cargar tus datos y preferencias de privacidad.'));
+                if (activo) setError(mensajeError(err, 'No fue posible cargar tus datos y preferencias de privacidad.'));
             })
             .finally(() => {
                 if (activo) setCargando(false);
@@ -108,7 +105,7 @@ const PrivacidadCuenta = () => {
                 setError('El cambio se guardó, pero no se pudo actualizar el historial. Recarga la página para consultarlo.');
             }
         } catch (err) {
-            setError(errorApi(err, 'No fue posible actualizar la autorización.'));
+            setError(mensajeError(err, 'No fue posible actualizar la autorización.'));
         } finally {
             setAccionConsentimiento('');
         }
@@ -132,7 +129,7 @@ const PrivacidadCuenta = () => {
             URL.revokeObjectURL(url);
             setMensaje('La exportación de tus datos se descargó en este dispositivo.');
         } catch (err) {
-            setError(errorApi(err, 'No fue posible exportar tus datos.'));
+            setError(mensajeError(err, 'No fue posible exportar tus datos.'));
         } finally {
             setDescargando(false);
         }
@@ -155,7 +152,7 @@ const PrivacidadCuenta = () => {
             logout();
             window.location.replace('/login?anonimizacion=solicitada');
         } catch (err) {
-            setError(errorApi(err, 'No fue posible enviar la solicitud de anonimización.'));
+            setError(mensajeError(err, 'No fue posible enviar la solicitud de anonimización.'));
         } finally {
             setSolicitandoAnonimizacion(false);
         }

@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { CheckCircle, KeyRound, Loader2 } from 'lucide-react';
-import { privacidadService } from '../../services/api';
+import { mensajeError, privacidadService } from '../../services/api';
 
 const VACIO = { contrasenaActual: '', contrasenaNueva: '', confirmacion: '' };
 const CAMPOS = [
@@ -75,7 +75,7 @@ const CambiarContrasenaForm = ({ alCambiar }) => {
             });
             if (err.response?.status === 429) setError('Demasiados intentos. Espera un minuto y vuelve a intentarlo.');
             else if (!api.ContrasenaActual && !api.ContrasenaNueva)
-                setError(data?.detail || data?.title || 'No fue posible cambiar la contraseña.');
+                setError(mensajeError(err, 'No fue posible cambiar la contraseña.'));
         } finally {
             setGuardando(false);
         }

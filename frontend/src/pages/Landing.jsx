@@ -100,7 +100,7 @@ const Landing = () => {
                             <img src="/images/hero-proviemplea.webp" alt="Diseñadora trabajando en un estudio creativo" className="w-full h-full object-cover" />
                             <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(15,36,62,0.92) 0%, rgba(15,36,62,0.75) 50%, rgba(65,152,180,0.4) 100%)' }} />
                         </div>
-                        <div className="relative z-10 max-w-7xl mx-auto px-8 sm:px-14 py-16 flex flex-col lg:flex-row items-center gap-10 w-full">
+                        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-14 py-16 flex flex-col lg:flex-row items-center gap-10 w-full">
                             <div className="max-w-2xl space-y-6">
                                 <span style={{ backgroundColor: 'rgba(65,152,180,0.3)', borderColor: 'rgba(65,152,180,0.4)', color: '#eaf5fa' }} className="font-extrabold text-xs tracking-widest uppercase px-3.5 py-1.5 rounded-lg inline-flex items-center gap-2 border">
                                     🏛️ Ilustre Municipalidad de Providencia
@@ -121,30 +121,31 @@ const Landing = () => {
                                     </Link>
                                 </div>
                             </div>
-                            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-2xl max-w-sm w-full shadow-xl space-y-4">
-                                <div className="flex items-center gap-2">
-                                    <div style={{ backgroundColor: '#4198B4' }} className="text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg flex items-center gap-1">
+                            <div className="bg-white/10 backdrop-blur-md border border-white/20 p-5 sm:p-6 rounded-2xl max-w-sm w-full shadow-xl space-y-4">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <div style={{ backgroundColor: '#4198B4' }} className="text-white text-[10px] font-black tracking-widest uppercase px-2.5 py-1 rounded-lg flex items-center gap-1 whitespace-nowrap">
                                         <Eye className="w-3 h-3" /> CV Ciego
                                     </div>
-                                    <span className="text-[11px] font-bold text-slate-100 uppercase tracking-widest">Inclusión Real</span>
+                                    <span className="text-[11px] font-bold text-slate-100 uppercase tracking-widest whitespace-nowrap">Inclusión Real</span>
                                 </div>
                                 <h3 className="text-lg font-bold text-white leading-snug">Selección justa basada en experiencia y competencias.</h3>
                                 <p className="text-xs text-slate-200 leading-relaxed">Sin nombre, foto ni datos personales. Eliminamos sesgos inconscientes.</p>
                                 <div className="bg-black/20 p-3 rounded-xl border border-white/10 text-xs text-slate-300 flex items-center gap-2">
                                     <Shield className="w-4 h-4 shrink-0" style={{ color: '#4198B4' }} />
-                                    <span>Soporte Oficial Departamento de Empleo Municipal</span>
+                                    <span className="min-w-0 break-words hyphens-auto">Soporte Oficial Departamento de Empleo Municipal</span>
                                 </div>
                             </div>
                         </div>
                     </section>
 
                     {/* MÉTRICAS */}
-                    <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         {[
-                            { count: '12.000+', label: 'Vecinos registrados', icon: Users, color: '#4198B4' },
-                            { count: '450+', label: 'Empresas activas', icon: Building2, color: '#6366f1' },
-                            { count: '2.300+', label: 'Procesos gestionados', icon: FileText, color: '#22C55E' },
-                            { count: '89%', label: 'Satisfacción usuaria', icon: Star, color: '#F59E0B' },
+                            // Rasgos del servicio, no cifras: aún no hay datos reales de uso que mostrar.
+                            { count: 'CV ciego', label: 'Sin nombre, RUN ni contacto', icon: FileText, color: '#4198B4' },
+                            { count: '3 perfiles', label: 'Vecino, empresa y OMIL', icon: Users, color: '#6366f1' },
+                            { count: 'OMIL', label: 'Valida e intermedia cada caso', icon: Building2, color: '#22C55E' },
+                            { count: 'Ley 21.015', label: 'Inclusión con autorización', icon: Star, color: '#F59E0B' },
                         ].map((m, idx) => (
                             <div key={idx} className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md transition-all flex items-center gap-4">
                                 <div className="p-3 rounded-xl shrink-0" style={{ backgroundColor: `${m.color}15` }}>
@@ -167,7 +168,7 @@ const Landing = () => {
                             <h2 className="text-2xl sm:text-3xl font-black" style={{ color: '#0F243E' }}>¿Cómo funciona ProviEmplea?</h2>
                             <div className="w-16 h-1 mx-auto rounded" style={{ backgroundColor: '#4198B4' }} />
                         </div>
-                        <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                             {[
                                 { step: '01', title: 'Crea tu perfil', desc: 'Regístrate y completa tu información laboral.' },
                                 { step: '02', title: 'CV Ciego activado', desc: 'Tu experiencia visible, datos personales protegidos.' },
@@ -239,7 +240,7 @@ const Landing = () => {
 
 
                     {/* CV CIEGO */}
-                    <section style={{ backgroundColor: '#0F243E' }} className="text-white rounded-3xl p-8 sm:p-14 shadow-xl border border-white/10">
+                    <section style={{ backgroundColor: '#0F243E' }} className="text-white rounded-3xl p-6 sm:p-14 shadow-xl border border-white/10">
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
                             <div className="space-y-6">
                                 <span className="font-bold text-xs uppercase px-3 py-1 rounded-md inline-block border" style={{ backgroundColor: 'rgba(65,152,180,0.2)', color: '#4198B4', borderColor: 'rgba(65,152,180,0.3)' }}>
@@ -247,7 +248,7 @@ const Landing = () => {
                                 </span>
                                 <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">El valor del Currículum Ciego</h2>
                                 <p className="text-sm text-slate-300 leading-relaxed">ProviEmplea promueve procesos de selección más justos al ocultar información personal.</p>
-                                <div className="grid grid-cols-2 gap-4">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="bg-black/20 p-4 rounded-xl border border-red-500/10">
                                         <span className="text-red-400 font-bold text-xs block uppercase mb-2">❌ Se oculta</span>
                                         <ul className="text-xs text-slate-300 space-y-1">{['Nombre completo', 'Edad', 'Género', 'Dirección', 'Fotografía'].map(i => <li key={i}>• {i}</li>)}</ul>

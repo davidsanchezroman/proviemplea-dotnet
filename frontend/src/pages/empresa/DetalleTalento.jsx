@@ -3,14 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import SolicitarIntermediacionModal from '../../components/empresa/SolicitarIntermediacionModal';
-import { empresaService, vitrinaService } from '../../services/api';
+import { empresaService, mensajeError, vitrinaService } from '../../services/api';
 import { ArrowLeft, Award, Briefcase, CheckCircle, Clock, GraduationCap, Loader2, Lock, Globe, Zap } from 'lucide-react';
-
-const mensajeDeError = (err, porDefecto) => {
-    const data = err.response?.data;
-    const errores = data?.errors && Object.values(data.errors).flat();
-    return data?.detail || data?.title || errores?.[0] || porDefecto;
-};
 
 // Dos usos: /empresa/talento/:id muestra el perfil resumido de la vitrina;
 // /empresa/solicitudes/:solicitudId/cv-ciego muestra el CV completo que la OMIL autorizó.
@@ -28,7 +22,7 @@ const DetalleTalento = () => {
         const carga = esCvCompleto ? empresaService.getCvCiego(solicitudId) : vitrinaService.getTalento(id);
         carga
             .then(res => setTalento(res.data))
-            .catch(err => setError(mensajeDeError(err, 'Talento no encontrado en la vitrina.')))
+            .catch(err => setError(mensajeError(err, 'Talento no encontrado en la vitrina.')))
             .finally(() => setLoading(false));
     }, [id, solicitudId, esCvCompleto]);
 

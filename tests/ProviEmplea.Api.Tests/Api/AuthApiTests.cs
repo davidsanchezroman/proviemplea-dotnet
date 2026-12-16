@@ -101,7 +101,10 @@ public sealed class AuthApiTests : IDisposable
         for (var i = 0; i < 10; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await Login("nadie@test.cl", "x")).StatusCode);
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, (await Login("nadie@test.cl", "x")).StatusCode);
+        var bloqueado = await Login("nadie@test.cl", "x");
+        Assert.Equal(HttpStatusCode.TooManyRequests, bloqueado.StatusCode);
+        // El front muestra `detail`; sin él caía en "Correo o contraseña incorrectos".
+        Assert.Contains("Demasiados intentos", await bloqueado.Content.ReadAsStringAsync());
     }
 
     [Fact]

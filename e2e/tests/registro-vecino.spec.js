@@ -2,6 +2,7 @@
 // API, cuenta Pendiente y comprobante que la OMIL recupera sin alteraciones. El vecino creado
 // usa un correo @e2e.invalid y se rechaza al terminar. Prefijo de RUN reservado: 7.
 // E2E-51: rechazado, sube un comprobante nuevo desde el login y vuelve a Pendiente.
+// E2E-82 (dentro de E2E-37): un 400 de validación muestra el motivo de la API, no el título genérico.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -54,8 +55,21 @@ test.describe.serial('Registro de vecino (formulario)', () => {
     await page.getByRole('button', { name: 'Crear cuenta vecino' }).click();
     expect((await rechazo).status()).toBe(400);
     // Mensaje de error de la API (el aviso de la política usa role="alert"; este no).
-    await expect(page.locator('div.bg-red-50:not([role="alert"])')).toBeVisible();
+    const aviso = page.locator('div.bg-red-50:not([role="alert"])');
+    await expect(aviso).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Registro enviado' })).toHaveCount(0);
+
+    // E2E-82: el aviso dice el motivo (errors de la API), no el título genérico en inglés.
+    await page.locator('input[name="password"]').fill('corta');
+    await page.locator('input[name="confirmarPassword"]').fill('corta');
+    await archivo.setInputFiles(PDF_DEMO);
+    const cortaRechazada = page.waitForResponse((r) => r.url().endsWith('/api/vecinos/registro'));
+    await page.getByRole('button', { name: 'Crear cuenta vecino' }).click();
+    expect((await cortaRechazada).status()).toBe(400);
+    await expect(aviso).toContainText('La contraseña debe tener entre 8 y 128 caracteres.');
+    await expect(aviso).not.toContainText('validation errors');
+    await page.locator('input[name="password"]').fill('ClaveE2E2026!');
+    await page.locator('input[name="confirmarPassword"]').fill('ClaveE2E2026!');
 
     await archivo.setInputFiles(PDF_DEMO);
     const registro = page.waitForResponse((r) => r.url().endsWith('/api/vecinos/registro'));

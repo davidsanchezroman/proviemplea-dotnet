@@ -1,0 +1,24 @@
+%% Flujo principal: registro, vitrina e intermediación OMIL (16/12/2026)
+sequenceDiagram
+  autonumber
+  actor V as Vecino
+  actor O as OMIL
+  actor E as Empresa
+  participant P as ProviEmplea
+  V->>P: Se registra (o la OMIL lo da de alta en la oficina), adjunta comprobante y acepta el tratamiento de datos
+  O->>P: Revisa el comprobante y aprueba la cuenta
+  V->>P: Completa su perfil (los textos pasan por DetectorPii)
+  E->>P: Busca en la vitrina (solo vw_cv_ciego, códigos TAL)
+  E->>P: Pide intermediación con cargo y mensaje (NuevaSolicitud)
+  O->>P: Inicia la gestión (EnGestion) y conversa con el vecino
+  P-->>E: CV ciego completo, sin datos de contacto (auditado)
+  E->>P: Mensajes con la OMIL por el caso
+  O->>P: Deriva a la empresa (DerivadoEmpresa)
+  opt El vecino autorizó compartir su contacto (V27)
+    O->>P: Comparte nombre, correo y teléfono (nunca el RUN)
+    P-->>E: Contacto del talento mientras el caso siga derivado (auditado)
+    P-->>V: Aviso de que su contacto se compartió con la empresa
+  end
+  E->>P: Registra su etapa (Contactado, Entrevista, Seleccionado) o descarta con motivo
+  O->>P: Registra Colocado o CerradoSinColocacion (con motivo)
+  P-->>V: Aviso de colocación, y el perfil sale de la vitrina

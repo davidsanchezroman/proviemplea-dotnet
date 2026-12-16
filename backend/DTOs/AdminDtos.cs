@@ -14,7 +14,7 @@ public class CambiarEstadoDto : IValidatableObject
 
     /// <summary>Motivo del rechazo (mínimo 10 caracteres). Se informa al usuario.</summary>
     /// <example>El comprobante no corresponde a una dirección de Providencia.</example>
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "El motivo admite hasta 500 caracteres.")]
     public string? Motivo { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
@@ -74,14 +74,14 @@ public class AltaVecinoOmilDto
 
     /// <summary>Opcional: sin correo la persona no puede ingresar y la OMIL gestiona su perfil.</summary>
     [EmailAddress(ErrorMessage = "El correo no es válido.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "El correo admite hasta 100 caracteres.")]
     public string? Email { get; set; }
 
     [Phone(ErrorMessage = "El teléfono no es válido.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")]
     public string? Telefono { get; set; }
 
-    [StringLength(250)]
+    [StringLength(250, ErrorMessage = "La dirección admite hasta 250 caracteres.")]
     public string? Direccion { get; set; }
 
     [Range(1, int.MaxValue, ErrorMessage = "Debe indicar una comuna.")]
@@ -112,7 +112,7 @@ public class AltaVecinoOmilDto
 public sealed record AutorizacionContactoPresencialDto
 {
     /// <summary>True autoriza; false retira la autorización.</summary>
-    [Required]
+    [Required(ErrorMessage = "Falta indicar si la persona autoriza o retira la autorización.")]
     public required bool Acepta { get; init; }
 
     /// <summary>Dónde quedó archivado el documento firmado.</summary>

@@ -158,7 +158,7 @@ const PerfilTalento = () => {
                                                 {perfil?.carreraOcupacion || 'Vecino/a de Providencia'}
                                             </h2>
                                             <p className="text-sm text-slate-500">
-                                                {perfil ? `Código de talento ${perfil.codigoTalento}` : 'Aún sin perfil laboral'}
+                                                {perfil ? <>Código de talento <span className="whitespace-nowrap">{perfil.codigoTalento}</span></> : 'Aún sin perfil laboral'}
                                             </p>
                                             <span className={`inline-flex items-center gap-1.5 mt-2 text-xs font-bold px-2.5 py-1 rounded-full border ${estado.clase}`}>
                                                 <IconoEstado className="w-3 h-3" />

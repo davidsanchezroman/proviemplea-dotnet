@@ -18,7 +18,7 @@ public class PerfilProfesionalDto
     public string CarreraOcupacion { get; set; } = string.Empty;
 
     /// <summary>Resumen laboral breve que se publica en el CV ciego.</summary>
-    [StringLength(1200)]
+    [StringLength(1200, ErrorMessage = "El resumen laboral admite hasta 1.200 caracteres.")]
     public string? ResumenLaboral { get; set; }
 
     /// <example>Universitaria</example>
@@ -49,10 +49,10 @@ public class PerfilProfesionalDto
 /// <summary>Idioma y nivel declarado por el vecino para el CV ciego.</summary>
 public sealed class IdiomaPerfilDto
 {
-    [Required, StringLength(50, MinimumLength = 2)]
+    [Required(ErrorMessage = "El idioma es obligatorio."), StringLength(50, MinimumLength = 2, ErrorMessage = "El idioma debe tener entre 2 y 50 caracteres.")]
     public string Nombre { get; init; } = string.Empty;
 
-    [Required, StringLength(40, MinimumLength = 2)]
+    [Required(ErrorMessage = "El nivel del idioma es obligatorio."), StringLength(40, MinimumLength = 2, ErrorMessage = "El nivel del idioma debe tener entre 2 y 40 caracteres.")]
     public string? Nivel { get; init; }
 }
 
@@ -74,7 +74,7 @@ public record PerfilProfesionalRespuestaDto(
 public sealed record CambiarDisponibilidadDto
 {
     /// <summary>Solo se acepta true: las contrataciones las registra la OMIL.</summary>
-    [Required]
+    [Required(ErrorMessage = "Falta indicar la disponibilidad.")]
     public required bool? Disponible { get; init; }
 }
 

@@ -4,13 +4,11 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import ClaveTemporal from '../../components/admin/ClaveTemporal';
 import NuevoUsuarioEmpresa from '../../components/admin/NuevoUsuarioEmpresa';
-import { adminService, catalogoService } from '../../services/api';
+import { adminService, catalogoService, mensajeError } from '../../services/api';
 import { MODALIDADES_CONTRATACION, TIPOS_EMPRESA } from '../../constants/api';
 import { formatearFechaRelativa } from '../../utils/formatters';
 import { ArrowLeft, Building2, Edit, KeyRound, Loader2, Mail, UserPlus, Users, CheckCircle, XCircle } from 'lucide-react';
 
-const errorApi = (err) => Object.values(err.response?.data?.errors ?? {}).flat()[0]
-    || err.response?.data?.detail || err.response?.data?.title;
 const inputClass = 'mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm';
 
 const DetalleEmpresa = () => {
@@ -43,7 +41,7 @@ const DetalleEmpresa = () => {
             setDetalle(prev => prev ? { ...prev, empresa: { ...prev.empresa, estadoValidacion: estado } } : prev);
             setMensaje(`Empresa ${estado.toLowerCase()} correctamente.`);
         } catch (err) {
-            setMensaje(err.response?.data?.detail || err.response?.data?.title || 'Error al validar.');
+            setMensaje(mensajeError(err, 'Error al validar.'));
         }
     };
 
@@ -86,7 +84,7 @@ const DetalleEmpresa = () => {
             setForm(null);
             setMensaje('Datos corregidos. La corrección quedó registrada en la auditoría.');
         } catch (err) {
-            setMensaje(errorApi(err) || 'No fue posible corregir los datos.');
+            setMensaje(mensajeError(err, 'No fue posible corregir los datos.'));
         } finally {
             setGuardando(false);
         }
@@ -98,7 +96,7 @@ const DetalleEmpresa = () => {
         try {
             setAcceso((await adminService.entregarAccesoEmpresa(id, usuarioId)).data);
         } catch (err) {
-            setMensaje(errorApi(err) || 'No fue posible generar la clave.');
+            setMensaje(mensajeError(err, 'No fue posible generar la clave.'));
         }
     };
 

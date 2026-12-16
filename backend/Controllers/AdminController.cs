@@ -96,9 +96,9 @@ public class AdminController : ControllerBase
     [HttpGet("vecinos")]
     [ProducesResponseType(typeof(PaginaDto<VecinoAdminDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaDto<VecinoAdminDto>>> ListarVecinos(
-        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos")] string estado = "Pendiente",
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
+        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos", ErrorMessage = "Estado no válido. Use: Pendiente, Aprobada, Rechazada o Todos.")] string estado = "Pendiente",
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La página debe ser 1 o mayor.")] int pagina = 1,
+        [FromQuery, Range(1, 50, ErrorMessage = "El tamaño de página debe estar entre 1 y 50.")] int tamanoPagina = 20,
         CancellationToken ct = default) =>
         Ok(await _admin.ListarVecinosAsync(User.Id(), estado, pagina, tamanoPagina, ct));
 
@@ -182,9 +182,9 @@ public class AdminController : ControllerBase
     [HttpGet("empresas")]
     [ProducesResponseType(typeof(PaginaDto<EmpresaAdminDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PaginaDto<EmpresaAdminDto>>> ListarEmpresas(
-        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos")] string estado = "Pendiente",
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
+        [FromQuery, AllowedValues("Pendiente", "Aprobada", "Rechazada", "Todos", ErrorMessage = "Estado no válido. Use: Pendiente, Aprobada, Rechazada o Todos.")] string estado = "Pendiente",
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La página debe ser 1 o mayor.")] int pagina = 1,
+        [FromQuery, Range(1, 50, ErrorMessage = "El tamaño de página debe estar entre 1 y 50.")] int tamanoPagina = 20,
         CancellationToken ct = default) =>
         Ok(await _admin.ListarEmpresasAsync(User.Id(), estado, pagina, tamanoPagina, ct));
 

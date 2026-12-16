@@ -1,0 +1,28 @@
+%% Despliegue del piloto en Azure (infra/*.bicep, 16/12/2026). Solo datos ficticios, modo Staging.
+flowchart LR
+  U["Usuarios<br/>navegador"]
+  subgraph RG["Azure · rg-proviemplea-piloto · Sudáfrica Norte"]
+    subgraph CAE["Entorno Container Apps cae-proviemplea (Consumption)"]
+      W["<b>proviemplea</b> (web)<br/>nginx + React, puerto 8080<br/>0 a 1 réplica"]
+      A["<b>proviemplea-api</b><br/>.NET 8, puerto 8080<br/>0 a 1 réplica, Staging"]
+    end
+    R[("<b>Container Registry</b> Basic<br/>imágenes por commit")]
+    ID["<b>Identidad administrada</b><br/>id-proviemplea<br/>AcrPull + Blob"]
+    S[("<b>Blob Storage</b> privado<br/>contenedor comprobantes<br/>sin claves de cuenta")]
+    Q[("<b>Azure SQL Database</b><br/>serverless GP_S_Gen5, 2 vCore<br/>oferta gratuita, AutoPause")]
+    L["<b>Log Analytics</b><br/>tope 0,1 GB/día"]
+  end
+  U -- "HTTPS (carga la SPA)" --> W
+  U -- "HTTPS, JSON + JWT (CORS solo desde la web)" --> A
+  W -. "imagen" .- R
+  A -. "imagen" .- R
+  A -- "TDS, cuenta sin administración" --> Q
+  A -- "identidad administrada" --> S
+  ID -.- A
+  CAE -.-> L
+  classDef c fill:#4198B4,stroke:#2b6f86,color:#fff
+  classDef db fill:#0F243E,stroke:#0F243E,color:#fff
+  classDef aux fill:#fff,stroke:#4198B4,color:#0F243E
+  class W,A c
+  class R,S,Q db
+  class ID,L aux

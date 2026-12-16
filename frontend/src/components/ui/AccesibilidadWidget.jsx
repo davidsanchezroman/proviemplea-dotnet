@@ -148,7 +148,7 @@ const AccesibilidadWidget = () => {
 
             {/* Panel */}
             {abierto && (
-                <div className="mb-3 w-72 rounded-2xl shadow-2xl overflow-hidden"
+                <div className="mb-3 w-72 max-w-[calc(100vw-3rem)] rounded-2xl shadow-2xl overflow-hidden"
                     style={{ backgroundColor: '#0F243E', border: '1px solid rgba(65,152,180,0.3)' }}
                     role="dialog"
                     aria-label="Opciones de accesibilidad"

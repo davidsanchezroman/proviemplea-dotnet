@@ -88,6 +88,22 @@ test.describe('Cursos complementarios', () => {
       if (creado?.id) await api(tokenDe('vecino'), 'DELETE', `/vecinos/me/perfil/cursos/${creado.id}`);
     }
   });
+
+  test('E2E-90 un curso rechazado muestra el motivo de la API, no el título genérico', async ({ page }) => {
+    await page.goto('/talento/antecedentes');
+    await page.getByRole('button', { name: 'Agregar curso' }).click();
+    // DetectorPii rechaza correos en textos que llegan al CV ciego: la API responde 400 con `errors`.
+    await page.getByLabel('Nombre del curso').fill('Curso contacto e2e@ejemplo.invalid');
+    await page.getByLabel('Año de obtención').fill('2024');
+    const post = page.waitForResponse((r) => r.url().endsWith('/api/vecinos/me/perfil/cursos') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Guardar curso' }).click();
+    const respuesta = await post;
+    expect(respuesta.status()).toBe(400);
+    const motivo = Object.values((await respuesta.json()).errors ?? {}).flat()[0];
+    expect(motivo, 'el 400 debe traer el motivo en errors').toBeTruthy();
+    await expect(page.getByRole('alert')).toContainText(motivo);
+    await expect(page.getByText('One or more validation errors occurred.')).toHaveCount(0);
+  });
 });
 
 test.describe('Antecedentes en la vitrina', () => {

@@ -20,11 +20,11 @@ public abstract class EmpresaNuevaDto
     [Required(ErrorMessage = "El correo es obligatorio.")]
     [EmailAddress(ErrorMessage = "El correo no es válido.")]
     [CorreoCorporativo]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "El correo admite hasta 100 caracteres.")]
     public string Email { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "El teléfono no es válido.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")]
     public string? Telefono { get; set; }
 
     // --- Empresa ---
@@ -52,7 +52,7 @@ public abstract class EmpresaNuevaDto
     public string TipoEmpresa { get; set; } = string.Empty;
 
     /// <example>Seguro complementario, horario flexible</example>
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "Los beneficios admiten hasta 500 caracteres.")]
     public string? Beneficios { get; set; }
 }
 
@@ -87,7 +87,7 @@ public record RegistroEmpresaRespuestaDto(int EmpresaId, int UsuarioId, string R
 public class ActualizarEmpresaDto
 {
     [Required(ErrorMessage = "La razón social es obligatoria.")]
-    [StringLength(150, MinimumLength = 2)]
+    [StringLength(150, MinimumLength = 2, ErrorMessage = "La razón social debe tener entre 2 y 150 caracteres.")]
     public string RazonSocial { get; set; } = string.Empty;
 
     [Range(1, int.MaxValue, ErrorMessage = "Debe indicar el rubro.")]
@@ -98,7 +98,7 @@ public class ActualizarEmpresaDto
         ErrorMessage = "Tipo no válido. Use: Micro, Pequeña, Mediana, Grande, Sin fines de lucro o Pública.")]
     public string TipoEmpresa { get; set; } = string.Empty;
 
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "Los beneficios admiten hasta 500 caracteres.")]
     public string? Beneficios { get; set; }
 
     [StringLength(1000, ErrorMessage = "La reseña admite hasta 1.000 caracteres.")]
@@ -150,17 +150,17 @@ public abstract class MiembroNuevoDto
     public string Run { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "El nombre es obligatorio.")]
-    [StringLength(150, MinimumLength = 3)]
+    [StringLength(150, MinimumLength = 3, ErrorMessage = "El nombre debe tener entre 3 y 150 caracteres.")]
     public string NombreCompleto { get; set; } = string.Empty;
 
     /// <summary>Debe tener el mismo dominio que el correo de la empresa.</summary>
     [Required(ErrorMessage = "El correo es obligatorio.")]
     [EmailAddress(ErrorMessage = "El correo no es válido.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "El correo admite hasta 100 caracteres.")]
     public string Email { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "El teléfono no es válido.")]
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "El teléfono admite hasta 20 caracteres.")]
     public string? Telefono { get; set; }
 }
 

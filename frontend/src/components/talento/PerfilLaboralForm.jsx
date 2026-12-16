@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
+import { mensajeError } from '../../services/api';
 
 const aFormulario = (p, inclusionAutorizada) => ({
     carreraOcupacion: p?.carreraOcupacion || '',
@@ -69,10 +70,8 @@ const PerfilLaboralForm = ({ servicio, perfil, inclusionAutorizada, avisoInclusi
             });
             onGuardado(data);
         } catch (err) {
-            const datos = err.response?.data;
             // Los 400 de validación traen los mensajes en `errors` (p. ej. el bloqueo de datos personales).
-            const detalles = datos?.errors ? Object.values(datos.errors).flat().join(' ') : '';
-            setError(detalles || datos?.detail || datos?.title || 'No fue posible guardar el perfil.');
+            setError(mensajeError(err, 'No fue posible guardar el perfil.'));
         } finally {
             setLoading(false);
         }

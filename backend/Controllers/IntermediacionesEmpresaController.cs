@@ -42,8 +42,8 @@ public sealed class IntermediacionesEmpresaController : ControllerBase
     [ProducesResponseType(typeof(PaginaDto<IntermediacionEmpresaDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<ActionResult> Listar(
-        [FromQuery, Range(1, int.MaxValue)] int pagina = 1,
-        [FromQuery, Range(1, 50)] int tamanoPagina = 20,
+        [FromQuery, Range(1, int.MaxValue, ErrorMessage = "La página debe ser 1 o mayor.")] int pagina = 1,
+        [FromQuery, Range(1, 50, ErrorMessage = "El tamaño de página debe estar entre 1 y 50.")] int tamanoPagina = 20,
         CancellationToken ct = default)
     {
         var resultado = await _intermediacion.ListarEmpresaAsync(User.Id(), pagina, tamanoPagina, ct);

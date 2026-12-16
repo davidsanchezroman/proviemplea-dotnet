@@ -35,6 +35,14 @@ api.interceptors.response.use(
     }
 );
 
+// Texto de un error de la API para mostrar: validaciones (`errors`), luego `detail`, luego el
+// texto por defecto. Nunca `title`: en los 400 de validación es genérico y en inglés (BL-133).
+export const mensajeError = (err, porDefecto) => {
+    const data = err?.response?.data;
+    const errores = Object.values(data?.errors ?? {}).flat();
+    return errores.length ? errores.join(' ') : data?.detail || porDefecto;
+};
+
 export const authService = {
     login: (datos) => api.post('/auth/login', {
         email: datos.correo ?? datos.email,
@@ -66,9 +74,6 @@ export const catalogoService = {
     getRubros: () => api.get('/rubros'),
     getComunass: () => api.get('/comunas'),
     getComunas: () => api.get('/comunas'),
-    getIdiomas: () => Promise.resolve({ data: [] }),
-    getRangosRenta: () => Promise.resolve({ data: [] }),
-    getEstadosSeguimiento: () => Promise.resolve({ data: [] }),
 };
 
 export const privacidadService = {
@@ -167,11 +172,6 @@ export const vitrinaService = {
     getTalento: (codigoTalento) => api.get(`/talentos/${encodeURIComponent(codigoTalento)}`),
     // Catálogo completo de competencias publicadas (no depende de la página de resultados).
     getCompetencias: () => api.get('/talentos/competencias'),
-};
-
-export const archivoService = {
-    getMisArchivos: () => Promise.resolve({ data: [] }),
-    eliminarArchivo: (id) => Promise.resolve({ data: null }),
 };
 
 export const perfeccionamientoService = {
