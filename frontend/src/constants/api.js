@@ -19,17 +19,6 @@ export const ROLES = {
     EMPRESA: 'Empresa',
 };
 
-// ── Estados de solicitud de contacto ──
-// Representan el ciclo de vida de una solicitud empresa → talento
-export const ESTADOS_SOLICITUD = {
-    1: { label: 'Solicitado', color: 'bg-blue-100 text-blue-800' },
-    2: { label: 'Contactado', color: 'bg-yellow-100 text-yellow-800' },
-    3: { label: 'Entrevista', color: 'bg-purple-100 text-purple-800' },
-    4: { label: 'Seleccionado', color: 'bg-green-100 text-green-800' },
-    5: { label: 'No seleccionado', color: 'bg-red-100 text-red-800' },
-    6: { label: 'Cerrado', color: 'bg-slate-100 text-slate-600' },
-};
-
 export const ESTADOS_INTERMEDIACION = {
     NuevaSolicitud: { label: 'Nueva solicitud', color: 'bg-blue-100 text-blue-800' },
     EnGestion: { label: 'En gestión OMIL', color: 'bg-amber-100 text-amber-800' },
