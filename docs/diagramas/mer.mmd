@@ -1,0 +1,84 @@
+%% Modelo entidad-relación de ProviEmpleaDB hasta V27 (16/12/2026). 25 tablas.
+%% Solo se muestran los atributos principales; el detalle está en database/V*.sql.
+%% Legado: OfertasLaborales y Postulaciones (V1, sin uso en la interfaz) e HistorialEtapasSolicitud
+%% (V16, copiada a BitacoraIntermediacion en V21 y sin uso).
+erDiagram
+  Regiones ||--o{ Comunas : contiene
+  Comunas ||--o{ Usuarios : "reside en"
+  Usuarios ||--o{ Usuarios : "crea en la oficina (V26)"
+  Usuarios ||--o| PerfilesLaborales : tiene
+  Usuarios ||--o{ ComprobantesResidencia : adjunta
+  Usuarios ||--o{ Consentimientos : otorga
+  Usuarios ||--o{ SolicitudesAnonimizacion : "solicita o resuelve"
+  Usuarios ||--o{ AuditoriaAccesoDatos : "actúa en"
+  Usuarios ||--o{ ValidacionesCuenta : "decide (OMIL)"
+  Usuarios ||--o| Empresas : registra
+  Usuarios ||--o| UsuariosEmpresa : "es miembro"
+  Empresas ||--|{ UsuariosEmpresa : agrupa
+  CategoriasEmpleo ||--o{ Empresas : rubro
+  PerfilesLaborales ||--o{ AntecedentesEducacionales : registra
+  PerfilesLaborales ||--o{ ExperienciasLaborales : registra
+  PerfilesLaborales ||--o{ CursosComplementarios : registra
+  PerfilesLaborales ||--o{ IdiomasPerfil : habla
+  Empresas ||--o{ SolicitudesTalento : solicita
+  PerfilesLaborales ||--o{ SolicitudesTalento : "es solicitado"
+  Usuarios ||--o{ SolicitudesTalento : "ejecutivo OMIL / comparte contacto"
+  SolicitudesTalento ||--o{ BitacoraIntermediacion : "registra (solo inserción)"
+  SolicitudesTalento ||--o{ MensajesIntermediacion : conversa
+  SolicitudesTalento ||--o{ NotasInternasEmpresa : anota
+  SolicitudesTalento ||--o{ NotificacionesIntermediacion : avisa
+  SolicitudesTalento ||--o{ AuditoriaAccesoPii : audita
+  SolicitudesTalento ||--o{ HistorialEtapasSolicitud : "legado V16"
+  Empresas ||--o{ OfertasLaborales : "legado V1"
+  OfertasLaborales ||--o{ Postulaciones : "legado V1"
+  PerfilesLaborales ||--o{ Postulaciones : "legado V1"
+  Usuarios {
+    int Id PK
+    nvarchar Run UK
+    nvarchar Email "UK, NULL si alta presencial"
+    nvarchar TipoUsuario "Vecino, Empresa, AdminOMIL"
+    nvarchar EstadoValidacion
+    int ComunaId FK
+    bit Activo
+    bit DebeCambiarClave
+    int CreadoPorAdminId FK
+  }
+  PerfilesLaborales {
+    int Id PK
+    int UsuarioId FK
+    nvarchar CarreraOcupacion
+    nvarchar NivelEducacional
+    nvarchar ResumenLaboral
+    int AnosExperiencia
+    bit DiscapacidadLey21015 "requiere consentimiento"
+    datetimeoffset FechaContratacionUtc "sale de la vitrina"
+  }
+  Empresas {
+    int Id PK
+    int UsuarioId FK
+    nvarchar RutEmpresa UK
+    nvarchar RazonSocial
+    int SectorIndustrialId FK
+    nvarchar EstadoValidacion
+    nvarchar ModalidadContratacion
+  }
+  Consentimientos {
+    int Id PK
+    int UsuarioId FK
+    nvarchar Tipo "DatosPersonales, InclusionLaboral, ContactoEmpresas"
+    bit Aceptado
+    nvarchar VersionDocumento
+    nvarchar Origen
+    nvarchar Respaldo "autorización firmada (V26)"
+  }
+  SolicitudesTalento {
+    int Id PK
+    int EmpresaId FK
+    int PerfilLaboralId FK
+    nvarchar Estado
+    bit ProcesoActivo
+    nvarchar EtapaEmpresa
+    int IdEjecutivoOmilAsignado FK
+    datetimeoffset ContactoCompartidoUtc "V27"
+    int ContactoCompartidoPorId FK
+  }
