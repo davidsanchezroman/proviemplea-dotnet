@@ -35,6 +35,8 @@ test.describe.serial('Vitrina resumida y solicitudes de la empresa', () => {
     const marca = [...vecino.sufijo].map((d) => 'abcdefghij'[d]).join('');
     publico = { empresa: `Comercial Oculta ${marca}`, descripcion: `Gestion de inventario ${marca}` };
     const { token } = await loginApi(vecino.email, vecino.password);
+    // Regla OMIL (17/12): sin autorizar el contacto el caso no se deriva.
+    expect((await api(token, 'PUT', '/consentimientos/me/contacto-empresas', { acepta: true })).status).toBe(200);
     const perfil = await api(token, 'PUT', '/vecinos/me/perfil', {
       carreraOcupacion: `Bodeguero ${marca}`, nivelEducacional: 'Media', anosExperiencia: 4,
       competencias: ['Inventario'], idiomas: [],

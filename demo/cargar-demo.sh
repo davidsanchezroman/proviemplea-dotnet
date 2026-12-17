@@ -10,6 +10,8 @@
 #   - Cada usuario demo otorga su consentimiento de datos personales por la API (V13 no presume
 #     consentimientos: sin él, el perfil no aparece en la vitrina y la empresa no puede buscar).
 #     Pedro Soto otorga además el consentimiento opcional de inclusión laboral (Ley 21.015).
+#     Cada vecino autoriza también compartir su contacto con empresas: sin eso la OMIL no puede
+#     derivar su caso (regla de la OMIL del 17/12).
 #   - María Contreras PENDIENTE (la OMIL la aprueba en vivo)
 #   - Luis Herrera RECHAZADO con motivo
 #   - Andes Servicios Demo SpA aprobada (rrhh@andesdemo.cl) y Clínica Los Aromos PENDIENTE (rrhh@losaromos.cl)
@@ -55,9 +57,10 @@ campo()  { sed -n "s/.*\"$2\":\"\{0,1\}\([^\",}]*\).*/\1/p" <<< "$1" | head -n1;
 dv() { local b=$1 s=0 f=2 i r; for ((i=${#b}-1; i>=0; i--)); do s=$((s + ${b:i:1} * f)); f=$((f == 7 ? 2 : f + 1)); done
        r=$((11 - s % 11)); case $r in 11) echo 0;; 10) echo K;; *) echo $r;; esac; }
 
-# consentir <token> <datos-personales|inclusion-laboral>: lo registra solo si no está vigente (idempotente).
+# consentir <token> <datos-personales|inclusion-laboral|contacto-empresas>: lo registra solo si no está vigente (idempotente).
 consentir() {
   local tipo=DatosPersonales r; [ "$2" = inclusion-laboral ] && tipo=InclusionLaboral
+  [ "$2" = contacto-empresas ] && tipo=ContactoEmpresas
   grep -q "\"tipo\":\"$tipo\",\"aceptado\":true" <<< "$(curl -s -H "Authorization: Bearer $1" "$API/api/consentimientos/me")" && return
   r=$(json PUT '{"acepta":true}' "/api/consentimientos/me/$2" "$1"); echo "    consentimiento $tipo: HTTP $(codigo "$r")"
 }
@@ -92,6 +95,7 @@ vecino() {
   local sesion; sesion=$(login "$email") || { echo "    (no puede iniciar sesión; probablemente ya fue rechazado)"; return; }
   id=$(campo "$sesion" usuarioId); token=$(campo "$sesion" token)
   consentir "$token" datos-personales
+  consentir "$token" contacto-empresas
   # La marca Ley 21.015 exige antes el consentimiento separado de inclusión laboral.
   grep -q '"discapacidadLey21015":true' <<< "$perfil" && consentir "$token" inclusion-laboral
   r=$(json PUT "$perfil" /api/vecinos/me/perfil "$token"); echo "    perfil: HTTP $(codigo "$r")"

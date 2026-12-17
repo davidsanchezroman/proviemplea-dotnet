@@ -122,6 +122,7 @@ public sealed class SolicitudTalentoServiceTests
         using var db = new ContextoPruebas(_opciones);
         var rubro = DatosPrueba.SembrarRubros(db);
         var codigo = DatosPrueba.CrearVecinoConPerfil(db, "v@concurrencia.invalid", "Analista", "Universitaria", 2, null, null, null);
+        DatosPrueba.AutorizarContacto(db, "v@concurrencia.invalid");
         CodigoTalento.TryParse(codigo, out var perfilId);
         var empresaId = DatosPrueba.CrearEmpresa(db, rubro, "e@concurrencia.invalid", "C-EMP-1", aprobada: true);
         var adminId = DatosPrueba.CrearUsuario(db, "a@concurrencia.invalid", "Clave2026!", tipo: "AdminOMIL", estado: "Aprobada");

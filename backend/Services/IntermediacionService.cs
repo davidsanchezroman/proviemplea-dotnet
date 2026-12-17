@@ -648,10 +648,13 @@ public sealed class IntermediacionService : IIntermediacionService
         if (!TransicionPermitida(solicitud.Estado, dto.Estado))
             return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
                 "La transición de estado solicitada no está permitida.");
-        if (dto.CompartirContacto
+        // Regla de la OMIL (17/12): a la empresa no le sirve un caso sin contacto, así que derivar exige
+        // la autorización del talento y entrega sus datos en el mismo paso.
+        var derivando = dto.Estado == EstadosSolicitudTalento.DerivadoEmpresa;
+        if (derivando
             && await MotivoContactoNoCompartibleAsync(solicitud.PerfilLaboral.Usuario, ct) is { } impedimento)
             return Resultado<IntermediacionEstadoActualizadoDto>.Conflicto(
-                $"{impedimento} Puedes derivar el caso sin esos datos.");
+                $"{impedimento} Sin el contacto no se puede derivar el caso.");
 
         var ahora = _reloj.GetUtcNow();
         if (dto.Estado == EstadosSolicitudTalento.Colocado)
@@ -690,7 +693,9 @@ public sealed class IntermediacionService : IIntermediacionService
 
         solicitud.IdEjecutivoOmilAsignado ??= adminId;
         RegistrarTransicion(solicitud, dto.Estado, dto.MotivoCierre, dto.Observacion, adminId, Roles.AdminOmil, ahora);
-        if (dto.CompartirContacto) CompartirContacto(solicitud, adminId, ahora);
+        if (derivando) CompartirContacto(solicitud, adminId, ahora);
+        if (dto.Estado == EstadosSolicitudTalento.EnGestion)
+            await AvisarContactoPendienteAsync(_db, solicitud, ahora, ct);
 
         try
         {
@@ -932,6 +937,37 @@ public sealed class IntermediacionService : IIntermediacionService
             _db.NotificacionesIntermediacion.Add(notificacion);
         AgregarAuditoria(actorId, actorRol, solicitud.Id, "CambioEstadoIntermediacion", ahora);
     }
+
+    /// <summary>
+    /// Al pasar a En gestión, si el talento no autorizó compartir su contacto, le avisa que una empresa
+    /// está interesada y que el proceso no avanza sin esa autorización. Quien no tiene clave propia no
+    /// ve avisos: la OMIL registra su autorización firmada en la ficha. Requiere Usuario y Empresa cargados.
+    /// </summary>
+    internal static async Task AvisarContactoPendienteAsync(
+        ApplicationDbContext db, SolicitudTalento solicitud, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var talento = solicitud.PerfilLaboral.Usuario;
+        if (AccesosCuenta.De(talento) == AccesosCuenta.SinAcceso) return;
+        var autoriza = await db.Consentimientos.AsNoTracking()
+            .Where(c => c.UsuarioId == talento.Id && c.Tipo == TiposConsentimiento.ContactoEmpresas)
+            .OrderByDescending(c => c.FechaUtc).ThenByDescending(c => c.Id)
+            .Select(c => (bool?)c.Aceptado).FirstOrDefaultAsync(ct) == true;
+        if (autoriza) return;
+
+        db.NotificacionesIntermediacion.Add(new NotificacionIntermediacion
+        {
+            IdSolicitud = solicitud.Id,
+            UsuarioId = talento.Id,
+            Tipo = TiposNotificacionIntermediacion.ActualizacionOmil,
+            Titulo = TituloAvisoContactoPendiente,
+            Mensaje = $"{solicitud.Empresa.RazonSocial} está interesada en tu perfil y necesita tus datos de contacto "
+                + "para avanzar en el proceso de selección. Mientras no autorices compartirlos, el proceso no puede "
+                + "avanzar. Puedes hacerlo en Privacidad y mis datos.",
+            FechaUtc = ahora,
+        });
+    }
+
+    internal const string TituloAvisoContactoPendiente = "Una empresa está interesada en tu perfil";
 
     /// <summary>Deja constancia de la entrega y avisa al talento qué empresa recibió sus datos.</summary>
     private void CompartirContacto(SolicitudTalento solicitud, int adminId, DateTimeOffset ahora)

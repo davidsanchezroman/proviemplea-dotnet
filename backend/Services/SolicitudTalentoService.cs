@@ -168,7 +168,8 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
                 "La cuenta OMIL no está habilitada.");
 
         var solicitud = await _db.SolicitudesTalento
-            .Include(s => s.PerfilLaboral)
+            .Include(s => s.PerfilLaboral).ThenInclude(p => p.Usuario)
+            .Include(s => s.Empresa)
             .SingleOrDefaultAsync(s => s.Id == solicitudId, ct);
         if (solicitud is null)
             return Resultado<SolicitudTalentoAutorizadaDto>.NoEncontrado(
@@ -233,6 +234,7 @@ public sealed class SolicitudTalentoService : ISolicitudTalentoService
             Finalidad = "EntregaCvCiegoOMIL",
             FechaUtc = ahora.UtcDateTime,
         });
+        await IntermediacionService.AvisarContactoPendienteAsync(_db, solicitud, ahora, ct);
 
         try
         {

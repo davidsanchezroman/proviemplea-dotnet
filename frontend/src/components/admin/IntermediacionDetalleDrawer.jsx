@@ -58,7 +58,6 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
     const [estadoDestino, setEstadoDestino] = useState('');
     const [observacionEstado, setObservacionEstado] = useState('');
     const [motivoCierre, setMotivoCierre] = useState('');
-    const [compartirContacto, setCompartirContacto] = useState(false);
     const [tipoAccion, setTipoAccion] = useState('Llamada');
     const [observacionBitacora, setObservacionBitacora] = useState('');
     const [avisarTalento, setAvisarTalento] = useState(false);
@@ -110,7 +109,6 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
             setEstadoDestino('');
             setObservacionEstado('');
             setMotivoCierre('');
-            setCompartirContacto(false);
             setObservacionBitacora('');
             setAvisarTalento(false);
             setMensajeTalento('');
@@ -127,6 +125,8 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
     const empresa = detalle?.empresa;
     const tieneContacto = !!(talento?.email || talento?.telefono);
     const derivando = estadoDestino === 'DerivadoEmpresa';
+    // Regla OMIL (17/12): derivar exige la autorización del talento y entrega su contacto en el mismo paso.
+    const puedeDerivar = detalle?.contactoAutorizado && tieneContacto;
     // La bitácora indica si el cierre lo registró la empresa o la OMIL (T-08).
     const resultado = detalle?.bitacora?.some(b => b.actorRol === 'Empresa' && b.estadoNuevo === 'CerradoSinColocacion')
         ? DESCARTE_EMPRESA
@@ -335,7 +335,6 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                                 estado: estadoDestino,
                                                 observacion: observacionEstado.trim(),
                                                 motivoCierre: estadoDestino === 'CerradoSinColocacion' ? motivoCierre.trim() : null,
-                                                compartirContacto: derivando && compartirContacto,
                                             }));
                                         }}
                                     >
@@ -350,21 +349,16 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                             Observación obligatoria
                                             <textarea value={observacionEstado} onChange={event => setObservacionEstado(event.target.value)} required minLength={3} maxLength={1500} rows={3} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
                                         </label>
-                                        {derivando && (detalle.contactoAutorizado && tieneContacto ? (
+                                        {derivando && (puedeDerivar ? (
                                             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-                                                <label className="flex items-start gap-2 font-semibold">
-                                                    <input type="checkbox" checked={compartirContacto} onChange={event => setCompartirContacto(event.target.checked)} className="mt-1" />
-                                                    Compartir los datos de contacto con {empresa?.razonSocial}
-                                                </label>
-                                                {compartirContacto && (
-                                                    <div className="mt-2 pl-5 text-xs text-slate-600">
-                                                        <VistaContacto talento={talento} />
-                                                    </div>
-                                                )}
+                                                <p className="font-semibold">Al derivar, {empresa?.razonSocial} recibirá estos datos de contacto:</p>
+                                                <div className="mt-2 text-xs text-slate-600">
+                                                    <VistaContacto talento={talento} />
+                                                </div>
                                             </div>
                                         ) : (
                                             <SinContacto autorizado={detalle.contactoAutorizado} talentoId={talento.id}>
-                                                {' '}Si derivas ahora, la empresa no recibirá sus datos; podrás compartirlos después.
+                                                {' '}Sin su contacto no se puede derivar el caso. Si tiene cuenta, la plataforma ya le avisó que una empresa está interesada.
                                             </SinContacto>
                                         ))}
                                         {estadoDestino === 'CerradoSinColocacion' && (
@@ -373,7 +367,7 @@ const IntermediacionDetalleDrawer = ({ id, onClose, onUpdated }) => {
                                                 <textarea value={motivoCierre} onChange={event => setMotivoCierre(event.target.value)} required minLength={10} maxLength={500} rows={2} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm" />
                                             </label>
                                         )}
-                                        <button type="submit" disabled={guardando || !estadoDestino || observacionEstado.trim().length < 3 || (estadoDestino === 'CerradoSinColocacion' && motivoCierre.trim().length < 10)} className="inline-flex items-center gap-2 rounded-xl bg-[#4198B4] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+                                        <button type="submit" disabled={guardando || !estadoDestino || (derivando && !puedeDerivar) || observacionEstado.trim().length < 3 || (estadoDestino === 'CerradoSinColocacion' && motivoCierre.trim().length < 10)} className="inline-flex items-center gap-2 rounded-xl bg-[#4198B4] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
                                             {guardando && <Loader2 className="h-4 w-4 animate-spin" />}Guardar estado
                                         </button>
                                     </form>

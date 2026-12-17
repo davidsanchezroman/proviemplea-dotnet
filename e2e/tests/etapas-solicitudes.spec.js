@@ -40,6 +40,8 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     carrera = `Ocupacion etapas ${[...vecino.sufijo].map((d) => 'abcdefghij'[d]).join('')}`;
     sesionVecino = await loginApi(vecino.email, vecino.password);
     tokenVecino = sesionVecino.token;
+    // Regla OMIL (17/12): sin autorizar el contacto el caso no se deriva.
+    expect((await api(tokenVecino, 'PUT', '/consentimientos/me/contacto-empresas', { acepta: true })).status).toBe(200);
     const perfil = await api(tokenVecino, 'PUT', '/vecinos/me/perfil', {
       carreraOcupacion: carrera, nivelEducacional: 'Técnica', anosExperiencia: 3, competencias: ['SQL'], idiomas: [],
     });
@@ -112,8 +114,9 @@ test.describe.serial('Etapas de solicitudes de talento', () => {
     expect(detalle.status).toBe(200);
     expect(detalle.body.estado).toBe('Colocado');
     // E2E-35 lo volvió a publicar, así que el detalle trae CV; el caso sin CV lo cubre xUnit.
+    // La entrega del contacto al derivar queda en la bitácora sin cambio de estado (regla OMIL 17/12).
     expect(detalle.body.bitacora.map((b) => b.estadoNuevo))
-      .toEqual(['NuevaSolicitud', 'EnGestion', 'DerivadoEmpresa', 'Colocado']);
+      .toEqual(['NuevaSolicitud', 'EnGestion', 'DerivadoEmpresa', null, 'Colocado']);
 
     const colocadas = await api(admin(), 'GET', '/omil/intermediaciones?estado=Colocado&tamanoPagina=50');
     expect(colocadas.status).toBe(200);

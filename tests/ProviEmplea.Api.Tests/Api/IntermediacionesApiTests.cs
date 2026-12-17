@@ -31,6 +31,7 @@ public sealed class IntermediacionesApiTests : IDisposable
                 db, EmailVecino, "Analista", "Universitaria", 4,
                 "C#, SQL", "Inglés", 900_000, ley21015: true,
                 nombre: "Vecino Intermediacion");
+            DatosPrueba.AutorizarContacto(db, EmailVecino);
             var perfilId = int.Parse(codigo[^6..]);
             db.PerfilesLaborales.Single(p => p.Id == perfilId).PortafolioUrl =
                 "https://portfolio.example.invalid/proyectos";
@@ -174,11 +175,12 @@ public sealed class IntermediacionesApiTests : IDisposable
         var detalle = await admin.GetAsync($"/api/omil/intermediaciones/{solicitudId}");
         var bitacora = (await detalle.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("bitacora").EnumerateArray().ToArray();
-        Assert.Equal(4, bitacora.Length);
+        Assert.Equal(5, bitacora.Length);   // derivar entrega el contacto en el mismo paso
         Assert.Equal(TiposAccionIntermediacion.Creacion, bitacora[0].GetProperty("tipoAccion").GetString());
         Assert.Equal(TiposAccionIntermediacion.CambioEstado, bitacora[1].GetProperty("tipoAccion").GetString());
         Assert.Equal("Llamada", bitacora[2].GetProperty("tipoAccion").GetString());
         Assert.Equal(TiposAccionIntermediacion.Derivacion, bitacora[3].GetProperty("tipoAccion").GetString());
+        Assert.Equal(TiposAccionIntermediacion.Otro, bitacora[4].GetProperty("tipoAccion").GetString());
         Assert.True(bitacora[0].GetProperty("fechaRegistro").GetDateTimeOffset()
             <= bitacora[3].GetProperty("fechaRegistro").GetDateTimeOffset());
     }

@@ -131,4 +131,22 @@ public static class DatosPrueba
         db.SaveChanges();
         return usuario.Id;
     }
+
+    /// <summary>El vecino autoriza compartir su contacto con empresas: sin esto la OMIL no puede derivar (regla OMIL 17/12).</summary>
+    public static void AutorizarContacto(ApplicationDbContext db, string email)
+    {
+        var privacidad = new PrivacidadOptions();
+        db.Consentimientos.Add(new Consentimiento
+        {
+            UsuarioId = db.Usuarios.Single(u => u.Email == email).Id,
+            Tipo = TiposConsentimiento.ContactoEmpresas,
+            Aceptado = true,
+            VersionDocumento = privacidad.Version,
+            UrlDocumento = privacidad.UrlPolitica,
+            TextoConsentimiento = privacidad.TextoConsentimientoContacto,
+            FechaUtc = DateTime.UtcNow,
+            Origen = "Prueba",
+        });
+        db.SaveChanges();
+    }
 }

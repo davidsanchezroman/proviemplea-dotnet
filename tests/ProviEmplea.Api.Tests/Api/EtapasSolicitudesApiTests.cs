@@ -32,6 +32,7 @@ public sealed class EtapasSolicitudesApiTests : IDisposable
         {
             codigo = DatosPrueba.CrearVecinoConPerfil(
                 db, EmailVecino, "Analista", "Universitaria", 4, "C#, SQL", "Inglés", 900_000);
+            DatosPrueba.AutorizarContacto(db, EmailVecino);
             DatosPrueba.CrearEmpresa(db, rubro, Empresa1, "ET-EMP-1", aprobada: true);
             DatosPrueba.CrearEmpresa(db, rubro, Empresa2, "ET-EMP-2", aprobada: true);
             DatosPrueba.CrearUsuario(db, EmailAdmin, Clave, tipo: "AdminOMIL", estado: "Aprobada");
@@ -87,7 +88,7 @@ public sealed class EtapasSolicitudesApiTests : IDisposable
         var detalle = await Json(respuesta);
         Assert.Equal("Colocado", detalle.GetProperty("estado").GetString());
         Assert.Equal(JsonValueKind.Null, detalle.GetProperty("cvCiego").ValueKind);
-        Assert.Equal(4, detalle.GetProperty("bitacora").GetArrayLength());
+        Assert.Equal(5, detalle.GetProperty("bitacora").GetArrayLength());   // incluye la entrega del contacto al derivar
         // Aunque no haya CV, la OMIL vio datos personales del vecino: el acceso queda auditado.
         _app.EnBd(db => Assert.Contains(db.AuditoriaAccesosPii, a => a.IdSolicitud == id));
     }

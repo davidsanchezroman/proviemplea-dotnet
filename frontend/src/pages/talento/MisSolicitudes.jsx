@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
-import { talentoService } from '../../services/api';
+import { privacidadService, talentoService } from '../../services/api';
 import { ESTADOS_INTERMEDIACION } from '../../constants/api';
 import {
     AlertCircle, ArrowRight, Bell, Building2, CalendarClock, CheckCircle2,
@@ -28,6 +28,16 @@ const MisSolicitudes = () => {
     const [filtro, setFiltro] = useState('activas');
     const [seleccionadoId, setSeleccionadoId] = useState(null);
     const [detalleCarga, setDetalleCarga] = useState({ id: null, detalle: null, error: '' });
+    const [contactoAutorizado, setContactoAutorizado] = useState(true);
+
+    // Regla OMIL (17/12): sin autorizar el contacto, un caso en gestión no puede derivarse a la empresa.
+    useEffect(() => {
+        privacidadService.getConsentimientos()
+            .then(r => setContactoAutorizado((r.data || []).some(c => c.tipo === 'ContactoEmpresas' && c.aceptado)))
+            // ponytail: si falla la consulta no se muestra el recuadro; el aviso igual queda en Avisos.
+            // Mostrarlo también ante el error si la OMIL ve talentos que no se enteran.
+            .catch(() => {});
+    }, []);
 
     useEffect(() => {
         let activo = true;
@@ -76,6 +86,7 @@ const MisSolicitudes = () => {
     const cargandoDetalle = Boolean(seleccionadoId) && detalleCarga.id !== seleccionadoId;
 
     const activas = solicitudes.filter(item => item.procesoActivo);
+    const esperaContacto = !contactoAutorizado && activas.some(item => item.estado === 'EnGestion');
     const finalizadas = solicitudes.filter(item => !item.procesoActivo || estadosFinales.includes(item.estado));
     const filtradas = useMemo(() => solicitudes.filter(item => {
         if (filtro === 'activas') return item.procesoActivo && !estadosFinales.includes(item.estado);
@@ -105,6 +116,18 @@ const MisSolicitudes = () => {
                         {error && (
                             <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                                 <AlertCircle className="h-5 w-5 shrink-0" />{error}
+                            </div>
+                        )}
+
+                        {esperaContacto && (
+                            <div role="status" className="flex flex-wrap items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                                <p className="min-w-0 flex-1">
+                                    <strong>Una empresa está interesada en tu perfil.</strong> Para avanzar en el proceso de selección necesita tus datos de contacto, y mientras no autorices compartirlos el proceso no puede avanzar.
+                                </p>
+                                <Link to="/cuenta/privacidad" className="inline-flex items-center gap-1 font-bold text-amber-900 underline">
+                                    Autorizar en Privacidad y mis datos <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                                </Link>
                             </div>
                         )}
 

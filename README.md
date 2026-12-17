@@ -227,7 +227,9 @@ Hay ejemplos listos para usar en `backend/perfil-ciego.http`, `backend/solicitud
 
 - Registrarse exige aceptar el tratamiento de datos. Sin ese consentimiento vigente, el vecino no aparece en la vitrina y la empresa no puede buscar.
 - El dato de discapacidad (Ley 21.015) es sensible: requiere un consentimiento aparte y voluntario, y sin él la vitrina no lo muestra.
-- En la búsqueda la empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. Al derivar un caso, la OMIL puede compartir nombre, correo y teléfono (nunca el RUN) si el vecino dio esa autorización aparte, voluntaria y revocable. También puede compartirlo después, en un caso ya derivado. Si la persona no tiene clave propia, firma la autorización en la oficina y la OMIL la registra en su ficha con el respaldo del documento. La empresa los ve solo en ese caso y mientras siga derivado; el vecino recibe un aviso y cada consulta queda en `AuditoriaAccesoDatos`. No se envían por correo.
+- En la búsqueda la empresa nunca recibe nombre, RUN, correo ni teléfono del vecino. Compartir el contacto requiere una autorización aparte, voluntaria y revocable.
+- Un caso solo se deriva a la empresa si el vecino dio esa autorización y tiene correo o teléfono. Al derivar, la empresa recibe su nombre, correo y teléfono, nunca el RUN. Así lo pidió la OMIL el 17/12, porque a una empresa no le sirve un CV con el que no puede contactar a nadie. Si el vecino no ha autorizado, al pasar su caso a En gestión recibe un aviso en la plataforma: una empresa está interesada y el proceso no avanza hasta que autorice. Si la persona no tiene clave propia, firma la autorización en la oficina y la OMIL la registra en su ficha con el respaldo del documento.
+- La empresa ve el contacto solo en ese caso y mientras siga derivado, y lo ven todos sus usuarios, como confirmó la OMIL. Si el vecino retira la autorización, la empresa deja de verlo; si la vuelve a dar, la OMIL lo comparte otra vez desde el caso. El vecino recibe un aviso con el nombre de la empresa y cada consulta queda en `AuditoriaAccesoDatos`. Nada de esto se envía por correo.
 - El CV ciego completo solo se entrega con el caso en gestión o derivado, y cada lectura queda auditada.
 - El titular puede revisar, corregir, descargar y pedir la eliminación de sus datos desde "Privacidad y datos".
 - **Los textos de la política y de los consentimientos son provisionales.** La OMIL y el área jurídica municipal deben entregar la versión final. Mientras tanto, la API se niega a arrancar en `Production`: es intencional.
@@ -247,14 +249,14 @@ Los controles de seguridad, las revisiones hechas (ZAP, revisión de código y c
 
 ## Estado y pendientes
 
-Al 16/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro y validación (también el alta presencial en la oficina), CV ciego, vitrina con filtros, solicitud de intermediación, gestión y bitácora de la OMIL, mensajes por caso, entrega del contacto con autorización del vecino, colocación, estadísticas, reporte Excel y derechos sobre los datos. La interfaz se adapta a celulares y los mensajes de error de la API están en español.
+Al 17/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro y validación (también el alta presencial en la oficina), CV ciego, vitrina con filtros, solicitud de intermediación, gestión y bitácora de la OMIL, mensajes por caso, derivación con el contacto autorizado por el vecino (con aviso si falta la autorización), colocación, estadísticas, reporte Excel y derechos sobre los datos. La interfaz se adapta a celulares y los mensajes de error de la API están en español.
 
-| Indicador (16/12/2026) | Valor |
+| Indicador (17/12/2026) | Valor |
 |---|---|
 | Endpoints de la API | 103, en 16 controladores |
 | Migraciones | 27 (`V1` a `V27`), 25 tablas |
-| Pruebas de la API (xUnit) | 378 aprobadas, ninguna fallida. Cobertura medida el 16/12 en `develop-gm`: 94,7 % de líneas, 78,7 % de ramas y 95 % de métodos |
-| Pruebas de navegador (Playwright) | 107 casos; 106 aprobados en la corrida completa (E2E-09 choca con el límite de 10 inicios de sesión por minuto y pasa al repetirla) |
+| Pruebas de la API (xUnit) | 378 aprobadas, ninguna fallida. Cobertura medida el 17/12 en `develop-gm`: 94,7 % de líneas, 78,7 % de ramas y 95 % de métodos |
+| Pruebas de navegador (Playwright) | 109 casos; 108 aprobados en la corrida completa del 17/12. E2E-13 depende de los datos de demostración: el único talento técnico de la base local quedó colocado en la reunión del 11/12. E2E-09 puede chocar con el límite de 10 inicios de sesión por minuto y pasa al repetirla |
 | Pruebas de base de datos | 75 casos rechazados por SQL Server como se espera, ninguno aceptado |
 
 Pendientes conocidos (el detalle está en el backlog del equipo):
@@ -264,6 +266,7 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 - Instalación final en servidores de la OMIL: la [guía para Windows Server 2019 e IIS](docs/instalacion-servidor-municipal.md) está escrita pero sin probar, porque la municipalidad no entregó acceso a su nube privada IFX. Antes hay que permitir el almacenamiento local de archivos fuera de `Development` y confirmar el nivel de compatibilidad de SQL Server.
 - No hay pipeline de integración continua: las pruebas se corren con los scripts de la sección [Pruebas](#pruebas).
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
+- Mejoras propuestas a la OMIL el 15/12: volver a la vitrina después de una colocación (oculto solo para la empresa que contrató, o con aprobación de la OMIL) y procesos de contratación abiertos por la empresa para un cupo específico. La OMIL pidió el 17/12 documentarlas para una etapa posterior.
 - Textos definitivos de privacidad: los entrega la municipalidad.
 
 ## Antecedentes
