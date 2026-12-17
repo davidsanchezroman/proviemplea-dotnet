@@ -194,8 +194,12 @@ public sealed class EstadisticasApiTests : IDisposable
     public async Task Contratar_por_la_api_reduce_los_talentos_en_vitrina()
     {
         string codigo = "";
-        _app.EnBd(db => codigo = DatosPrueba.CrearVecinoConPerfil(
-            db, "api@estadisticas.invalid", "Analista", "Universitaria", 3, null, null, null));
+        _app.EnBd(db =>
+        {
+            codigo = DatosPrueba.CrearVecinoConPerfil(
+                db, "api@estadisticas.invalid", "Analista", "Universitaria", 3, null, null, null);
+            DatosPrueba.AutorizarContacto(db, "api@estadisticas.invalid");
+        });
         using var admin = await AdminAsync();
         using var empresa = await _app.ClienteAutenticadoAsync(EmailEmpresa, Clave);
         var creada = await empresa.PostAsJsonAsync("/api/empresas/me/solicitudes-talento",
