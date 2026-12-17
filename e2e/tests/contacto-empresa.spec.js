@@ -1,4 +1,5 @@
 // Entrega del contacto del talento a la empresa derivada (V27), por la interfaz de los tres roles.
+// Regla de la OMIL (17/12): sin la autorización del talento el caso no se deriva, y derivar entrega el contacto.
 // En serie sobre un vecino @e2e.invalid que se rechaza al terminar.
 import { test, expect } from '@playwright/test';
 import { API, api, estadoAlmacenado, FRONT, loginApi, PDF_MINIMO, registrarVecinoE2E, runValido, sesion, tokenDe } from '../soporte.js';
@@ -66,26 +67,46 @@ test.describe.serial('Contacto del talento a la empresa', () => {
     return panel;
   };
 
-  test('E2E-85 sin autorización la OMIL no puede compartir; el talento la activa en su cuenta', async ({ browser }) => {
+  test('E2E-85 sin autorización del talento la OMIL no puede derivar el caso', async ({ browser }) => {
     await conPagina(browser, sesion('admin'), ESCRITORIO, async (page) => {
       const panel = await abrirCaso(page);
       await expect(panel.getByText('El talento no ha autorizado compartir su contacto')).toBeVisible();
-      await expect(panel.getByRole('checkbox', { name: /Compartir los datos de contacto/ })).toHaveCount(0);
+      await expect(panel.getByText('Sin su contacto no se puede derivar el caso')).toBeVisible();
+      await panel.getByLabel('Observación obligatoria').fill('Se intenta derivar sin contacto.');
+      await expect(panel.getByRole('button', { name: 'Guardar estado' })).toBeDisabled();
     });
+    const derivar = await api(admin(), 'PATCH', `/omil/intermediaciones/${id}/estado`, { estado: 'DerivadoEmpresa', observacion: 'Intento por API.' });
+    expect(derivar.status).toBe(409);
+  });
+
+  test('E2E-92 el talento ve que una empresa espera su contacto y lo autoriza desde el aviso', async ({ browser }) => {
+    for (const viewport of [ESCRITORIO, MOVIL]) {
+      await conPagina(browser, estadoAlmacenado(sesionVecino), viewport, async (page) => {
+        await page.goto(`${FRONT}/talento/mensajes`);
+        await expect(page.getByText('Una empresa está interesada en tu perfil').first()).toBeVisible();
+        await page.goto(`${FRONT}/talento/solicitudes`);
+        await expect(page.getByRole('status').filter({ hasText: 'Una empresa está interesada en tu perfil' })).toBeVisible();
+        await sinDesborde(page);
+        if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/aviso-${viewport.width}.png` });
+      });
+    }
     await conPagina(browser, estadoAlmacenado(sesionVecino), MOVIL, async (page) => {
-      await page.goto(`${FRONT}/cuenta/privacidad`);
+      await page.goto(`${FRONT}/talento/solicitudes`);
+      await page.getByRole('link', { name: /Autorizar en Privacidad y mis datos/ }).click();
       await page.getByRole('button', { name: 'Aceptar compartir mi contacto' }).click();
       await expect(page.getByRole('button', { name: 'Revocar compartir mi contacto' })).toBeVisible();
       await expect(page.getByText('Contacto con empresas — Aceptado')).toBeVisible();
-      await sinDesborde(page);
+      await page.goto(`${FRONT}/talento/solicitudes`);
+      await expect(page.getByRole('heading', { name: 'Mis procesos' })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'Una empresa está interesada' })).toHaveCount(0);
     });
   });
 
-  test('E2E-86 la OMIL deriva con el contacto, la empresa lo ve y el talento recibe el aviso', async ({ browser }) => {
+  test('E2E-86 al derivar la OMIL entrega el contacto, la empresa lo ve y el talento recibe el aviso', async ({ browser }) => {
     expect((await contacto()).status).toBe(403);
     await conPagina(browser, sesion('admin'), ESCRITORIO, async (page) => {
       const panel = await abrirCaso(page);
-      await panel.getByRole('checkbox', { name: /Compartir los datos de contacto/ }).check();
+      await expect(panel.getByRole('checkbox', { name: /Compartir los datos de contacto/ })).toHaveCount(0);
       await expect(panel.getByRole('list', { name: 'Datos que verá la empresa' })).toContainText(vecino.email);
       await panel.getByLabel('Observación obligatoria').fill('Se deriva a la empresa con contacto.');
       await panel.getByRole('button', { name: 'Guardar estado' }).scrollIntoViewIfNeeded();
@@ -127,9 +148,9 @@ test.describe.serial('Contacto del talento a la empresa', () => {
     });
   });
 
-  test('E2E-88 si el talento autoriza después de derivado, la OMIL comparte el contacto desde el caso', async ({ browser }) => {
+  test('E2E-88 si el talento vuelve a autorizar, la OMIL comparte otra vez el contacto desde el caso', async ({ browser }) => {
     expect((await api(sesionVecino.token, 'PUT', '/consentimientos/me/contacto-empresas', { acepta: true })).status).toBe(200);
-    expect((await contacto()).status).toBe(403);   // autorizar no basta: falta que la OMIL comparta
+    expect((await contacto()).status).toBe(403);   // volver a autorizar no basta: la OMIL comparte otra vez
     await conPagina(browser, sesion('admin'), ESCRITORIO, async (page) => {
       const panel = await abrirPanel(page);
       const boton = panel.getByRole('button', { name: 'Compartir contacto' });
