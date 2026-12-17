@@ -150,6 +150,7 @@ Están en [`docs/diagramas/`](docs/diagramas): cada uno tiene su fuente Mermaid 
 | C4 nivel 2: contenedores (local) | [c4-contenedores.mmd](docs/diagramas/c4-contenedores.mmd) | [PNG](docs/diagramas/c4-contenedores.png) |
 | C4 nivel 3: componentes de la API | [c4-componentes-api.mmd](docs/diagramas/c4-componentes-api.mmd) | [PNG](docs/diagramas/c4-componentes-api.png) |
 | Despliegue del piloto en Azure | [despliegue-azure.mmd](docs/diagramas/despliegue-azure.mmd) | [PNG](docs/diagramas/despliegue-azure.png) |
+| Despliegue objetivo en servidores municipales (IFX, sin probar) | [despliegue-municipal.mmd](docs/diagramas/despliegue-municipal.mmd) | [PNG](docs/diagramas/despliegue-municipal.png) |
 | Modelo entidad-relación (V1 a V27) | [mer.mmd](docs/diagramas/mer.mmd) | [PNG](docs/diagramas/mer.png) |
 | Flujo de intermediación | [flujo-intermediacion.mmd](docs/diagramas/flujo-intermediacion.mmd) | [PNG](docs/diagramas/flujo-intermediacion.png) |
 | Estados de una solicitud | [estados-intermediacion.mmd](docs/diagramas/estados-intermediacion.mmd) | [PNG](docs/diagramas/estados-intermediacion.png) |
@@ -160,7 +161,7 @@ El esquema físico completo (tipos, restricciones e índices) está en las migra
 
 ## Despliegue en Azure
 
-Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `684ed85`, publicada el 13/12/2026; revisada el 16/12/2026: salud `Healthy`, HTTP redirige a HTTPS, Swagger no publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL, con la guía [instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) (Windows Server 2019 e IIS, sin probar porque no hubo acceso a ese entorno). Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `684ed85`, publicada el 13/12/2026; revisada el 16/12/2026: salud `Healthy`, HTTP redirige a HTTPS, Swagger no publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
 
 Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
 
@@ -258,7 +259,7 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 
 - Avisos por correo: no hay servidor de correo configurado, así que no se verifica por correo la cuenta de empresa ni se avisa al vecino por correo (la OMIL lo pidió el 11/12; queda como trabajo futuro). Los avisos se ven dentro de la plataforma.
 - Mensajería: el vecino todavía no participa en los mensajes del caso y falta un contador global de no leídos.
-- Instalación final en servidores de la OMIL: requiere permitir almacenamiento local de archivos fuera de `Development` y confirmar el nivel de compatibilidad de SQL Server.
+- Instalación final en servidores de la OMIL: la [guía para Windows Server 2019 e IIS](docs/instalacion-servidor-municipal.md) está escrita pero sin probar, porque la municipalidad no entregó acceso a su nube privada IFX. Antes hay que permitir el almacenamiento local de archivos fuera de `Development` y confirmar el nivel de compatibilidad de SQL Server.
 - No hay pipeline de integración continua: las pruebas se corren con los scripts de la sección [Pruebas](#pruebas).
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.
