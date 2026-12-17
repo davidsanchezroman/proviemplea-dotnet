@@ -28,6 +28,8 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 10. [Privacidad y datos personales](#privacidad-y-datos-personales)
 11. [Solución de problemas](#solución-de-problemas)
 12. [Estado y pendientes](#estado-y-pendientes)
+13. [Antecedentes](#antecedentes)
+14. [Equipo y cliente](#equipo-y-cliente)
 
 ## Requisitos
 
@@ -260,3 +262,30 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 - No hay pipeline de integración continua: las pruebas se corren con los scripts de la sección [Pruebas](#pruebas).
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.
+
+## Antecedentes
+
+ProviEmplea sigue la propuesta que hicieron Greudy Inoa, Nicol Orellana y Camila Loreto Rojo en el primer trimestre de 2026 ([GreudyInoa/proviemplea](https://github.com/GreudyInoa/proviemplea), con una copia en [Vicentezapata/proviemplea-greudy](https://github.com/Vicentezapata/proviemplea-greudy)). La municipalidad aprobó esa propuesta y pidió continuarla en su plataforma tecnológica: C# .NET y SQL Server 2019.
+
+Se mantienen la búsqueda inversa, el CV ciego, los tres roles (vecino, empresa y OMIL) y los módulos que pidió la OMIL. Lo que cambió:
+
+| Aspecto | Proyecto anterior | Esta versión |
+|---|---|---|
+| API | Node.js con Express y Sequelize | ASP.NET Core (.NET 8) con Entity Framework Core |
+| Base de datos | PostgreSQL o MySQL | SQL Server 2019, con migraciones SQL versionadas e idempotentes |
+| Interfaz | Portal React con Vite | Parte de ese portal, adaptado a la identidad gráfica municipal y conectado a la nueva API |
+| Intermediación | La empresa solicita el contacto | La OMIL gestiona cada caso con bitácora, deriva con autorización del vecino y registra la colocación |
+| Privacidad | CV ciego | La vitrina lee una vista sin datos personales. Hay consentimientos versionados, auditoría de accesos y solicitudes de exportación y anonimización |
+| Despliegue | Vercel, Render y Clever Cloud | Docker Compose en local y Azure Container Apps para el piloto |
+
+## Equipo y cliente
+
+Grupo 7, Sección 51, Taller de Integración Profesional del Instituto Profesional San Sebastián. Docente guía: Juan Manuel Martínez Morales.
+
+| Integrante | Foco principal |
+|---|---|
+| Gonzalo Meneses González | Backend, base de datos, pruebas, infraestructura e integración |
+| David Sánchez Román | Interfaz web, privacidad, intermediación de la OMIL y despliegue en Azure |
+| Franco Vásquez Fuentes | Documentación y actas de las reuniones con la OMIL |
+
+Cliente: Departamento de Empleo (OMIL) de la Municipalidad de Providencia. Sus contrapartes son Solange Montaldo Romero, jefa del departamento, y Cecilia Ahumada Vásquez, del Programa Inclusión.
