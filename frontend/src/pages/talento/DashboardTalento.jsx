@@ -15,7 +15,7 @@ import Navbar from '../../components/layout/Navbar';
 import Sidebar from '../../components/layout/Sidebar';
 import AvisoColocado from '../../components/talento/AvisoColocado';
 import {
-    User, FileText, Briefcase, Clock, Eye,
+    User, FileText, Briefcase, Eye,
     ArrowRight, AlertTriangle, Upload
 } from 'lucide-react';
 
@@ -121,7 +121,6 @@ const DashboardTalento = () => {
                                 { titulo: 'Ver mi CV Ciego', desc: 'Así te ven las empresas que te buscan', icon: Eye, to: '/talento/cv-ciego', color: '#6366f1' },
                                 { titulo: 'Mis solicitudes', desc: 'Empresas interesadas en tu perfil', icon: Briefcase, to: '/talento/solicitudes', color: '#22C55E' },
                                 { titulo: 'Subir documentos', desc: 'Certificado de residencia y CV', icon: Upload, to: '/talento/archivos', color: '#F59E0B' },
-                                { titulo: 'Historial de procesos', desc: 'Timeline de tus oportunidades', icon: Clock, to: '/talento/historial', color: '#EF4444' },
                                 { titulo: 'Mi perfil completo', desc: 'Ver y editar todos tus datos', icon: FileText, to: '/talento/perfil', color: '#0F243E' },
                             ].map((item, idx) => (
                                 <Link key={idx} to={item.to}

@@ -76,4 +76,13 @@ test.describe('Portal del vecino', () => {
     }
     await expect(page.getByText('Veces visto mi CV')).toHaveCount(0);   // no había un dato real detrás
   });
+
+  test('E2E-91 el panel no ofrece "Historial de procesos" y la ruta antigua lleva a Mis solicitudes', async ({ page }) => {
+    await page.goto('/talento/dashboard');
+    await expect(page.getByText('Mis solicitudes', { exact: true })).toBeVisible();
+    // La tarjeta repetía "Mis solicitudes": su ruta ya redirigía allí y la página quedó sin uso.
+    await expect(page.getByText('Historial de procesos')).toHaveCount(0);
+    await page.goto('/talento/historial');   // enlaces o marcadores antiguos
+    await expect(page).toHaveURL(/\/talento\/solicitudes$/);
+  });
 });

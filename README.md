@@ -28,6 +28,8 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 10. [Privacidad y datos personales](#privacidad-y-datos-personales)
 11. [Solución de problemas](#solución-de-problemas)
 12. [Estado y pendientes](#estado-y-pendientes)
+13. [Antecedentes](#antecedentes)
+14. [Equipo y cliente](#equipo-y-cliente)
 
 ## Requisitos
 
@@ -148,6 +150,7 @@ Están en [`docs/diagramas/`](docs/diagramas): cada uno tiene su fuente Mermaid 
 | C4 nivel 2: contenedores (local) | [c4-contenedores.mmd](docs/diagramas/c4-contenedores.mmd) | [PNG](docs/diagramas/c4-contenedores.png) |
 | C4 nivel 3: componentes de la API | [c4-componentes-api.mmd](docs/diagramas/c4-componentes-api.mmd) | [PNG](docs/diagramas/c4-componentes-api.png) |
 | Despliegue del piloto en Azure | [despliegue-azure.mmd](docs/diagramas/despliegue-azure.mmd) | [PNG](docs/diagramas/despliegue-azure.png) |
+| Despliegue objetivo en servidores municipales (IFX, sin probar) | [despliegue-municipal.mmd](docs/diagramas/despliegue-municipal.mmd) | [PNG](docs/diagramas/despliegue-municipal.png) |
 | Modelo entidad-relación (V1 a V27) | [mer.mmd](docs/diagramas/mer.mmd) | [PNG](docs/diagramas/mer.png) |
 | Flujo de intermediación | [flujo-intermediacion.mmd](docs/diagramas/flujo-intermediacion.mmd) | [PNG](docs/diagramas/flujo-intermediacion.png) |
 | Estados de una solicitud | [estados-intermediacion.mmd](docs/diagramas/estados-intermediacion.mmd) | [PNG](docs/diagramas/estados-intermediacion.png) |
@@ -158,7 +161,7 @@ El esquema físico completo (tipos, restricciones e índices) está en las migra
 
 ## Despliegue en Azure
 
-Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL. Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `684ed85`, publicada el 13/12/2026; revisada el 16/12/2026: salud `Healthy`, HTTP redirige a HTTPS, Swagger no publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL, con la guía [instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) (Windows Server 2019 e IIS, sin probar porque no hubo acceso a ese entorno). Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `684ed85`, publicada el 13/12/2026; revisada el 16/12/2026: salud `Healthy`, HTTP redirige a HTTPS, Swagger no publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
 
 Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
 
@@ -207,7 +210,7 @@ Límites conocidos:
 
 ## Documentación de la API
 
-En `Development`, Swagger documenta los 103 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
+En `Development`, Swagger documenta los 103 endpoints en <http://localhost:5000/swagger>. El mismo contrato está versionado en [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.0), así que se puede revisar sin levantar la API o importar en Postman o Insomnia. Si cambia un endpoint, hay que volver a exportarlo desde `/swagger/v1/swagger.json`. Las rutas van en minúsculas bajo `/api`:
 
 | Grupo | Rutas principales | Rol |
 |---|---|---|
@@ -229,6 +232,8 @@ Hay ejemplos listos para usar en `backend/perfil-ciego.http`, `backend/solicitud
 - El titular puede revisar, corregir, descargar y pedir la eliminación de sus datos desde "Privacidad y datos".
 - **Los textos de la política y de los consentimientos son provisionales.** La OMIL y el área jurídica municipal deben entregar la versión final. Mientras tanto, la API se niega a arrancar en `Production`: es intencional.
 
+Los controles de seguridad, las revisiones hechas (ZAP, revisión de código y carga) y los riesgos aceptados están en [SECURITY.md](SECURITY.md), junto con cómo reportar una vulnerabilidad.
+
 ## Solución de problemas
 
 | Síntoma | Causa probable y solución |
@@ -248,7 +253,7 @@ Al 16/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro
 |---|---|
 | Endpoints de la API | 103, en 16 controladores |
 | Migraciones | 27 (`V1` a `V27`), 25 tablas |
-| Pruebas de la API (xUnit) | 378 aprobadas. Cobertura medida el 14/12 en `develop` (373 pruebas): 94,6 % de líneas y 78,5 % de ramas |
+| Pruebas de la API (xUnit) | 378 aprobadas, ninguna fallida. Cobertura medida el 16/12 en `develop-gm`: 94,7 % de líneas, 78,7 % de ramas y 95 % de métodos |
 | Pruebas de navegador (Playwright) | 107 casos; 106 aprobados en la corrida completa (E2E-09 choca con el límite de 10 inicios de sesión por minuto y pasa al repetirla) |
 | Pruebas de base de datos | 75 casos rechazados por SQL Server como se espera, ninguno aceptado |
 
@@ -256,7 +261,34 @@ Pendientes conocidos (el detalle está en el backlog del equipo):
 
 - Avisos por correo: no hay servidor de correo configurado, así que no se verifica por correo la cuenta de empresa ni se avisa al vecino por correo (la OMIL lo pidió el 11/12; queda como trabajo futuro). Los avisos se ven dentro de la plataforma.
 - Mensajería: el vecino todavía no participa en los mensajes del caso y falta un contador global de no leídos.
-- Instalación final en servidores de la OMIL: requiere permitir almacenamiento local de archivos fuera de `Development` y confirmar el nivel de compatibilidad de SQL Server.
+- Instalación final en servidores de la OMIL: la [guía para Windows Server 2019 e IIS](docs/instalacion-servidor-municipal.md) está escrita pero sin probar, porque la municipalidad no entregó acceso a su nube privada IFX. Antes hay que permitir el almacenamiento local de archivos fuera de `Development` y confirmar el nivel de compatibilidad de SQL Server.
 - No hay pipeline de integración continua: las pruebas se corren con los scripts de la sección [Pruebas](#pruebas).
 - Recomendación de candidatos con IA (RF_10): fuera del alcance de esta entrega.
 - Textos definitivos de privacidad: los entrega la municipalidad.
+
+## Antecedentes
+
+ProviEmplea sigue la propuesta que hicieron Greudy Inoa, Nicol Orellana y Camila Loreto Rojo en el primer trimestre de 2026 ([GreudyInoa/proviemplea](https://github.com/GreudyInoa/proviemplea), con una copia en [Vicentezapata/proviemplea-greudy](https://github.com/Vicentezapata/proviemplea-greudy)). La municipalidad aprobó esa propuesta y pidió continuarla en su plataforma tecnológica: C# .NET y SQL Server 2019.
+
+Se mantienen la búsqueda inversa, el CV ciego, los tres roles (vecino, empresa y OMIL) y los módulos que pidió la OMIL. Lo que cambió:
+
+| Aspecto | Proyecto anterior | Esta versión |
+|---|---|---|
+| API | Node.js con Express y Sequelize | ASP.NET Core (.NET 8) con Entity Framework Core |
+| Base de datos | PostgreSQL o MySQL | SQL Server 2019, con migraciones SQL versionadas e idempotentes |
+| Interfaz | Portal React con Vite | Parte de ese portal, adaptado a la identidad gráfica municipal y conectado a la nueva API |
+| Intermediación | La empresa solicita el contacto | La OMIL gestiona cada caso con bitácora, deriva con autorización del vecino y registra la colocación |
+| Privacidad | CV ciego | La vitrina lee una vista sin datos personales. Hay consentimientos versionados, auditoría de accesos y solicitudes de exportación y anonimización |
+| Despliegue | Vercel, Render y Clever Cloud | Docker Compose en local y Azure Container Apps para el piloto |
+
+## Equipo y cliente
+
+Grupo 7, Sección 51, Taller de Integración Profesional del Instituto Profesional San Sebastián. Docente guía: Juan Manuel Martínez Morales.
+
+| Integrante | Foco principal |
+|---|---|
+| Gonzalo Meneses González | Backend, base de datos, pruebas, infraestructura e integración |
+| David Sánchez Román | Interfaz web, privacidad, intermediación de la OMIL y despliegue en Azure |
+| Franco Vásquez Fuentes | Documentación y actas de las reuniones con la OMIL |
+
+Cliente: Departamento de Empleo (OMIL) de la Municipalidad de Providencia. Sus contrapartes son Solange Montaldo Romero, jefa del departamento, y Cecilia Ahumada Vásquez, del Programa Inclusión.

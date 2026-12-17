@@ -13,6 +13,8 @@
 
 </div>
 
+> Guía heredada del portal del proyecto anterior. Se actualizó el 16/12/2026 para que las páginas, los roles y los ejemplos coincidan con la interfaz actual; las rutas completas están en [README.md](README.md).
+
 ---
 
 ## 🎯 Principios de diseño
@@ -236,9 +238,10 @@ bg-yellow-100 text-yellow-800
 | 🔑 Login | `/login` | Panel decorativo izq + formulario con validación |
 | 📝 Registro Vecino | `/registro/talento` | Formulario con validación RUT |
 | 🏢 Registro Empresa | `/registro/empresa` | Formulario registro empresarial |
-| 🔒 Recuperar Password | `/recuperar-password` | Reset por correo |
+| 🔒 Recuperar Password | `/recuperar-password` | Canales de contacto de la OMIL (no hay correo automático) |
+| 📎 Nuevo comprobante | `/comprobante` | Vecino rechazado sube otro comprobante |
 
-### 🏠 Portal Vecinos `id_rol = 2`
+### 🏠 Portal Vecinos (rol `Vecino`)
 
 | Página | Ruta | Highlights de diseño |
 |--------|------|---------------------|
@@ -247,31 +250,32 @@ bg-yellow-100 text-yellow-800
 | Completar Perfil | `/talento/completar-perfil` | Stepper 5 pasos con íconos |
 | CV Ciego | `/talento/cv-ciego` | Header gradiente, datos protegidos en rojo |
 | Mis Solicitudes | `/talento/solicitudes` | Filtros por estado, badges coloridos |
-| Historial | `/talento/historial` | Timeline visual con línea vertical |
-| Mis Archivos | `/talento/archivos` | Drag & drop con zona animada |
-| Mensajes | `/talento/mensajes` | Lista izq + detalle der, estilo institucional |
+| Mis Archivos | `/talento/archivos` | Estado del comprobante de residencia |
+| Mensajes | `/talento/mensajes` | Avisos de la plataforma sobre cuenta y procesos |
 | Ayuda | `/talento/ayuda` | FAQ por categorías + contacto OMIL |
 
-### 🏢 Portal Empresas `id_rol = 3`
+### 🏢 Portal Empresas (rol `Empresa`)
 
 | Página | Ruta | Highlights de diseño |
 |--------|------|---------------------|
 | Dashboard | `/empresa/dashboard` | KPIs, solicitudes recientes |
 | Vitrina | `/empresa/vitrina` | Búsqueda + filtros + grid CV Ciego |
 | Detalle Talento | `/empresa/talento/:id` | CV Ciego con header gradiente |
-| Seguimiento | `/empresa/seguimiento` | Contadores por estado + lista |
-| Mensajes | `/empresa/mensajes` | Bandeja institucional empresa-OMIL |
+| Seguimiento | `/empresa/seguimiento` | Casos activos, CV ciego autorizado y mensajes con la OMIL |
+| Historial | `/empresa/historial` | Casos cerrados |
+| Equipo | `/empresa/equipo` | Reclutadores de la empresa |
 
-### 🏛️ Mesa Control OMIL `id_rol = 1`
+### 🏛️ Mesa Control OMIL (rol `AdminOMIL`)
 
 | Página | Ruta | Highlights de diseño |
 |--------|------|---------------------|
 | Dashboard | `/admin/dashboard` | 6 KPIs, pendientes de validación |
 | Ficha Fiscalización | `/admin/talentos/:id` | Header institucional oscuro, documentos |
-| Solicitudes | `/admin/solicitudes` | Select inline para cambio de estado |
+| Seguimiento | `/admin/seguimiento` | Intermediaciones, cambio de estado, bitácora y mensajes |
+| Alta presencial | `/admin/talentos/nuevo` | Registro de un vecino en la oficina |
 | Estadísticas | `/admin/estadisticas` | Barras de progreso + Ley 21.015 |
 | Exportación | `/admin/exportacion` | Cards con botones por formato |
-| Mensajes OMIL | `/admin/mensajes` | Bandeja con filtros por tipo |
+| Anonimizaciones | `/admin/anonimizaciones` | Solicitudes de los titulares |
 
 ---
 
@@ -333,7 +337,7 @@ El corazón del diseño de ProviEmplea:
 │  [Jornada completa] [Presencial] [🟢 Disponible]    │
 ├─────────────────────────────────────────────────────┤
 │  Competencias técnicas                              │
-│  [React] [Node.js] [PostgreSQL] ...                 │
+│  [Excel] [Atención al cliente] [Inglés] ...         │
 ├─────────────────────────────────────────────────────┤
 │  🔒 Privacidad garantizada — datos solo con         │
 │     autorización explícita del vecino/a             │
@@ -344,48 +348,13 @@ El corazón del diseño de ProviEmplea:
 
 ## 💬 Sistema de mensajería
 
-Diseño institucional — NO es un chat informal:
-
-```
-┌──────────────────────┬──────────────────────────────────────────┐
-│  🔍 Buscar mensajes  │                                          │
-├──────────────────────┤   📋 Asunto del mensaje                  │
-│  [Todos] [Validación]│   OMIL Providencia                       │
-│  [Solicitudes]...    │                                          │
-├──────────────────────┤   ┌────────────────────────────────┐     │
-│  📋 OMIL Providencia │   │ OMIL Providencia  09:15        │     │
-│  Validación...  Hoy  │   │ Mensaje institucional...       │     │
-│  ● Sin leer          │   └────────────────────────────────┘     │
-│                      │                      ┌──────────────┐    │
-│  📋 Sistema          │                      │ Tú  09:30    │    │
-│  Perfil incompleto   │                      │ Respuesta... │    │
-└──────────────────────┴──────────────────────┴──────────────┴────┘
-```
+Los mensajes van dentro de cada caso de intermediación, entre la empresa y la OMIL (`/empresa/seguimiento` y `/admin/seguimiento`), con estilo institucional y no de chat informal. El vecino no participa en esos mensajes: recibe avisos de la plataforma en `/talento/mensajes`.
 
 ---
 
 ## 🔔 Panel de notificaciones
 
-Dropdown dinámico por rol con hasta 5 notificaciones recientes:
-
-```
-┌────────────────────────────────────────┐
-│  Notificaciones          3 sin leer    │
-│  [Marcar todas como leídas]            │
-├────────────────────────────────────────┤
-│  ⚠️  Cuenta pendiente de validación    │  ← warning (amarillo)
-│      La OMIL está revisando...         │
-│      Hace 2 horas    [Ver estado →]    │
-├────────────────────────────────────────┤
-│  ℹ️  Perfil incompleto                 │  ← info (azul)
-│      Completa tu experiencia...        │
-│      Hace 5 horas    [Completar →]     │
-├────────────────────────────────────────┤
-│  ✅  Nueva empresa interesada          │  ← success (verde)
-│      Una empresa solicitó...           │
-│      Ayer             [Ver solicitud →]│
-└────────────────────────────────────────┘
-```
+La campana de la barra superior muestra los avisos recientes del usuario, con el número de no leídos. En el vecino vienen de la API (`/vecinos/me/notificaciones`); no se muestran avisos inventados.
 
 ---
 
@@ -409,7 +378,7 @@ Los colores `#4198B4` y `#0F243E` son personalizados. En contextos de colores **
 
 ### ¿Por qué Tailwind v3 y no v4?
 
-Tailwind CSS v4 presentó incompatibilidades con Vite 6 y React 19 al momento del desarrollo. Tailwind v3 es estable, ampliamente documentado y compatible con todo el stack.
+Cuando se creó el portal, Tailwind CSS v4 presentaba incompatibilidades con Vite 6 y React 19. Tailwind v3 es estable, ampliamente documentado y compatible con todo el stack.
 
 ### ¿Por qué lazy loading en todas las páginas?
 
