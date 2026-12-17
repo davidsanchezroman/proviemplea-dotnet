@@ -232,6 +232,8 @@ Hay ejemplos listos para usar en `backend/perfil-ciego.http`, `backend/solicitud
 - El titular puede revisar, corregir, descargar y pedir la eliminación de sus datos desde "Privacidad y datos".
 - **Los textos de la política y de los consentimientos son provisionales.** La OMIL y el área jurídica municipal deben entregar la versión final. Mientras tanto, la API se niega a arrancar en `Production`: es intencional.
 
+Los controles de seguridad, las revisiones hechas (ZAP, revisión de código y carga) y los riesgos aceptados están en [SECURITY.md](SECURITY.md), junto con cómo reportar una vulnerabilidad.
+
 ## Solución de problemas
 
 | Síntoma | Causa probable y solución |
