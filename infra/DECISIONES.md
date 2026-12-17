@@ -133,6 +133,7 @@ Container Apps, almacenamiento y logs dependen del uso; se espera un gasto míni
 | 13/12/2026 | `apps`, versión `684ed85` | Sin migraciones; compartir el contacto después de derivar y registrar la autorización firmada; salud `Healthy` |
 | 13/12/2026 | Cuenta OMIL ficticia para las pruebas de la OMIL | Creada con `ADMIN_*`, que luego se vaciaron y retiraron de Azure (`apps`, misma versión); clave en `infra/secretos.env` |
 | 15/12/2026 | `apps`, versión `25d3690` | Sin migraciones; integra `develop-gm` (PR #1): arreglos de móvil, mensajes de error en español y diagramas; salud `Healthy` |
+| 17/12/2026 | `apps`, versión `c88691e` | Sin migraciones; integra `develop-gm` (PR #2 y commits posteriores): derivar solo con contacto autorizado, sin la página Historial de procesos, documentación y manual; salud `Healthy` |
 
 ## Pruebas en Azure (12/12/2026)
 
