@@ -250,7 +250,7 @@ Al 16/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro
 |---|---|
 | Endpoints de la API | 103, en 16 controladores |
 | Migraciones | 27 (`V1` a `V27`), 25 tablas |
-| Pruebas de la API (xUnit) | 378 aprobadas. Cobertura medida el 14/12 en `develop` (373 pruebas): 94,6 % de líneas y 78,5 % de ramas |
+| Pruebas de la API (xUnit) | 378 aprobadas, ninguna fallida. Cobertura medida el 16/12 en `develop-gm`: 94,7 % de líneas, 78,7 % de ramas y 95 % de métodos |
 | Pruebas de navegador (Playwright) | 107 casos; 106 aprobados en la corrida completa (E2E-09 choca con el límite de 10 inicios de sesión por minuto y pasa al repetirla) |
 | Pruebas de base de datos | 75 casos rechazados por SQL Server como se espera, ninguno aceptado |
 
