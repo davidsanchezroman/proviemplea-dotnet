@@ -190,15 +190,8 @@ public sealed record CambiarEstadoIntermediacionDto : IValidatableObject
     [StringLength(500, ErrorMessage = "El motivo de cierre admite hasta 500 caracteres.")]
     public string? MotivoCierre { get; init; }
 
-    /// <summary>Al derivar, entrega a la empresa el nombre, correo y teléfono. Exige la autorización del talento.</summary>
-    public bool CompartirContacto { get; init; }
-
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (CompartirContacto && Estado != "DerivadoEmpresa")
-            yield return new ValidationResult(
-                "El contacto solo se comparte al derivar el caso a la empresa.",
-                [nameof(CompartirContacto)]);
         if (Estado == "CerradoSinColocacion" && (MotivoCierre?.Trim().Length ?? 0) < 10)
             yield return new ValidationResult(
                 "Al cerrar sin colocación debe indicar un motivo de al menos 10 caracteres.",
