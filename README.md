@@ -209,7 +209,7 @@ Límites conocidos:
 
 ## Documentación de la API
 
-En `Development`, Swagger documenta los 103 endpoints en <http://localhost:5000/swagger>. Las rutas van en minúsculas bajo `/api`:
+En `Development`, Swagger documenta los 103 endpoints en <http://localhost:5000/swagger>. El mismo contrato está versionado en [`docs/api/openapi.json`](docs/api/openapi.json) (OpenAPI 3.0), así que se puede revisar sin levantar la API o importar en Postman o Insomnia. Si cambia un endpoint, hay que volver a exportarlo desde `/swagger/v1/swagger.json`. Las rutas van en minúsculas bajo `/api`:
 
 | Grupo | Rutas principales | Rol |
 |---|---|---|
