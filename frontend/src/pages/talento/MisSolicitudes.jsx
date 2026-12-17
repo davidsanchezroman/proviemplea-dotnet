@@ -34,6 +34,8 @@ const MisSolicitudes = () => {
     useEffect(() => {
         privacidadService.getConsentimientos()
             .then(r => setContactoAutorizado((r.data || []).some(c => c.tipo === 'ContactoEmpresas' && c.aceptado)))
+            // ponytail: si falla la consulta no se muestra el recuadro; el aviso igual queda en Avisos.
+            // Mostrarlo también ante el error si la OMIL ve talentos que no se enteran.
             .catch(() => {});
     }, []);
 
