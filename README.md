@@ -161,7 +161,7 @@ El esquema físico completo (tipos, restricciones e índices) está en las migra
 
 ## Despliegue en Azure
 
-Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL, con la guía [instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) (Windows Server 2019 e IIS, sin probar porque no hubo acceso a ese entorno). Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `684ed85`, publicada el 13/12/2026; revisada el 16/12/2026: salud `Healthy`, HTTP redirige a HTTPS, Swagger no publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL, con la guía [instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) (Windows Server 2019 e IIS, sin probar porque no hubo acceso a ese entorno). Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `c88691e`, publicada el 17/12/2026 con la regla de contacto de la OMIL; revisada el 17/12/2026: salud `Healthy` con base de datos disponible y textos de la regla en el frontend; el 16/12 se comprobó que HTTP redirige a HTTPS, Swagger no está publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
 
 Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
 
@@ -189,7 +189,7 @@ En Azure el navegador llama a la API directamente en su propio dominio (CORS ace
 
 Límites conocidos:
 
-- Azure SQL no es idéntico a SQL Server 2019. El nivel de compatibilidad de la base del piloto está por confirmar; por eso las pruebas de base de datos se corren siempre sobre SQL Server 2019 local.
+- Azure SQL no es idéntico a SQL Server 2019. La base del piloto quedó en nivel de compatibilidad 170 (valor por defecto de Azure, medido el 17/12/2026) y se bajará a 150, el de SQL Server 2019, después de la reunión con la OMIL del 18/12. Las pruebas de base de datos se corren siempre sobre SQL Server 2019 local (nivel 150), que es la referencia del municipio.
 - Azure SQL no admite `USE`: `database/migrate.sh` lo omite al ejecutar, sin modificar los scripts.
 - La base del piloto acepta conexiones desde servicios de Azure con usuario y contraseña. Es aceptable solo con datos ficticios.
 - Fuera de `Development` la API exige Blob Storage para los archivos. Para instalar en servidores municipales hay que permitir el almacenamiento local.
