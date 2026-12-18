@@ -43,6 +43,7 @@ Cómo ejecutar el despliegue: README, sección "Despliegue en Azure". Estado de 
 - **Descartado:** SQL Server 2019 en una máquina virtual, por costo y administración.
 - **Adaptación:** Azure SQL no admite `USE` para cambiar de base; `database/migrate.sh` lo omite al ejecutar, sin modificar los scripts originales.
 - **Riesgo:** Azure SQL no es exactamente SQL Server 2019. El entorno local sigue usando la versión 2019 para comprobar la compatibilidad.
+- **Nivel de compatibilidad:** la base se creó en 170 (valor por defecto de Azure; medido el 17/12/2026). Se baja a 150, el de SQL Server 2019, después del 18/12, para que el piloto rechace el mismo T-SQL que el servidor municipal y su optimizador se comporte igual (`ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 150`; se revierte con 170).
 
 ### D5. Región
 - **Decisión:** Sudáfrica Norte, la única región permitida por la cuenta que crea Azure SQL con la oferta gratuita.
