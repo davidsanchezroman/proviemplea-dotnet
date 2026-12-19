@@ -142,18 +142,18 @@ Algunas decisiones que conviene conocer antes de tocar el código:
 
 ### Diagramas
 
-Están en [`docs/diagramas/`](docs/diagramas): cada uno tiene su fuente Mermaid (`.mmd`, GitHub la muestra como diagrama) y una imagen PNG para el informe.
+Están en [`docs/diagramas/`](docs/diagramas). Cada PNG sale de su archivo HTML, un SVG editado a mano con el estilo diagram-design, y es la versión que usa el informe final. Los `.mmd` son el borrador anterior en Mermaid: quedan como referencia y no tienen la regla de contacto del 17/12.
 
-| Diagrama | Fuente | Imagen |
-|---|---|---|
-| C4 nivel 1: contexto | [c4-contexto.mmd](docs/diagramas/c4-contexto.mmd) | [PNG](docs/diagramas/c4-contexto.png) |
-| C4 nivel 2: contenedores (local) | [c4-contenedores.mmd](docs/diagramas/c4-contenedores.mmd) | [PNG](docs/diagramas/c4-contenedores.png) |
-| C4 nivel 3: componentes de la API | [c4-componentes-api.mmd](docs/diagramas/c4-componentes-api.mmd) | [PNG](docs/diagramas/c4-componentes-api.png) |
-| Despliegue del piloto en Azure | [despliegue-azure.mmd](docs/diagramas/despliegue-azure.mmd) | [PNG](docs/diagramas/despliegue-azure.png) |
-| Despliegue objetivo en servidores municipales (IFX, sin probar) | [despliegue-municipal.mmd](docs/diagramas/despliegue-municipal.mmd) | [PNG](docs/diagramas/despliegue-municipal.png) |
-| Modelo entidad-relación (V1 a V27) | [mer.mmd](docs/diagramas/mer.mmd) | [PNG](docs/diagramas/mer.png) |
-| Flujo de intermediación | [flujo-intermediacion.mmd](docs/diagramas/flujo-intermediacion.mmd) | [PNG](docs/diagramas/flujo-intermediacion.png) |
-| Estados de una solicitud | [estados-intermediacion.mmd](docs/diagramas/estados-intermediacion.mmd) | [PNG](docs/diagramas/estados-intermediacion.png) |
+| Diagrama | Imagen | Fuente HTML | Borrador Mermaid |
+|---|---|---|---|
+| C4 nivel 1: contexto | [PNG](docs/diagramas/c4-contexto.png) | [HTML](docs/diagramas/c4-contexto.html) | [c4-contexto.mmd](docs/diagramas/c4-contexto.mmd) |
+| C4 nivel 2: contenedores (local) | [PNG](docs/diagramas/c4-contenedores.png) | [HTML](docs/diagramas/c4-contenedores.html) | [c4-contenedores.mmd](docs/diagramas/c4-contenedores.mmd) |
+| C4 nivel 3: componentes de la API | [PNG](docs/diagramas/c4-componentes-api.png) | [HTML](docs/diagramas/c4-componentes-api.html) | [c4-componentes-api.mmd](docs/diagramas/c4-componentes-api.mmd) |
+| Despliegue del piloto en Azure | [PNG](docs/diagramas/despliegue-azure.png) | [HTML](docs/diagramas/despliegue-azure.html) | [despliegue-azure.mmd](docs/diagramas/despliegue-azure.mmd) |
+| Despliegue objetivo en servidores municipales (IFX, sin probar) | [PNG](docs/diagramas/despliegue-municipal.png) | [HTML](docs/diagramas/despliegue-municipal.html) | [despliegue-municipal.mmd](docs/diagramas/despliegue-municipal.mmd) |
+| Modelo entidad-relación (V1 a V27) | [PNG](docs/diagramas/mer.png) | [HTML](docs/diagramas/mer.html) | [mer.mmd](docs/diagramas/mer.mmd) |
+| Flujo de intermediación | [PNG](docs/diagramas/flujo-intermediacion.png) | [HTML](docs/diagramas/flujo-intermediacion.html) | [flujo-intermediacion.mmd](docs/diagramas/flujo-intermediacion.mmd) |
+| Estados de una solicitud | [PNG](docs/diagramas/estados-intermediacion.png) | [HTML](docs/diagramas/estados-intermediacion.html) | [estados-intermediacion.mmd](docs/diagramas/estados-intermediacion.mmd) |
 
 ![Contenedores en local](docs/diagramas/c4-contenedores.png)
 
