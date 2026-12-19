@@ -97,7 +97,7 @@ const PerfilLaboralForm = ({ servicio, perfil, inclusionAutorizada, avisoInclusi
                 </label>
                 <label className="text-sm font-semibold text-slate-700">
                     Pretensión de renta en pesos
-                    <input name="pretensionRenta" type="number" min="0" max="100000000" value={form.pretensionRenta} onChange={cambiar} className="mt-1 w-full rounded-xl border px-4 py-3 text-sm font-normal" />
+                    <input name="pretensionRenta" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={9} value={form.pretensionRenta} onChange={cambiar} className="mt-1 w-full rounded-xl border px-4 py-3 text-sm font-normal" />
                 </label>
                 <label className="text-sm font-semibold text-slate-700 md:col-span-2">
                     Competencias separadas por coma
