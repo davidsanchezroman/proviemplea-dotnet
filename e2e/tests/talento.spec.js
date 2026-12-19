@@ -86,11 +86,12 @@ test.describe('Portal del vecino', () => {
     await expect(page).toHaveURL(/\/talento\/solicitudes$/);
   });
 
-  test('E2E-93 la pretensión de renta admite cualquier monto y no avanza de 1 en 1 con las flechas', async ({ page }) => {
+  test('E2E-93 la pretensión de renta solo admite dígitos y no tiene flechas', async ({ page }) => {
     await page.goto('/talento/completar-perfil');
     const renta = page.getByLabel('Pretensión de renta en pesos');
-    await renta.fill('1234567');
-    await renta.press('ArrowUp');   // con type="number" y step 1 pasaba a 1234568
+    await expect(renta).toHaveAttribute('type', 'text');   // con type="number" aparecían flechas que avanzaban de 1 en 1
+    await renta.fill('');
+    await renta.pressSequentially('12a.3-4 5$67');
     await expect(renta).toHaveValue('1234567');
     // No se guarda: el perfil de demo no cambia.
   });
