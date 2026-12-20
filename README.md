@@ -142,7 +142,7 @@ Algunas decisiones que conviene conocer antes de tocar el código:
 
 ### Diagramas
 
-Están en [`docs/diagramas/`](docs/diagramas). Cada PNG sale de su archivo HTML, un SVG editado a mano con el estilo diagram-design, y es la versión que usa el informe final. Los `.mmd` son el borrador anterior en Mermaid: quedan como referencia y no tienen la regla de contacto del 17/12.
+Están en [`docs/diagramas/`](docs/diagramas). Cada PNG sale de su archivo HTML, un SVG con el estilo diagram-design, y es la versión que usa el informe final. Desde el 20/12 están dibujados para página carta vertical (lienzo angosto y letra más grande) y el modelo entidad-relación va en dos diagramas. Los `.mmd` son el borrador anterior en Mermaid: quedan como referencia y no tienen la regla de contacto del 17/12.
 
 | Diagrama | Imagen | Fuente HTML | Borrador Mermaid |
 |---|---|---|---|
@@ -151,7 +151,8 @@ Están en [`docs/diagramas/`](docs/diagramas). Cada PNG sale de su archivo HTML,
 | C4 nivel 3: componentes de la API | [PNG](docs/diagramas/c4-componentes-api.png) | [HTML](docs/diagramas/c4-componentes-api.html) | [c4-componentes-api.mmd](docs/diagramas/c4-componentes-api.mmd) |
 | Despliegue del piloto en Azure | [PNG](docs/diagramas/despliegue-azure.png) | [HTML](docs/diagramas/despliegue-azure.html) | [despliegue-azure.mmd](docs/diagramas/despliegue-azure.mmd) |
 | Despliegue objetivo en servidores municipales (IFX, sin probar) | [PNG](docs/diagramas/despliegue-municipal.png) | [HTML](docs/diagramas/despliegue-municipal.html) | [despliegue-municipal.mmd](docs/diagramas/despliegue-municipal.mmd) |
-| Modelo entidad-relación (V1 a V27) | [PNG](docs/diagramas/mer.png) | [HTML](docs/diagramas/mer.html) | [mer.mmd](docs/diagramas/mer.mmd) |
+| Modelo entidad-relación 1/2: cuentas, empresas y privacidad | [PNG](docs/diagramas/mer-cuentas-privacidad.png) | [HTML](docs/diagramas/mer-cuentas-privacidad.html) | [mer.mmd](docs/diagramas/mer.mmd) |
+| Modelo entidad-relación 2/2: perfil laboral e intermediación | [PNG](docs/diagramas/mer-perfil-intermediacion.png) | [HTML](docs/diagramas/mer-perfil-intermediacion.html) | [mer.mmd](docs/diagramas/mer.mmd) |
 | Flujo de intermediación | [PNG](docs/diagramas/flujo-intermediacion.png) | [HTML](docs/diagramas/flujo-intermediacion.html) | [flujo-intermediacion.mmd](docs/diagramas/flujo-intermediacion.mmd) |
 | Estados de una solicitud | [PNG](docs/diagramas/estados-intermediacion.png) | [HTML](docs/diagramas/estados-intermediacion.html) | [estados-intermediacion.mmd](docs/diagramas/estados-intermediacion.mmd) |
 
