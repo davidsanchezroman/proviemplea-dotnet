@@ -14,6 +14,19 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 | Ejecución | Docker Compose en local; Azure Container Apps en el piloto |
 | Pruebas | xUnit con cobertura (coverlet), pruebas T-SQL, Playwright (escritorio y móvil), k6 y OWASP ZAP |
 
+## Documentación
+
+| Documento | Para quién |
+|---|---|
+| [Informe ejecutivo](docs/documentacion/Informe_Ejecutivo_ProviEmplea.pdf) (PDF, 2 páginas) | Directivos: problema, solución e impacto, sin lenguaje técnico |
+| [Manual de usuario](docs/documentacion/Manual_Usuario_ProviEmplea.pdf) (PDF) | Vecinos, empresas y funcionarias de la OMIL: cada pantalla, paso a paso |
+| [Informe final](docs/documentacion/Informe_Final_ProviEmplea.pdf) (PDF) | Comisión evaluadora: las tres entregas, con pruebas y evidencia |
+| [Diagramas](docs/diagramas/README.md) | Arquitectura, modelo entidad-relación, casos de uso, secuencia y estados |
+| [Contrato de la API](docs/api/openapi.json) (OpenAPI 3.0) | Desarrolladores que integren o revisen la API |
+| [Instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) | Equipo técnico de la Municipalidad |
+| [Seguridad](SECURITY.md) | Controles, revisiones hechas y riesgos aceptados |
+| [Interfaz web](frontend/README.md) y [guía de diseño](frontend/README-DISENO.md) | Quien trabaje en el frontend |
+
 ## Contenido
 
 1. [Requisitos](#requisitos)
@@ -40,9 +53,13 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 
 ## Instalación y puesta en marcha
 
-1. Clonar el repositorio y crear el archivo de entorno a partir de la plantilla (`.env` no se versiona):
+Los comandos se ejecutan en una terminal (en Windows, Git Bash).
+
+1. Clonar el repositorio, entrar en la carpeta y crear el archivo de entorno a partir de la plantilla (`.env` no se versiona):
 
    ```bash
+   git clone https://github.com/davidsanchezroman/proviemplea-dotnet.git
+   cd proviemplea-dotnet
    cp .env.example .env
    ```
 
@@ -70,6 +87,8 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
    | Salud de la API | `curl localhost:5000/api/health` debe responder `"status":"Healthy"` |
    | Swagger (solo `Development`) | <http://localhost:5000/swagger>; el botón **Authorize** acepta el token de sesión |
 
+5. Cargar los [datos de demostración](#datos-y-cuentas-de-demostración). Sin ellos la base solo tiene la cuenta de la OMIL.
+
 La interfaz queda compilada con la URL de la API (`VITE_API_URL`, por defecto `http://localhost:5000/api`). Si se cambia, hay que reconstruir el contenedor `frontend`.
 
 ### Ejecutar la API fuera de Docker (opcional)
@@ -91,6 +110,8 @@ Para compilar en Windows conviene `dotnet build backend -p:UseAppHost=false`, po
 ```bash
 bash demo/cargar-demo.sh
 ```
+
+Tarda cerca de un minuto y medio, porque respeta el límite de 10 inicios de sesión por minuto.
 
 | Rol | Cuenta | Contraseña | Estado |
 |---|---|---|---|
@@ -117,6 +138,7 @@ Otros scripts de `demo/`:
 
 Cuidados al probar:
 
+- Las pruebas de base de datos y de navegador necesitan los datos de demostración. En una base recién creada, la prueba de la bitácora informa `ACEPTADO  sin datos para probar la bitácora inmutable` y el resultado es `FALLO`; después de `bash demo/cargar-demo.sh` pasan todas.
 - Las pruebas de navegador crean datos en la base local. Después de correrlas, y antes de una demo, ejecutar `bash demo/limpiar-e2e.sh --aplicar` y `bash demo/cargar-demo.sh`.
 - El inicio de sesión admite 10 intentos por minuto por IP. Entre dos corridas completas de E2E hay que esperar unos 60 segundos.
 - Las pruebas de carga y el escaneo ZAP **nunca** se corren contra la base de la demo.
@@ -142,19 +164,14 @@ Algunas decisiones que conviene conocer antes de tocar el código:
 
 ### Diagramas
 
-Están en [`docs/diagramas/`](docs/diagramas). Cada PNG sale de su archivo HTML, un SVG con el estilo diagram-design, y es la versión que usa el informe final. Desde el 20/12 están dibujados para página carta vertical (lienzo angosto y letra más grande) y el modelo entidad-relación va en dos diagramas. Los `.mmd` son el borrador anterior en Mermaid: quedan como referencia y no tienen la regla de contacto del 17/12.
+Los diez diagramas están en [`docs/diagramas/`](docs/diagramas/README.md), en PNG y en su fuente HTML. El índice de esa carpeta explica qué muestra cada uno.
 
-| Diagrama | Imagen | Fuente HTML | Borrador Mermaid |
-|---|---|---|---|
-| C4 nivel 1: contexto | [PNG](docs/diagramas/c4-contexto.png) | [HTML](docs/diagramas/c4-contexto.html) | [c4-contexto.mmd](docs/diagramas/c4-contexto.mmd) |
-| C4 nivel 2: contenedores (local) | [PNG](docs/diagramas/c4-contenedores.png) | [HTML](docs/diagramas/c4-contenedores.html) | [c4-contenedores.mmd](docs/diagramas/c4-contenedores.mmd) |
-| C4 nivel 3: componentes de la API | [PNG](docs/diagramas/c4-componentes-api.png) | [HTML](docs/diagramas/c4-componentes-api.html) | [c4-componentes-api.mmd](docs/diagramas/c4-componentes-api.mmd) |
-| Despliegue del piloto en Azure | [PNG](docs/diagramas/despliegue-azure.png) | [HTML](docs/diagramas/despliegue-azure.html) | [despliegue-azure.mmd](docs/diagramas/despliegue-azure.mmd) |
-| Despliegue objetivo en servidores municipales (IFX, sin probar) | [PNG](docs/diagramas/despliegue-municipal.png) | [HTML](docs/diagramas/despliegue-municipal.html) | [despliegue-municipal.mmd](docs/diagramas/despliegue-municipal.mmd) |
-| Modelo entidad-relación 1/2: cuentas, empresas y privacidad | [PNG](docs/diagramas/mer-cuentas-privacidad.png) | [HTML](docs/diagramas/mer-cuentas-privacidad.html) | [mer.mmd](docs/diagramas/mer.mmd) |
-| Modelo entidad-relación 2/2: perfil laboral e intermediación | [PNG](docs/diagramas/mer-perfil-intermediacion.png) | [HTML](docs/diagramas/mer-perfil-intermediacion.html) | [mer.mmd](docs/diagramas/mer.mmd) |
-| Flujo de intermediación | [PNG](docs/diagramas/flujo-intermediacion.png) | [HTML](docs/diagramas/flujo-intermediacion.html) | [flujo-intermediacion.mmd](docs/diagramas/flujo-intermediacion.mmd) |
-| Estados de una solicitud | [PNG](docs/diagramas/estados-intermediacion.png) | [HTML](docs/diagramas/estados-intermediacion.html) | [estados-intermediacion.mmd](docs/diagramas/estados-intermediacion.mmd) |
+| Tema | Diagramas |
+|---|---|
+| Arquitectura (C4) | [Contexto](docs/diagramas/c4-contexto.png) · [Contenedores](docs/diagramas/c4-contenedores.png) · [Componentes de la API](docs/diagramas/c4-componentes-api.png) |
+| Despliegue | [Piloto en Azure](docs/diagramas/despliegue-azure.png) · [Servidor municipal, sin probar](docs/diagramas/despliegue-municipal.png) |
+| Modelo entidad-relación | [Cuentas, empresas y privacidad](docs/diagramas/mer-cuentas-privacidad.png) · [Perfil laboral e intermediación](docs/diagramas/mer-perfil-intermediacion.png) |
+| Comportamiento | [Casos de uso](docs/diagramas/casos-de-uso.png) · [Flujo de intermediación](docs/diagramas/flujo-intermediacion.png) · [Estados de una solicitud](docs/diagramas/estados-intermediacion.png) |
 
 ![Contenedores en local](docs/diagramas/c4-contenedores.png)
 
@@ -162,7 +179,7 @@ El esquema físico completo (tipos, restricciones e índices) está en las migra
 
 ## Despliegue en Azure
 
-Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL, con la guía [instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) (Windows Server 2019 e IIS, sin probar porque no hubo acceso a ese entorno). Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `c88691e`, publicada el 17/12/2026 con la regla de contacto de la OMIL; revisada el 17/12/2026: salud `Healthy` con base de datos disponible y textos de la regla en el frontend; el 16/12 se comprobó que HTTP redirige a HTTPS, Swagger no está publicado y la vecina recibe 403 en funciones de la OMIL). Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
+Solo de prueba, con datos ficticios y en modo `Staging`; la instalación final se hará en servidores de la OMIL, con la guía [instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) (Windows Server 2019 e IIS, sin probar porque no hubo acceso a ese entorno). Dirección: <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io> (versión `c88691e`, publicada el 17/12/2026 con la regla de contacto de la OMIL). El 22/12/2026 respondía `Healthy` con la base disponible, HTTP redirigía a HTTPS y Swagger no estaba publicado. Le falta una corrección posterior del campo de renta esperada, que sí está en este repositorio. Diagrama: [despliegue-azure](docs/diagramas/despliegue-azure.png).
 
 Usa Azure Container Apps para la API y la web, Azure SQL Database para los datos y Blob Storage privado para comprobantes y logos. Las decisiones, con su justificación y costos, están en `infra/DECISIONES.md`; el avance, en `.azure/plan.copilotmd`.
 
@@ -190,7 +207,7 @@ En Azure el navegador llama a la API directamente en su propio dominio (CORS ace
 
 Límites conocidos:
 
-- Azure SQL no es idéntico a SQL Server 2019. La base del piloto quedó en nivel de compatibilidad 170 (valor por defecto de Azure, medido el 17/12/2026) y se bajará a 150, el de SQL Server 2019, después de la reunión con la OMIL del 18/12. Las pruebas de base de datos se corren siempre sobre SQL Server 2019 local (nivel 150), que es la referencia del municipio.
+- Azure SQL no es idéntico a SQL Server 2019. La base del piloto quedó en nivel de compatibilidad 170 (valor por defecto de Azure, medido el 17/12/2026) y queda pendiente bajarla a 150, el de SQL Server 2019. Las pruebas de base de datos se corren siempre sobre SQL Server 2019 local (nivel 150), que es la referencia del municipio.
 - Azure SQL no admite `USE`: `database/migrate.sh` lo omite al ejecutar, sin modificar los scripts.
 - La base del piloto acepta conexiones desde servicios de Azure con usuario y contraseña. Es aceptable solo con datos ficticios.
 - Fuera de `Development` la API exige Blob Storage para los archivos. Para instalar en servidores municipales hay que permitir el almacenamiento local.
@@ -206,7 +223,7 @@ Límites conocidos:
 | `e2e/` | Pruebas de navegador con Playwright |
 | `demo/` | Carga y limpieza de datos de demostración |
 | `infra/` | Infraestructura del piloto en Azure (Bicep), script de despliegue y `DECISIONES.md` |
-| `docs/` | Diagramas de arquitectura, despliegue, datos y flujos (`docs/diagramas/`) |
+| `docs/` | Informes y manual (`documentacion/`), diagramas (`diagramas/`), contrato de la API (`api/`), guía para el servidor municipal y antecedentes del proyecto anterior (`antecedentes/`) |
 | `docker-compose.yml` | `sqlserver` → `db-init` → `backend`, más `frontend` |
 
 ## Documentación de la API
@@ -250,15 +267,19 @@ Los controles de seguridad, las revisiones hechas (ZAP, revisión de código y c
 
 ## Estado y pendientes
 
-Al 17/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro y validación (también el alta presencial en la oficina), CV ciego, vitrina con filtros, solicitud de intermediación, gestión y bitácora de la OMIL, mensajes por caso, derivación con el contacto autorizado por el vecino (con aviso si falta la autorización), colocación, estadísticas, reporte Excel y derechos sobre los datos. La interfaz se adapta a celulares y los mensajes de error de la API están en español.
+Al 22/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro y validación (también el alta presencial en la oficina), CV ciego, vitrina con filtros, solicitud de intermediación, gestión y bitácora de la OMIL, mensajes por caso, derivación con el contacto autorizado por el vecino (con aviso si falta la autorización), colocación, estadísticas, reporte Excel y derechos sobre los datos. La interfaz se adapta a celulares y los mensajes de error de la API están en español.
 
-| Indicador (17/12/2026) | Valor |
+| Indicador (22/12/2026) | Valor |
 |---|---|
 | Endpoints de la API | 103, en 16 controladores |
 | Migraciones | 27 (`V1` a `V27`), 25 tablas |
-| Pruebas de la API (xUnit) | 378 aprobadas, ninguna fallida. Cobertura medida el 17/12 en `develop-gm`: 94,7 % de líneas, 78,7 % de ramas y 95 % de métodos |
-| Pruebas de navegador (Playwright) | 109 casos; 108 aprobados en la corrida completa del 17/12. E2E-13 depende de los datos de demostración: el único talento técnico de la base local quedó colocado en la reunión del 11/12. E2E-09 puede chocar con el límite de 10 inicios de sesión por minuto y pasa al repetirla |
+| Pruebas de la API (xUnit) | 378 aprobadas, ninguna fallida. Cobertura: 94,7 % de líneas, 78,7 % de ramas y 95 % de métodos |
+| Pruebas de navegador (Playwright) | 110 casos, todos aprobados sobre los datos de demostración recién cargados. Si la base ya se usó, E2E-13 falla cuando el único talento técnico está colocado, y E2E-09 puede chocar con el límite de inicios de sesión |
 | Pruebas de base de datos | 75 casos rechazados por SQL Server como se espera, ninguno aceptado |
+| Interfaz | Compila, 8 pruebas de Vitest aprobadas y 13 errores de ESLint pendientes, que no impiden compilar |
+| Carga (k6, 19/12) | p95 de 265 ms con 50 usuarios y 5.000 perfiles (meta: 1,2 s), con el equipo dedicado a la prueba. Con el stack de la demo encendido a la vez dio 1,4 s y no cumplió la meta |
+
+Las cifras salen de instalar el repositorio desde cero en un clon limpio el 22/12, siguiendo este README. La carga y el escaneo de seguridad son del 19/12.
 
 Pendientes conocidos (el detalle está en el backlog del equipo):
 
