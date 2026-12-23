@@ -10,12 +10,12 @@
         "tags": [
           "Admin"
         ],
-        "summary": "MÃ©tricas de empleabilidad (RF_08): talentos en vitrina, solicitudes por etapa, contratados,\r\ntasa de contrataciÃ³n y dÃ­as promedio hasta la contrataciÃ³n. Solo cifras agregadas; la de\r\ncontratados por la Ley 21.015 se oculta (null) cuando estÃ¡ entre 1 y 4. Con desde/hasta, las\r\ncifras de solicitudes se acotan a las creadas en ese rango; tambiÃ©n trae carreras y\r\ncompetencias mÃ¡s solicitadas y dÃ­as promedio a la primera gestiÃ³n OMIL (T-09).",
+        "summary": "Métricas de empleabilidad (RF_08): talentos en vitrina, solicitudes por etapa, contratados,\r\ntasa de contratación y días promedio hasta la contratación. Solo cifras agregadas; la de\r\ncontratados por la Ley 21.015 se oculta (null) cuando está entre 1 y 4. Con desde/hasta, las\r\ncifras de solicitudes se acotan a las creadas en ese rango; también trae carreras y\r\ncompetencias más solicitadas y días promedio a la primera gestión OMIL (T-09).",
         "parameters": [
           {
             "name": "desde",
             "in": "query",
-            "description": "Opcional: primer dÃ­a (UTC) de las solicitudes a contar.",
+            "description": "Opcional: primer día (UTC) de las solicitudes a contar.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -24,7 +24,7 @@
           {
             "name": "hasta",
             "in": "query",
-            "description": "Opcional: Ãºltimo dÃ­a (UTC), incluido.",
+            "description": "Opcional: último día (UTC), incluido.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -120,12 +120,12 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Reporte Excel de gestiÃ³n (T-10): hojas Resumen, Solicitudes, Empresas y Talentos, sin datos\r\npersonales de vecinos (talentos por cÃ³digo TAL). Cada descarga queda en AuditoriaAccesoDatos.",
+        "summary": "Reporte Excel de gestión (T-10): hojas Resumen, Solicitudes, Empresas y Talentos, sin datos\r\npersonales de vecinos (talentos por código TAL). Cada descarga queda en AuditoriaAccesoDatos.",
         "parameters": [
           {
             "name": "desde",
             "in": "query",
-            "description": "Opcional: primer dÃ­a (UTC) de las solicitudes a incluir.",
+            "description": "Opcional: primer día (UTC) de las solicitudes a incluir.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -134,7 +134,7 @@
           {
             "name": "hasta",
             "in": "query",
-            "description": "Opcional: Ãºltimo dÃ­a (UTC), incluido.",
+            "description": "Opcional: último día (UTC), incluido.",
             "schema": {
               "type": "string",
               "format": "date"
@@ -213,7 +213,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Vecinos por estado de validaciÃ³n (por defecto, Pendiente), del mÃ¡s antiguo al mÃ¡s reciente.",
+        "summary": "Vecinos por estado de validación (por defecto, Pendiente), del más antiguo al más reciente.",
         "parameters": [
           {
             "name": "estado",
@@ -366,22 +366,22 @@
                   },
                   "AceptaTratamientoDatos": {
                     "type": "boolean",
-                    "description": "La persona firmÃ³ la autorizaciÃ³n de tratamiento de datos."
+                    "description": "La persona firmó la autorización de tratamiento de datos."
                   },
                   "AceptaInclusion": {
                     "type": "boolean",
-                    "description": "Opcional y separada: la persona autorizÃ³ el dato de inclusiÃ³n (Ley 21.015)."
+                    "description": "Opcional y separada: la persona autorizó el dato de inclusión (Ley 21.015)."
                   },
                   "AceptaContactoEmpresas": {
                     "type": "boolean",
-                    "description": "Opcional y separada: la persona autorizÃ³ entregar su contacto a las empresas derivadas."
+                    "description": "Opcional y separada: la persona autorizó entregar su contacto a las empresas derivadas."
                   },
                   "RespaldoConsentimiento": {
                     "maxLength": 200,
                     "minLength": 5,
                     "type": "string",
-                    "description": "DÃ³nde quedÃ³ archivado el documento firmado.",
-                    "example": "Folio 123, carpeta de atenciÃ³n presencial"
+                    "description": "Dónde quedó archivado el documento firmado.",
+                    "example": "Folio 123, carpeta de atención presencial"
                   }
                 }
               },
@@ -774,7 +774,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Entrega una clave temporal a un vecino sin clave propia (T-07): se agregÃ³ su correo despuÃ©s del\r\nalta o perdiÃ³ la clave temporal antes de usarla.",
+        "summary": "Entrega una clave temporal a un vecino sin clave propia (T-07): se agregó su correo después del\r\nalta o perdió la clave temporal antes de usarla.",
         "parameters": [
           {
             "name": "id",
@@ -868,7 +868,7 @@
             }
           },
           "409": {
-            "description": "Sin correo, o la persona ya tiene su propia contraseÃ±a.",
+            "description": "Sin correo, o la persona ya tiene su propia contraseña.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -895,7 +895,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Registra la autorizaciÃ³n (o su retiro) para compartir el contacto con empresas, firmada en la oficina\r\npor una persona que no tiene clave propia. Quien la tiene decide en su cuenta.",
+        "summary": "Registra la autorización (o su retiro) para compartir el contacto con empresas, firmada en la oficina\r\npor una persona que no tiene clave propia. Quien la tiene decide en su cuenta.",
         "parameters": [
           {
             "name": "id",
@@ -1028,7 +1028,7 @@
             }
           },
           "409": {
-            "description": "La persona tiene clave propia, la decisiÃ³n ya estÃ¡ registrada o falta la autorizaciÃ³n de datos.",
+            "description": "La persona tiene clave propia, la decisión ya está registrada o falta la autorización de datos.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1195,7 +1195,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Empresas por estado de validaciÃ³n (por defecto, Pendiente).",
+        "summary": "Empresas por estado de validación (por defecto, Pendiente).",
         "parameters": [
           {
             "name": "estado",
@@ -1397,7 +1397,7 @@
             }
           },
           "409": {
-            "description": "El RUT, el RUN o el correo ya estÃ¡ registrado.",
+            "description": "El RUT, el RUN o el correo ya está registrado.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1523,7 +1523,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "La OMIL corrige el perfil de una empresa a su pedido (T-06): razÃ³n social, rubro, tipo,\r\nbeneficios, reseÃ±a, modalidad y telÃ©fono de contacto. Nunca el RUT, los correos ni el estado. Queda auditado.",
+        "summary": "La OMIL corrige el perfil de una empresa a su pedido (T-06): razón social, rubro, tipo,\r\nbeneficios, reseña, modalidad y teléfono de contacto. Nunca el RUT, los correos ni el estado. Queda auditado.",
         "parameters": [
           {
             "name": "id",
@@ -1779,7 +1779,7 @@
             }
           },
           "409": {
-            "description": "La empresa no estÃ¡ aprobada, o el RUN o el correo ya estÃ¡ registrado.",
+            "description": "La empresa no está aprobada, o el RUN o el correo ya está registrado.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1806,7 +1806,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Entrega otra clave temporal a un usuario de la empresa que aÃºn no crea la suya (T-07).",
+        "summary": "Entrega otra clave temporal a un usuario de la empresa que aún no crea la suya (T-07).",
         "parameters": [
           {
             "name": "id",
@@ -1909,7 +1909,7 @@
             }
           },
           "409": {
-            "description": "La persona ya tiene su propia contraseÃ±a.",
+            "description": "La persona ya tiene su propia contraseña.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2160,7 +2160,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Lista solicitudes de anonimizaciÃ³n sin exponer los datos personales del titular.",
+        "summary": "Lista solicitudes de anonimización sin exponer los datos personales del titular.",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -2239,7 +2239,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Resuelve una solicitud; la anonimizaciÃ³n se bloquea mientras existan postulaciones activas.",
+        "summary": "Resuelve una solicitud; la anonimización se bloquea mientras existan postulaciones activas.",
         "parameters": [
           {
             "name": "id",
@@ -2379,7 +2379,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Solicitudes nuevas pendientes de gestiÃ³n OMIL.",
+        "summary": "Solicitudes nuevas pendientes de gestión OMIL.",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -2458,7 +2458,7 @@
         "tags": [
           "Admin"
         ],
-        "summary": "Inicia la gestiÃ³n OMIL y habilita el acceso al CV ciego anÃ³nimo, sin liberar PII.",
+        "summary": "Inicia la gestión OMIL y habilita el acceso al CV ciego anónimo, sin liberar PII.",
         "parameters": [
           {
             "name": "id",
@@ -2579,7 +2579,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Inicia sesiÃ³n con correo y contraseÃ±a y devuelve un token JWT.",
+        "summary": "Inicia sesión con correo y contraseña y devuelve un token JWT.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2601,7 +2601,7 @@
         },
         "responses": {
           "200": {
-            "description": "Credenciales vÃ¡lidas.",
+            "description": "Credenciales válidas.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2621,7 +2621,7 @@
             }
           },
           "401": {
-            "description": "Correo o contraseÃ±a incorrectos (mensaje genÃ©rico).",
+            "description": "Correo o contraseña incorrectos (mensaje genérico).",
             "content": {
               "text/plain": {
                 "schema": {
@@ -2688,7 +2688,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "Nombre y rol de quien iniciÃ³ sesiÃ³n, para identificarlo en la barra superior.",
+        "summary": "Nombre y rol de quien inició sesión, para identificarlo en la barra superior.",
         "responses": {
           "200": {
             "description": "Identidad de la cuenta autenticada.",
@@ -2738,7 +2738,7 @@
         "tags": [
           "Comunas"
         ],
-        "summary": "CatÃ¡logo de comunas para el formulario de registro (Providencia primero).",
+        "summary": "Catálogo de comunas para el formulario de registro (Providencia primero).",
         "responses": {
           "200": {
             "description": "Success",
@@ -2855,7 +2855,7 @@
         "tags": [
           "Consentimientos"
         ],
-        "summary": "Registra una nueva decisiÃ³n general; revocarla oculta el perfil y bloquea nuevas bÃºsquedas.",
+        "summary": "Registra una nueva decisión general; revocarla oculta el perfil y bloquea nuevas búsquedas.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2904,7 +2904,7 @@
         "tags": [
           "Consentimientos"
         ],
-        "summary": "Registra por separado la decisiÃ³n opcional sobre el indicador de inclusiÃ³n laboral.",
+        "summary": "Registra por separado la decisión opcional sobre el indicador de inclusión laboral.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -2953,7 +2953,7 @@
         "tags": [
           "Consentimientos"
         ],
-        "summary": "Registra la decisiÃ³n opcional de entregar el contacto a las empresas a las que derive la OMIL.",
+        "summary": "Registra la decisión opcional de entregar el contacto a las empresas a las que derive la OMIL.",
         "description": "Al revocarla, las empresas dejan de ver de inmediato los datos ya compartidos.",
         "requestBody": {
           "content": {
@@ -3080,7 +3080,7 @@
         "tags": [
           "DatosTitular"
         ],
-        "summary": "Descarga lÃ³gica de los datos propios en formato JSON.",
+        "summary": "Descarga lógica de los datos propios en formato JSON.",
         "responses": {
           "200": {
             "description": "Success",
@@ -3110,7 +3110,7 @@
         "tags": [
           "DatosTitular"
         ],
-        "summary": "Bloquea la cuenta y crea una solicitud de anonimizaciÃ³n para revisiÃ³n administrativa.",
+        "summary": "Bloquea la cuenta y crea una solicitud de anonimización para revisión administrativa.",
         "responses": {
           "202": {
             "description": "Accepted",
@@ -3140,7 +3140,7 @@
         "tags": [
           "DatosTitular"
         ],
-        "summary": "Cambia la contraseÃ±a de la cuenta autenticada; exige la actual.",
+        "summary": "Cambia la contraseña de la cuenta autenticada; exige la actual.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -3162,10 +3162,10 @@
         },
         "responses": {
           "204": {
-            "description": "ContraseÃ±a cambiada."
+            "description": "Contraseña cambiada."
           },
           "400": {
-            "description": "ContraseÃ±a actual incorrecta o nueva invÃ¡lida.",
+            "description": "Contraseña actual incorrecta o nueva inválida.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3274,7 +3274,7 @@
             }
           },
           "400": {
-            "description": "Datos invÃ¡lidos, correo no corporativo, RUT invÃ¡lido, rubro o comuna inexistente.",
+            "description": "Datos inválidos, correo no corporativo, RUT inválido, rubro o comuna inexistente.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3294,7 +3294,7 @@
             }
           },
           "409": {
-            "description": "El RUT de la empresa, el RUN o el correo ya estÃ¡n registrados.",
+            "description": "El RUT de la empresa, el RUN o el correo ya están registrados.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3418,7 +3418,7 @@
         "tags": [
           "Empresas"
         ],
-        "summary": "Sube o reemplaza el logo de la empresa (solo Administrador; PNG o JPEG, mÃ¡ximo 1 MB).",
+        "summary": "Sube o reemplaza el logo de la empresa (solo Administrador; PNG o JPEG, máximo 1 MB).",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -3461,7 +3461,7 @@
             }
           },
           "400": {
-            "description": "Archivo vacÃ­o, mayor a 1 MB o que no es PNG ni JPEG.",
+            "description": "Archivo vacío, mayor a 1 MB o que no es PNG ni JPEG.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3705,7 +3705,7 @@
         "tags": [
           "Empresas"
         ],
-        "summary": "Desactiva a otro miembro de la empresa; ya no podrÃ¡ iniciar sesiÃ³n (solo Administrador).",
+        "summary": "Desactiva a otro miembro de la empresa; ya no podrá iniciar sesión (solo Administrador).",
         "parameters": [
           {
             "name": "usuarioId",
@@ -3839,7 +3839,7 @@
             }
           },
           "400": {
-            "description": "Rol invÃ¡lido, usuario desactivado o se quedarÃ­a sin administrador activo.",
+            "description": "Rol inválido, usuario desactivado o se quedaría sin administrador activo.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3957,7 +3957,7 @@
             }
           },
           "400": {
-            "description": "La lista estÃ¡ vacÃ­a, contiene duplicados o cÃ³digos no disponibles.",
+            "description": "La lista está vacía, contiene duplicados o códigos no disponibles.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3977,7 +3977,7 @@
             }
           },
           "403": {
-            "description": "La empresa aÃºn no ha sido aprobada por la OMIL.",
+            "description": "La empresa aún no ha sido aprobada por la OMIL.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3997,7 +3997,7 @@
             }
           },
           "409": {
-            "description": "Ya existe una solicitud activa para uno o mÃ¡s talentos.",
+            "description": "Ya existe una solicitud activa para uno o más talentos.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4044,7 +4044,7 @@
         "tags": [
           "Empresas"
         ],
-        "summary": "Consulta el CV ciego tras autorizaciÃ³n OMIL y mientras el proceso siga activo.",
+        "summary": "Consulta el CV ciego tras autorización OMIL y mientras el proceso siga activo.",
         "parameters": [
           {
             "name": "id",
@@ -4145,7 +4145,7 @@
         "tags": [
           "Health"
         ],
-        "summary": "Devuelve 200 si la API y la base de datos responden; 503 si la base no estÃ¡ disponible.",
+        "summary": "Devuelve 200 si la API y la base de datos responden; 503 si la base no está disponible.",
         "responses": {
           "200": {
             "description": "Success",
@@ -4195,7 +4195,7 @@
         "tags": [
           "IntermediacionesEmpresa"
         ],
-        "summary": "Solicita a la OMIL intermediar uno o mÃ¡s talentos seleccionados en la vitrina.",
+        "summary": "Solicita a la OMIL intermediar uno o más talentos seleccionados en la vitrina.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -4246,7 +4246,7 @@
             }
           },
           "400": {
-            "description": "La selecciÃ³n o sus cÃ³digos no son vÃ¡lidos.",
+            "description": "La selección o sus códigos no son válidos.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4266,7 +4266,7 @@
             }
           },
           "403": {
-            "description": "La empresa no estÃ¡ aprobada por la OMIL.",
+            "description": "La empresa no está aprobada por la OMIL.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4286,7 +4286,7 @@
             }
           },
           "409": {
-            "description": "Ya existe una intermediaciÃ³n activa para uno o mÃ¡s talentos.",
+            "description": "Ya existe una intermediación activa para uno o más talentos.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4438,7 +4438,7 @@
             }
           },
           "400": {
-            "description": "Etapa invÃ¡lida o descarte sin motivo de al menos 10 caracteres.",
+            "description": "Etapa inválida o descarte sin motivo de al menos 10 caracteres.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4478,7 +4478,7 @@
             }
           },
           "409": {
-            "description": "El caso no estÃ¡ derivado a la empresa, ya terminÃ³ o cambiÃ³ en paralelo.",
+            "description": "El caso no está derivado a la empresa, ya terminó o cambió en paralelo.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4505,7 +4505,7 @@
         "tags": [
           "IntermediacionesEmpresa"
         ],
-        "summary": "Contacto del talento que la OMIL compartiÃ³ al derivar; cada consulta queda registrada.",
+        "summary": "Contacto del talento que la OMIL compartió al derivar; cada consulta queda registrada.",
         "parameters": [
           {
             "name": "id",
@@ -4539,7 +4539,7 @@
             }
           },
           "403": {
-            "description": "No se compartiÃ³, el caso terminÃ³ o el talento retirÃ³ su autorizaciÃ³n.",
+            "description": "No se compartió, el caso terminó o el talento retiró su autorización.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -4754,7 +4754,7 @@
         "tags": [
           "IntermediacionesEmpresa"
         ],
-        "summary": "ConversaciÃ³n con la OMIL sobre el caso; marca como leÃ­dos los mensajes de la OMIL (T-05).",
+        "summary": "Conversación con la OMIL sobre el caso; marca como leídos los mensajes de la OMIL (T-05).",
         "parameters": [
           {
             "name": "id",
@@ -4822,7 +4822,7 @@
         "tags": [
           "IntermediacionesEmpresa"
         ],
-        "summary": "EnvÃ­a un mensaje a la OMIL sobre un caso abierto.",
+        "summary": "Envía un mensaje a la OMIL sobre un caso abierto.",
         "parameters": [
           {
             "name": "id",
@@ -4942,7 +4942,7 @@
         "tags": [
           "IntermediacionesOmil"
         ],
-        "summary": "Lista y filtra solicitudes (estado, inclusiÃ³n, texto, empresa); los KPIs se calculan sobre toda la bandeja.",
+        "summary": "Lista y filtra solicitudes (estado, inclusión, texto, empresa); los KPIs se calculan sobre toda la bandeja.",
         "parameters": [
           {
             "name": "estado",
@@ -5149,7 +5149,7 @@
         "tags": [
           "IntermediacionesOmil"
         ],
-        "summary": "Consulta el caso 360Â° y registra el acceso OMIL a la identidad del talento.",
+        "summary": "Consulta el caso 360° y registra el acceso OMIL a la identidad del talento.",
         "parameters": [
           {
             "name": "id",
@@ -5270,7 +5270,7 @@
         "tags": [
           "IntermediacionesOmil"
         ],
-        "summary": "Cambia el estado de una solicitud y agrega el evento a la bitÃ¡cora inmutable.",
+        "summary": "Cambia el estado de una solicitud y agrega el evento a la bitácora inmutable.",
         "parameters": [
           {
             "name": "id",
@@ -5430,7 +5430,7 @@
         "tags": [
           "IntermediacionesOmil"
         ],
-        "summary": "Comparte el contacto del talento con la empresa en un caso que ya estÃ¡ derivado.",
+        "summary": "Comparte el contacto del talento con la empresa en un caso que ya está derivado.",
         "parameters": [
           {
             "name": "id",
@@ -5524,7 +5524,7 @@
             }
           },
           "409": {
-            "description": "El caso no estÃ¡ derivado, ya se compartiÃ³, o el talento no autoriza o no tiene contacto.",
+            "description": "El caso no está derivado, ya se compartió, o el talento no autoriza o no tiene contacto.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -5551,7 +5551,7 @@
         "tags": [
           "IntermediacionesOmil"
         ],
-        "summary": "Agrega una nota cronolÃ³gica de gestiÃ³n sin editar eventos anteriores.",
+        "summary": "Agrega una nota cronológica de gestión sin editar eventos anteriores.",
         "parameters": [
           {
             "name": "id",
@@ -5711,7 +5711,7 @@
         "tags": [
           "IntermediacionesOmil"
         ],
-        "summary": "ConversaciÃ³n con la empresa del caso; marca como leÃ­dos los mensajes de la empresa (T-05).",
+        "summary": "Conversación con la empresa del caso; marca como leídos los mensajes de la empresa (T-05).",
         "parameters": [
           {
             "name": "id",
@@ -5819,7 +5819,7 @@
         "tags": [
           "IntermediacionesOmil"
         ],
-        "summary": "EnvÃ­a un mensaje a la empresa; se rechaza si contiene datos del vecino (DetectorPii).",
+        "summary": "Envía un mensaje a la empresa; se rechaza si contiene datos del vecino (DetectorPii).",
         "parameters": [
           {
             "name": "id",
@@ -6042,7 +6042,7 @@
             }
           },
           "404": {
-            "description": "El vecino aÃºn no crea su perfil.",
+            "description": "El vecino aún no crea su perfil.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -6169,7 +6169,7 @@
             }
           },
           "400": {
-            "description": "Datos invÃ¡lidos o con informaciÃ³n personal.",
+            "description": "Datos inválidos o con información personal.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -6196,7 +6196,7 @@
         "tags": [
           "Perfil"
         ],
-        "summary": "Vuelve a publicar el perfil en la vitrina despuÃ©s de un proceso que terminÃ³ en contrataciÃ³n\r\n(RF_08). Solo acepta `{\"disponible\": true}`: la contrataciÃ³n la registra la OMIL.",
+        "summary": "Vuelve a publicar el perfil en la vitrina después de un proceso que terminó en contratación\r\n(RF_08). Solo acepta `{\"disponible\": true}`: la contratación la registra la OMIL.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6278,7 +6278,7 @@
             }
           },
           "400": {
-            "description": "Se pidiÃ³ marcarse como no disponible.",
+            "description": "Se pidió marcarse como no disponible.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -6298,7 +6298,7 @@
             }
           },
           "404": {
-            "description": "El vecino aÃºn no crea su perfil.",
+            "description": "El vecino aún no crea su perfil.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -6325,7 +6325,7 @@
         "tags": [
           "Perfil"
         ],
-        "summary": "Lista los estudios del vecino autenticado, incluidos los datos privados de instituciÃ³n.",
+        "summary": "Lista los estudios del vecino autenticado, incluidos los datos privados de institución.",
         "responses": {
           "401": {
             "description": "Unauthorized",
@@ -7147,7 +7147,7 @@
             }
           },
           "404": {
-            "description": "El vecino no existe o aÃºn no tiene perfil.",
+            "description": "El vecino no existe o aún no tiene perfil.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -7325,7 +7325,7 @@
             }
           },
           "400": {
-            "description": "Datos invÃ¡lidos, con informaciÃ³n personal, o marca Ley 21.015 sin autorizaciÃ³n.",
+            "description": "Datos inválidos, con información personal, o marca Ley 21.015 sin autorización.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -8699,7 +8699,7 @@
         "tags": [
           "Rubros"
         ],
-        "summary": "CatÃ¡logo de rubros para el registro de empresas (\"Otro\" al final).",
+        "summary": "Catálogo de rubros para el registro de empresas (\"Otro\" al final).",
         "responses": {
           "200": {
             "description": "Success",
@@ -8738,7 +8738,7 @@
         "tags": [
           "SeguimientoTalento"
         ],
-        "summary": "Lista Ãºnicamente los procesos asociados al perfil del titular autenticado.",
+        "summary": "Lista únicamente los procesos asociados al perfil del titular autenticado.",
         "parameters": [
           {
             "name": "pagina",
@@ -8832,7 +8832,7 @@
         "tags": [
           "SeguimientoTalento"
         ],
-        "summary": "Consulta un proceso propio y los eventos explÃ­citamente visibles para el titular.",
+        "summary": "Consulta un proceso propio y los eventos explícitamente visibles para el titular.",
         "parameters": [
           {
             "name": "id",
@@ -8933,7 +8933,7 @@
         "tags": [
           "SeguimientoTalento"
         ],
-        "summary": "Lista avisos persistentes y el total de avisos no leÃ­dos del titular.",
+        "summary": "Lista avisos persistentes y el total de avisos no leídos del titular.",
         "parameters": [
           {
             "name": "pagina",
@@ -9027,7 +9027,7 @@
         "tags": [
           "SeguimientoTalento"
         ],
-        "summary": "Marca como leÃ­do un aviso propio; repetir la operaciÃ³n es seguro.",
+        "summary": "Marca como leído un aviso propio; repetir la operación es seguro.",
         "parameters": [
           {
             "name": "id",
@@ -9111,12 +9111,12 @@
         "tags": [
           "Talentos"
         ],
-        "summary": "Busca perfiles anÃ³nimos con filtros combinados y resultados paginados.\r\nSolo usuarios de empresas aprobadas por la OMIL.",
+        "summary": "Busca perfiles anónimos con filtros combinados y resultados paginados.\r\nSolo usuarios de empresas aprobadas por la OMIL.",
         "parameters": [
           {
             "name": "Carrera",
             "in": "query",
-            "description": "Texto contenido en la carrera u ocupaciÃ³n (sin distinguir tildes ni mayÃºsculas).",
+            "description": "Texto contenido en la carrera u ocupación (sin distinguir tildes ni mayúsculas).",
             "schema": {
               "maxLength": 100,
               "minLength": 0,
@@ -9171,7 +9171,7 @@
           {
             "name": "RentaMaxima",
             "in": "query",
-            "description": "Renta mÃ¡xima en CLP. Como la vitrina solo expone rangos, incluye los rangos que\r\ncomienzan en o bajo este monto.",
+            "description": "Renta máxima en CLP. Como la vitrina solo expone rangos, incluye los rangos que\r\ncomienzan en o bajo este monto.",
             "schema": {
               "maximum": 100000000,
               "minimum": 0,
@@ -9182,7 +9182,7 @@
           {
             "name": "IncluirRentaNoInformada",
             "in": "query",
-            "description": "Con RentaMaxima: incluir perfiles que no informaron renta (por defecto sÃ­).",
+            "description": "Con RentaMaxima: incluir perfiles que no informaron renta (por defecto sí).",
             "schema": {
               "type": "boolean"
             }
@@ -9190,7 +9190,7 @@
           {
             "name": "SoloLey21015",
             "in": "query",
-            "description": "true: solo perfiles con marca de inclusiÃ³n laboral (Ley 21.015).",
+            "description": "true: solo perfiles con marca de inclusión laboral (Ley 21.015).",
             "schema": {
               "type": "boolean"
             }
@@ -9218,7 +9218,7 @@
         ],
         "responses": {
           "200": {
-            "description": "PÃ¡gina de talentos (cÃ³digo TAL, sin datos personales).",
+            "description": "Página de talentos (código TAL, sin datos personales).",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9238,7 +9238,7 @@
             }
           },
           "400": {
-            "description": "Filtros invÃ¡lidos.",
+            "description": "Filtros inválidos.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9278,7 +9278,7 @@
             }
           },
           "403": {
-            "description": "La empresa aÃºn no estÃ¡ aprobada por la OMIL.",
+            "description": "La empresa aún no está aprobada por la OMIL.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9305,10 +9305,10 @@
         "tags": [
           "Talentos"
         ],
-        "summary": "CatÃ¡logo completo de competencias publicadas, para el filtro de la vitrina (T-03).",
+        "summary": "Catálogo completo de competencias publicadas, para el filtro de la vitrina (T-03).",
         "responses": {
           "200": {
-            "description": "Competencias sin repetir, en orden alfabÃ©tico.",
+            "description": "Competencias sin repetir, en orden alfabético.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9357,7 +9357,7 @@
             }
           },
           "403": {
-            "description": "La empresa aÃºn no estÃ¡ aprobada por la OMIL.",
+            "description": "La empresa aún no está aprobada por la OMIL.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9437,7 +9437,7 @@
             }
           },
           "403": {
-            "description": "La empresa aÃºn no estÃ¡ aprobada por la OMIL.",
+            "description": "La empresa aún no está aprobada por la OMIL.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9457,7 +9457,7 @@
             }
           },
           "404": {
-            "description": "El cÃ³digo no existe o el talento ya no estÃ¡ en la vitrina.",
+            "description": "El código no existe o el talento ya no está en la vitrina.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9538,7 +9538,7 @@
                   },
                   "AceptaTratamientoDatos": {
                     "type": "boolean",
-                    "description": "AceptaciÃ³n explÃ­cita de la finalidad de tratamiento mostrada por la API."
+                    "description": "Aceptación explícita de la finalidad de tratamiento mostrada por la API."
                   },
                   "Comprobante": {
                     "type": "string",
@@ -9601,7 +9601,7 @@
             }
           },
           "400": {
-            "description": "Datos invÃ¡lidos, comuna inexistente o archivo no permitido.",
+            "description": "Datos inválidos, comuna inexistente o archivo no permitido.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9648,7 +9648,7 @@
         "tags": [
           "Vecinos"
         ],
-        "summary": "Un vecino rechazado adjunta un comprobante nuevo (se identifica con correo y contraseÃ±a,\r\nporque no puede iniciar sesiÃ³n). La cuenta vuelve a Pendiente para una nueva revisiÃ³n.",
+        "summary": "Un vecino rechazado adjunta un comprobante nuevo (se identifica con correo y contraseña,\r\nporque no puede iniciar sesión). La cuenta vuelve a Pendiente para una nueva revisión.",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -9731,7 +9731,7 @@
             }
           },
           "401": {
-            "description": "Correo o contraseÃ±a incorrectos (mensaje genÃ©rico).",
+            "description": "Correo o contraseña incorrectos (mensaje genérico).",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9751,7 +9751,7 @@
             }
           },
           "409": {
-            "description": "La cuenta no estÃ¡ rechazada.",
+            "description": "La cuenta no está rechazada.",
             "content": {
               "text/plain": {
                 "schema": {
@@ -9887,7 +9887,7 @@
             "minLength": 0,
             "pattern": "^\\+?[0-9 ()\\-]{8,20}$",
             "type": "string",
-            "description": "TelÃ©fono de contacto de la empresa: es el de su representante y lo ve la OMIL al gestionar un caso.\r\nNull (o ausente) lo deja igual; vacÃ­o lo borra.",
+            "description": "Teléfono de contacto de la empresa: es el de su representante y lo ve la OMIL al gestionar un caso.\r\nNull (o ausente) lo deja igual; vacío lo borra.",
             "nullable": true,
             "example": "+56 9 8765 4321"
           }
@@ -9915,12 +9915,12 @@
             "maxLength": 1000,
             "minLength": 3,
             "type": "string",
-            "description": "Texto separado de la nota interna que se enviarÃ¡ al talento si se completa.",
+            "description": "Texto separado de la nota interna que se enviará al talento si se completa.",
             "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "Nota de gestiÃ³n OMIL asociada a una llamada, correo, WhatsApp u otra acciÃ³n."
+        "description": "Nota de gestión OMIL asociada a una llamada, correo, WhatsApp u otra acción."
       },
       "AltaEmpresaOmilDto": {
         "required": [
@@ -9996,14 +9996,14 @@
           },
           "aceptaTratamientoDatos": {
             "type": "boolean",
-            "description": "El representante firmÃ³ la autorizaciÃ³n de tratamiento de datos."
+            "description": "El representante firmó la autorización de tratamiento de datos."
           },
           "respaldoConsentimiento": {
             "maxLength": 200,
             "minLength": 5,
             "type": "string",
-            "description": "DÃ³nde quedÃ³ archivado el documento firmado.",
-            "example": "Folio 123, carpeta de atenciÃ³n presencial"
+            "description": "Dónde quedó archivado el documento firmado.",
+            "example": "Folio 123, carpeta de atención presencial"
           }
         },
         "additionalProperties": false,
@@ -10049,14 +10049,14 @@
           },
           "aceptaTratamientoDatos": {
             "type": "boolean",
-            "description": "La persona firmÃ³ la autorizaciÃ³n de tratamiento de datos."
+            "description": "La persona firmó la autorización de tratamiento de datos."
           },
           "respaldoConsentimiento": {
             "maxLength": 200,
             "minLength": 5,
             "type": "string",
-            "description": "DÃ³nde quedÃ³ archivado el documento firmado.",
-            "example": "Folio 123, carpeta de atenciÃ³n presencial"
+            "description": "Dónde quedó archivado el documento firmado.",
+            "example": "Folio 123, carpeta de atención presencial"
           }
         },
         "additionalProperties": false,
@@ -10164,18 +10164,18 @@
         "properties": {
           "acepta": {
             "type": "boolean",
-            "description": "True autoriza; false retira la autorizaciÃ³n."
+            "description": "True autoriza; false retira la autorización."
           },
           "respaldo": {
             "maxLength": 200,
             "minLength": 5,
             "type": "string",
-            "description": "DÃ³nde quedÃ³ archivado el documento firmado.",
-            "example": "Folio 123, carpeta de atenciÃ³n presencial"
+            "description": "Dónde quedó archivado el documento firmado.",
+            "example": "Folio 123, carpeta de atención presencial"
           }
         },
         "additionalProperties": false,
-        "description": "DecisiÃ³n firmada en la oficina sobre compartir el contacto con empresas derivadas."
+        "description": "Decisión firmada en la oficina sobre compartir el contacto con empresas derivadas."
       },
       "BitacoraIntermediacionDto": {
         "type": "object",
@@ -10222,7 +10222,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Evento cronolÃ³gico de la bitÃ¡cora de intermediaciÃ³n."
+        "description": "Evento cronológico de la bitácora de intermediación."
       },
       "CambiarConsentimientoDto": {
         "type": "object",
@@ -10255,7 +10255,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Cambio de contraseÃ±a de la cuenta autenticada (PUT /api/usuarios/me/contrasena)."
+        "description": "Cambio de contraseña de la cuenta autenticada (PUT /api/usuarios/me/contrasena)."
       },
       "CambiarDisponibilidadDto": {
         "required": [
@@ -10269,7 +10269,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "El vecino vuelve a publicarse en la vitrina tras un proceso que terminÃ³ en contrataciÃ³n."
+        "description": "El vecino vuelve a publicarse en la vitrina tras un proceso que terminó en contratación."
       },
       "CambiarEstadoDto": {
         "required": [
@@ -10286,13 +10286,13 @@
             "maxLength": 500,
             "minLength": 0,
             "type": "string",
-            "description": "Motivo del rechazo (mÃ­nimo 10 caracteres). Se informa al usuario.",
+            "description": "Motivo del rechazo (mínimo 10 caracteres). Se informa al usuario.",
             "nullable": true,
-            "example": "El comprobante no corresponde a una direcciÃ³n de Providencia."
+            "example": "El comprobante no corresponde a una dirección de Providencia."
           }
         },
         "additionalProperties": false,
-        "description": "DecisiÃ³n de la OMIL sobre una cuenta. El motivo es obligatorio al rechazar."
+        "description": "Decisión de la OMIL sobre una cuenta. El motivo es obligatorio al rechazar."
       },
       "CambiarEstadoIntermediacionDto": {
         "required": [
@@ -10315,14 +10315,10 @@
             "minLength": 0,
             "type": "string",
             "nullable": true
-          },
-          "compartirContacto": {
-            "type": "boolean",
-            "description": "Al derivar, entrega a la empresa el nombre, correo y telÃ©fono. Exige la autorizaciÃ³n del talento."
           }
         },
         "additionalProperties": false,
-        "description": "Cambio solicitado al estado de una intermediaciÃ³n OMIL."
+        "description": "Cambio solicitado al estado de una intermediación OMIL."
       },
       "CambiarEtapaEmpresaDto": {
         "required": [
@@ -10404,7 +10400,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Comuna para listas de selecciÃ³n del frontend."
+        "description": "Comuna para listas de selección del frontend."
       },
       "ConsentimientoHistorialDto": {
         "type": "object",
@@ -10457,7 +10453,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Contacto del talento que la OMIL compartiÃ³ con la empresa derivada. Sin RUN ni direcciÃ³n."
+        "description": "Contacto del talento que la OMIL compartió con la empresa derivada. Sin RUN ni dirección."
       },
       "ConteoDto": {
         "type": "object",
@@ -10472,7 +10468,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Nombre y cantidad para los rankings de estadÃ­sticas."
+        "description": "Nombre y cantidad para los rankings de estadísticas."
       },
       "CrearIntermediacionesEmpresaDto": {
         "required": [
@@ -10490,7 +10486,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Solicita a la OMIL intermediar uno o mÃ¡s talentos seleccionados."
+        "description": "Solicita a la OMIL intermediar uno o más talentos seleccionados."
       },
       "CrearNotaInternaDto": {
         "required": [
@@ -10517,7 +10513,7 @@
             "items": {
               "type": "string"
             },
-            "description": "CÃ³digos TAL visibles en la vitrina. Se aceptan entre 1 y 50.",
+            "description": "Códigos TAL visibles en la vitrina. Se aceptan entre 1 y 50.",
             "nullable": true
           },
           "solicitudes": {
@@ -10532,7 +10528,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Solicita a la OMIL informaciÃ³n de uno o mÃ¡s talentos de la vitrina."
+        "description": "Solicita a la OMIL información de uno o más talentos de la vitrina."
       },
       "CursoComplementarioAnonimoDto": {
         "type": "object",
@@ -10752,7 +10748,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Contacto corporativo de la empresa para la gestiÃ³n OMIL."
+        "description": "Contacto corporativo de la empresa para la gestión OMIL."
       },
       "EmpresaDetalleAdminDto": {
         "type": "object",
@@ -11015,7 +11011,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "MÃ©tricas de empleabilidad (RF_08). Las solicitudes se cuentan por su estado actual.\r\n<br>TasaContratacion = Colocado / procesos finalizados, sin contar los cierres automÃ¡ticos\r\npor colocaciÃ³n en otra solicitud (null si no hay finalizados).<br>ContratadosLey21015 es null cuando la cifra estÃ¡ entre 1 y 4, para no permitir\r\nreconocer a las personas (dato de salud).<br>Desde/Hasta (opcionales, dÃ­as UTC) acotan las cifras de solicitudes a las creadas en el\r\nrango; talentos en vitrina, cuentas aprobadas y ContratadosLey21015 son siempre el total\r\nactual (la cifra Ley no se acota para que dos rangos no permitan deducir a una persona)."
+        "description": "Métricas de empleabilidad (RF_08). Las solicitudes se cuentan por su estado actual.\r\n<br>TasaContratacion = Colocado / procesos finalizados, sin contar los cierres automáticos\r\npor colocación en otra solicitud (null si no hay finalizados).<br>ContratadosLey21015 es null cuando la cifra está entre 1 y 4, para no permitir\r\nreconocer a las personas (dato de salud).<br>Desde/Hasta (opcionales, días UTC) acotan las cifras de solicitudes a las creadas en el\r\nrango; talentos en vitrina, cuentas aprobadas y ContratadosLey21015 son siempre el total\r\nactual (la cifra Ley no se acota para que dos rangos no permitan deducir a una persona)."
       },
       "EstadoConsentimientoDto": {
         "type": "object",
@@ -11162,7 +11158,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Experiencia en la vitrina: cargo y aÃ±os, sin el nombre del empleador ni la descripciÃ³n."
+        "description": "Experiencia en la vitrina: cargo y años, sin el nombre del empleador ni la descripción."
       },
       "ExportacionTitularDto": {
         "type": "object",
@@ -11228,7 +11224,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Estado de la API y de su conexiÃ³n a la base de datos."
+        "description": "Estado de la API y de su conexión a la base de datos."
       },
       "HistorialValidacionDto": {
         "type": "object",
@@ -11343,7 +11339,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Detalle completo de una solicitud para la gestiÃ³n interna OMIL."
+        "description": "Detalle completo de una solicitud para la gestión interna OMIL."
       },
       "IntermediacionEmpresaDto": {
         "type": "object",
@@ -11385,7 +11381,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "ConfirmaciÃ³n de una solicitud de intermediaciÃ³n creada por la empresa."
+        "description": "Confirmación de una solicitud de intermediación creada por la empresa."
       },
       "IntermediacionEmpresaDtoPaginaDto": {
         "type": "object",
@@ -11441,7 +11437,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "ConfirmaciÃ³n de un cambio de estado en la bandeja OMIL."
+        "description": "Confirmación de un cambio de estado en la bandeja OMIL."
       },
       "IntermediacionKpisDto": {
         "type": "object",
@@ -11468,7 +11464,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Indicadores generales de solicitudes de intermediaciÃ³n OMIL."
+        "description": "Indicadores generales de solicitudes de intermediación OMIL."
       },
       "IntermediacionOmilPaginaDto": {
         "type": "object",
@@ -11481,7 +11477,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "PÃ¡gina de solicitudes y KPIs de la bandeja de intermediaciÃ³n OMIL."
+        "description": "Página de solicitudes y KPIs de la bandeja de intermediación OMIL."
       },
       "IntermediacionOmilResumenDto": {
         "type": "object",
@@ -11609,7 +11605,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Detalle de un proceso y su historial explÃ­citamente visible al titular."
+        "description": "Detalle de un proceso y su historial explícitamente visible al titular."
       },
       "IntermediacionTalentoEventoDto": {
         "type": "object",
@@ -11636,7 +11632,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Evento seguro para el titular, sin observaciones internas de la bitÃ¡cora OMIL."
+        "description": "Evento seguro para el titular, sin observaciones internas de la bitácora OMIL."
       },
       "IntermediacionTalentoResumenDto": {
         "type": "object",
@@ -11674,7 +11670,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Resumen de un proceso de intermediaciÃ³n visible a su propio talento."
+        "description": "Resumen de un proceso de intermediación visible a su propio talento."
       },
       "IntermediacionTalentoResumenDtoPaginaDto": {
         "type": "object",
@@ -11883,7 +11879,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Aviso de intermediaciÃ³n dirigido al titular autenticado."
+        "description": "Aviso de intermediación dirigido al titular autenticado."
       },
       "NotificacionTalentoDtoPaginaDto": {
         "type": "object",
@@ -11926,7 +11922,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "PÃ¡gina de avisos del talento y contador de elementos no leÃ­dos."
+        "description": "Página de avisos del talento y contador de elementos no leídos."
       },
       "NuevoReclutadorDto": {
         "required": [
@@ -11964,11 +11960,11 @@
             "maxLength": 128,
             "minLength": 8,
             "type": "string",
-            "description": "ContraseÃ±a inicial; el reclutador deberÃ­a cambiarla (pendiente: cambio de contraseÃ±a)."
+            "description": "Contraseña inicial; el reclutador debería cambiarla (pendiente: cambio de contraseña)."
           },
           "aceptaTratamientoDatos": {
             "type": "boolean",
-            "description": "AceptaciÃ³n explÃ­cita del reclutador que serÃ¡ enrolado."
+            "description": "Aceptación explícita del reclutador que será enrolado."
           }
         },
         "additionalProperties": false,
@@ -12009,7 +12005,7 @@
             "maximum": 100000000,
             "minimum": 0,
             "type": "number",
-            "description": "PretensiÃ³n de renta lÃ­quida mensual en CLP. En la vitrina solo se muestra el rango.",
+            "description": "Pretensión de renta líquida mensual en CLP. En la vitrina solo se muestra el rango.",
             "format": "double",
             "nullable": true
           },
@@ -12023,7 +12019,7 @@
             "example": [
               "C#",
               "SQL Server",
-              "AtenciÃ³n de pÃºblico"
+              "Atención de público"
             ]
           },
           "idiomas": {
@@ -12035,14 +12031,14 @@
             "nullable": true,
             "example": [
               {
-                "nombre": "InglÃ©s",
+                "nombre": "Inglés",
                 "nivel": "Intermedio"
               }
             ]
           },
           "discapacidadLey21015": {
             "type": "boolean",
-            "description": "Marca de inclusiÃ³n laboral (Ley 21.015); la vitrina permite filtrar por ella."
+            "description": "Marca de inclusión laboral (Ley 21.015); la vitrina permite filtrar por ella."
           }
         },
         "additionalProperties": false,
@@ -12171,7 +12167,7 @@
             "nullable": true
           }
         },
-        "additionalProperties": {}
+        "additionalProperties": { }
       },
       "RectificarVecinoDto": {
         "required": [
@@ -12196,7 +12192,7 @@
             "maxLength": 400,
             "minLength": 0,
             "type": "string",
-            "description": "Obligatorio (10 caracteres o mÃ¡s) si cambia el RUN o el correo; queda en el historial de la ficha.",
+            "description": "Obligatorio (10 caracteres o más) si cambia el RUN o el correo; queda en el historial de la ficha.",
             "nullable": true
           },
           "nombreCompleto": {
@@ -12225,7 +12221,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "RectificaciÃ³n que la OMIL hace a pedido del vecino (T-06). Lista blanca: sin consentimientos ni\r\nestado; esos los cambia solo el titular o la validaciÃ³n OMIL. Cambiar el RUN o el correo (con el\r\nque inicia sesiÃ³n) exige un motivo."
+        "description": "Rectificación que la OMIL hace a pedido del vecino (T-06). Lista blanca: sin consentimientos ni\r\nestado; esos los cambia solo el titular o la validación OMIL. Cambiar el RUN o el correo (con el\r\nque inicia sesión) exige un motivo."
       },
       "RegistroEmpresaDto": {
         "required": [
@@ -12306,11 +12302,11 @@
           },
           "aceptaTratamientoDatos": {
             "type": "boolean",
-            "description": "AceptaciÃ³n explÃ­cita de la finalidad de tratamiento mostrada por la API."
+            "description": "Aceptación explícita de la finalidad de tratamiento mostrada por la API."
           }
         },
         "additionalProperties": false,
-        "description": "Registro en lÃ­nea de una empresa y su representante."
+        "description": "Registro en línea de una empresa y su representante."
       },
       "RegistroEmpresaRespuestaDto": {
         "type": "object",
@@ -12359,7 +12355,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Respuesta del registro. No devuelve datos personales mÃ¡s allÃ¡ del correo ingresado."
+        "description": "Respuesta del registro. No devuelve datos personales más allá del correo ingresado."
       },
       "ResolverAnonimizacionDto": {
         "type": "object",
@@ -12373,7 +12369,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "ResoluciÃ³n administrativa de una solicitud de anonimizaciÃ³n."
+        "description": "Resolución administrativa de una solicitud de anonimización."
       },
       "RubroDto": {
         "type": "object",
@@ -12414,7 +12410,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Identidad para la barra superior (GET /api/auth/sesion). El front la guarda solo en memoria:\r\nla sesiÃ³n de localStorage sigue sin PII."
+        "description": "Identidad para la barra superior (GET /api/auth/sesion). El front la guarda solo en memoria:\r\nla sesión de localStorage sigue sin PII."
       },
       "SolicitudAnonimizacionAdminDto": {
         "type": "object",
@@ -12441,7 +12437,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Solicitud de anonimizaciÃ³n pendiente para revisiÃ³n OMIL."
+        "description": "Solicitud de anonimización pendiente para revisión OMIL."
       },
       "SolicitudAnonimizacionDto": {
         "type": "object",
@@ -12540,7 +12536,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Resultado de iniciar la gestiÃ³n OMIL de una solicitud de talento."
+        "description": "Resultado de iniciar la gestión OMIL de una solicitud de talento."
       },
       "SolicitudTalentoDto": {
         "type": "object",
@@ -12574,7 +12570,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "ConfirmaciÃ³n de una solicitud de informaciÃ³n registrada para la OMIL."
+        "description": "Confirmación de una solicitud de información registrada para la OMIL."
       },
       "TalentoDto": {
         "type": "object",
@@ -12805,7 +12801,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Usuario de una empresa visto por la OMIL: suma quiÃ©n lo creÃ³ y cÃ³mo ingresa (T-07)."
+        "description": "Usuario de una empresa visto por la OMIL: suma quién lo creó y cómo ingresa (T-07)."
       },
       "ValidationProblemDetails": {
         "type": "object",
@@ -12842,7 +12838,7 @@
             "nullable": true
           }
         },
-        "additionalProperties": {}
+        "additionalProperties": { }
       },
       "VecinoAdminDto": {
         "type": "object",
@@ -12888,7 +12884,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Fila del listado de vecinos para la OMIL (sÃ­ incluye datos personales: la OMIL es la intermediaria)."
+        "description": "Fila del listado de vecinos para la OMIL (sí incluye datos personales: la OMIL es la intermediaria)."
       },
       "VecinoAdminDtoPaginaDto": {
         "type": "object",
@@ -12987,13 +12983,13 @@
   },
   "security": [
     {
-      "Bearer": []
+      "Bearer": [ ]
     }
   ],
   "tags": [
     {
       "name": "Admin",
-      "description": "Panel de control OMIL: revisiÃ³n de comprobantes y aprobaciÃ³n de cuentas (PB_13, RF_06)."
+      "description": "Panel de control OMIL: revisión de comprobantes y aprobación de cuentas (PB_13, RF_06)."
     },
     {
       "name": "Empresas",
@@ -13001,11 +12997,11 @@
     },
     {
       "name": "IntermediacionesEmpresa",
-      "description": "Solicitudes de intermediaciÃ³n creadas por la empresa autenticada."
+      "description": "Solicitudes de intermediación creadas por la empresa autenticada."
     },
     {
       "name": "IntermediacionesOmil",
-      "description": "Bandeja de gestiÃ³n y seguimiento interno de intermediaciones OMIL."
+      "description": "Bandeja de gestión y seguimiento interno de intermediaciones OMIL."
     },
     {
       "name": "Perfil",
@@ -13013,15 +13009,15 @@
     },
     {
       "name": "PerfilOmil",
-      "description": "CV del vecino editado por la OMIL en una atenciÃ³n presencial (T-06), para quienes no usan medios\r\ndigitales. Mismos datos y reglas que ProviEmplea.Controllers.PerfilController; cada operaciÃ³n queda auditada a\r\nnombre del ejecutivo. Exige cuenta activa y consentimiento de datos personales vigente; la marca\r\nLey 21.015 exige ademÃ¡s su consentimiento propio, que la OMIL no puede dar por el vecino."
+      "description": "CV del vecino editado por la OMIL en una atención presencial (T-06), para quienes no usan medios\r\ndigitales. Mismos datos y reglas que ProviEmplea.Controllers.PerfilController; cada operación queda auditada a\r\nnombre del ejecutivo. Exige cuenta activa y consentimiento de datos personales vigente; la marca\r\nLey 21.015 exige además su consentimiento propio, que la OMIL no puede dar por el vecino."
     },
     {
       "name": "SeguimientoTalento",
-      "description": "Seguimiento y avisos de intermediaciÃ³n para el talento autenticado."
+      "description": "Seguimiento y avisos de intermediación para el talento autenticado."
     },
     {
       "name": "Talentos",
-      "description": "Vitrina inversa: bÃºsqueda de talentos anÃ³nimos (PB_11, RF_04)."
+      "description": "Vitrina inversa: búsqueda de talentos anónimos (PB_11, RF_04)."
     }
   ]
 }
