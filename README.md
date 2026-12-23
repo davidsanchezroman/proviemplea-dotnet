@@ -277,7 +277,7 @@ Al 22/12/2026 funcionan los flujos completos de vecino, empresa y OMIL: registro
 | Pruebas de navegador (Playwright) | 110 casos, todos aprobados sobre los datos de demostración recién cargados. Si la base ya se usó, E2E-13 falla cuando el único talento técnico está colocado, y E2E-09 puede chocar con el límite de inicios de sesión |
 | Pruebas de base de datos | 75 casos rechazados por SQL Server como se espera, ninguno aceptado |
 | Interfaz | Compila, 8 pruebas de Vitest aprobadas y 13 errores de ESLint pendientes, que no impiden compilar |
-| Carga (k6, 19/12) | p95 de 265 ms con 50 usuarios y 5.000 perfiles (meta: 1,2 s), con el equipo dedicado a la prueba. Con el stack de la demo encendido a la vez dio 1,4 s y no cumplió la meta |
+| Carga (k6, 19/12) | p95 de 265 ms con 50 usuarios y 5.000 perfiles (meta: 1,2 s), con el equipo dedicado a la prueba. Con la demo y otras tareas en el mismo equipo, una corrida dio 771 ms y dos dieron 1,4 s, sobre la meta |
 
 Las cifras salen de instalar el repositorio desde cero en un clon limpio el 22/12, siguiendo este README. La carga y el escaneo de seguridad son del 19/12.
 
