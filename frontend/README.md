@@ -23,7 +23,7 @@ Necesita Node 22. Otros comandos:
 | `npm run build` | Compila a `dist/` |
 | `npm run preview` | Sirve el resultado de `build` |
 | `npm test` | Pruebas con Vitest (`src/utils/*.test.js`, `src/components/privacy/*.test.jsx`) |
-| `npx eslint .` | Análisis estático |
+| `npx eslint .` | Análisis estático. Hoy informa 13 errores conocidos, así que termina con código 1; no impiden compilar |
 
 Las pruebas de navegador de toda la aplicación (Playwright) están en `../e2e/`.
 
@@ -57,7 +57,7 @@ Todas las páginas se cargan de forma diferida (`lazy`) desde `src/App.jsx`.
 | `/talento/antecedentes` (estudios, experiencia, cursos) | `/empresa/vitrina` | `/admin/empresas`, `/admin/empresas/:id`, `/admin/empresas/nueva` |
 | `/talento/cv-ciego` | `/empresa/talento/:id` (CV resumido) | `/admin/seguimiento` (intermediaciones, bitácora y mensajes) |
 | `/talento/solicitudes` | `/empresa/seguimiento` (casos activos y mensajes con la OMIL) | `/admin/estadisticas` |
-| `/talento/mensajes` (avisos de la plataforma) | `/empresa/historial` (casos cerrados) | `/admin/exportacion` (Excel sin datos personales) |
+| `/talento/mensajes` (avisos de la plataforma) | `/empresa/historial` (todos los casos, también los cerrados) | `/admin/exportacion` (Excel sin datos personales) |
 | `/talento/archivos` (comprobante de residencia) | `/empresa/solicitudes/:solicitudId/cv-ciego` | `/admin/anonimizaciones` |
 | `/talento/ayuda` | | |
 
