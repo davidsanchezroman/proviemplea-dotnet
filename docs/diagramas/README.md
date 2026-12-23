@@ -12,7 +12,7 @@ El 22/12/2026 se compararon con el código, con las tablas y claves foráneas de
 | C4 nivel 2: contenedores | Las cuatro piezas que levanta Docker Compose | `docker-compose.yml` | [PNG](c4-contenedores.png) · [HTML](c4-contenedores.html) |
 | C4 nivel 3: componentes de la API | Controladores, servicios, apoyo y acceso a datos | `backend/` | [PNG](c4-componentes-api.png) · [HTML](c4-componentes-api.html) |
 | Despliegue en Azure | El piloto con datos ficticios | `infra/base.bicep`, `infra/apps.bicep` | [PNG](despliegue-azure.png) · [HTML](despliegue-azure.html) |
-| Despliegue municipal | La instalación objetivo en Windows Server 2019 e IIS. No se ha probado | [Guía de instalación](../instalacion-servidor-municipal.md) | [PNG](despliegue-municipal.png) · [HTML](despliegue-municipal.html) |
+| Despliegue municipal | La instalación objetivo en Windows Server 2019 e IIS. No se ha probado en ese servidor | [Guía de instalación](../instalacion-servidor-municipal.md) | [PNG](despliegue-municipal.png) · [HTML](despliegue-municipal.html) |
 
 ## Modelo entidad-relación
 
