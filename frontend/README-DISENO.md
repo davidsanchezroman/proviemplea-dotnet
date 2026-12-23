@@ -7,13 +7,13 @@
 ### Sistema de Diseño Institucional · Municipalidad de Providencia
 
 [![Figma](https://img.shields.io/badge/Design-Institucional-4D9FC1?style=for-the-badge&logo=figma&logoColor=white)](.)
-[![WCAG](https://img.shields.io/badge/WCAG-2.1_AA-00A86B?style=for-the-badge&logo=w3c&logoColor=white)](https://www.w3.org/WAI/WCAG21/quickref/)
+[![WCAG](https://img.shields.io/badge/WCAG-referencia_2.1_AA-00A86B?style=for-the-badge&logo=w3c&logoColor=white)](https://www.w3.org/WAI/WCAG21/quickref/)
 [![Tailwind](https://img.shields.io/badge/Tailwind-v3-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 [![Responsive](https://img.shields.io/badge/Responsive-Mobile_First-0F243E?style=for-the-badge&logo=google-chrome&logoColor=white)](.)
 
 </div>
 
-> Guía heredada del portal del proyecto anterior. Se actualizó el 16/12/2026 para que las páginas, los roles y los ejemplos coincidan con la interfaz actual; las rutas completas están en [README.md](README.md).
+> Guía heredada del portal del proyecto anterior. Se actualizó el 22/12/2026 para que las páginas, los roles y los ejemplos coincidan con la interfaz actual; las rutas completas están en [README.md](README.md).
 
 ---
 
@@ -55,19 +55,20 @@ El diseño de ProviEmplea se rige por cuatro pilares que guiaron cada decisión 
 | 🔷 | **Info** | `#3B82F6` | `text-blue-600` | Información general, solicitado |
 | ⚫ | **Cerrado** | `#94a3b8` | `text-slate-400` | Procesos cerrados, inactivos |
 
-### Estados de solicitud
+### Estados de una solicitud
 
 ```javascript
 // src/constants/api.js
-ESTADOS_SOLICITUD = {
-  1: { label: 'Solicitado',      color: 'bg-blue-100 text-blue-800'   },
-  2: { label: 'Contactado',      color: 'bg-yellow-100 text-yellow-800'},
-  3: { label: 'Entrevista',      color: 'bg-purple-100 text-purple-800'},
-  4: { label: 'Seleccionado',    color: 'bg-green-100 text-green-800'  },
-  5: { label: 'No seleccionado', color: 'bg-red-100 text-red-800'      },
-  6: { label: 'Cerrado',         color: 'bg-slate-100 text-slate-600'  },
-}
+export const ESTADOS_INTERMEDIACION = {
+    NuevaSolicitud: { label: 'Nueva solicitud', color: 'bg-blue-100 text-blue-800' },
+    EnGestion: { label: 'En gestión OMIL', color: 'bg-amber-100 text-amber-800' },
+    DerivadoEmpresa: { label: 'Derivada a empresa', color: 'bg-purple-100 text-purple-800' },
+    Colocado: { label: 'Colocada', color: 'bg-green-100 text-green-800' },
+    CerradoSinColocacion: { label: 'Cerrada sin colocación', color: 'bg-slate-100 text-slate-700' },
+};
 ```
+
+Si la empresa descarta al talento, la OMIL ve "No seleccionado por la empresa" en rojo (`DESCARTE_EMPRESA`).
 
 ---
 
@@ -112,13 +113,13 @@ El portal utiliza localmente las fuentes Raleway entregadas con la maqueta:
 │  🏠 Dashboard     │   │  h1 text-2xl font-black              │  │
 │  👤 Mi Perfil     │   └──────────────────────────────────────┘  │
 │  👁️ CV Ciego      │                                              │
-│  📥 Solicitudes   │   ┌────────┐ ┌────────┐ ┌────────┐ ┌──────┐ │
-│  🕐 Historial     │   │  KPI  │ │  KPI  │ │  KPI  │ │ KPI  │ │
-│  📁 Archivos      │   └────────┘ └────────┘ └────────┘ └──────┘ │
-│  💬 Mensajes  2   │                                              │
-│  ⚙️ Completar     │   ┌──────────────────────────────────────┐  │
-│  ❓ Ayuda         │   │  Cards / Tablas / Formularios        │  │
-│                   │   └──────────────────────────────────────┘  │
+│  📥 Mis procesos  │   ┌────────┐ ┌────────┐ ┌────────┐ ┌──────┐ │
+│  📁 Mis Archivos  │   │  KPI  │ │  KPI  │ │  KPI  │ │ KPI  │ │
+│  🔔 Avisos     2  │   └────────┘ └────────┘ └────────┘ └──────┘ │
+│  ⚙️ Completar     │                                              │
+│  🎓 Educación     │   ┌──────────────────────────────────────┐  │
+│  🛡️ Privacidad    │   │  Cards / Tablas / Formularios        │  │
+│  ❓ Ayuda         │   └──────────────────────────────────────┘  │
 └───────────────────┴──────────────────────────────────────────────┘
 ```
 
@@ -247,7 +248,7 @@ bg-yellow-100 text-yellow-800
 |--------|------|---------------------|
 | Dashboard | `/talento/dashboard` | KPIs, banner validación amarillo, accesos rápidos |
 | Mi Perfil | `/talento/perfil` | Barra de completitud animada |
-| Completar Perfil | `/talento/completar-perfil` | Stepper 5 pasos con íconos |
+| Completar Perfil | `/talento/completar-perfil` | Formulario único: ocupación, experiencia, renta, competencias, resumen e idiomas |
 | CV Ciego | `/talento/cv-ciego` | Header gradiente, datos protegidos en rojo |
 | Mis Solicitudes | `/talento/solicitudes` | Filtros por estado, badges coloridos |
 | Mis Archivos | `/talento/archivos` | Estado del comprobante de residencia |
@@ -262,7 +263,7 @@ bg-yellow-100 text-yellow-800
 | Vitrina | `/empresa/vitrina` | Búsqueda + filtros + grid CV Ciego |
 | Detalle Talento | `/empresa/talento/:id` | CV Ciego con header gradiente |
 | Seguimiento | `/empresa/seguimiento` | Casos activos, CV ciego autorizado y mensajes con la OMIL |
-| Historial | `/empresa/historial` | Casos cerrados |
+| Historial | `/empresa/historial` | Todos los casos de la empresa, también los cerrados |
 | Equipo | `/empresa/equipo` | Reclutadores de la empresa |
 
 ### 🏛️ Mesa Control OMIL (rol `AdminOMIL`)
@@ -279,7 +280,9 @@ bg-yellow-100 text-yellow-800
 
 ---
 
-## ♿ Accesibilidad WCAG 2.1 AA
+## ♿ Accesibilidad
+
+El diseño toma WCAG 2.1 AA como referencia, pero no se ha certificado. Falta una corrección conocida: el diálogo "Solicitar a OMIL" no mueve el foco ni se cierra con Escape (BL-102).
 
 ### Widget flotante de accesibilidad
 
@@ -328,7 +331,7 @@ El corazón del diseño de ProviEmplea:
 │  CV Ciego  ✓ Verificado OMIL                        │  ← Header gradiente #0F243E → #4198B4
 │                                                     │
 │  Código oficial                                     │
-│  TALENTO PVD-2026-XXX                               │
+│  TALENTO TAL-000024                                 │
 ├─────────────────────────────────────────────────────┤
 │  🔴 Datos protegidos                                │  ← Badges rojos con candado
 │  [Nombre] [Edad] [Género] [Dirección] [Foto] [RUT]  │
@@ -394,7 +397,7 @@ Con más de 30 páginas en el sistema, `React.lazy()` + `Suspense` reduce el bun
 Componentes:   PascalCase    → DashboardTalento.jsx
 Hooks:         camelCase     → useAuth.js
 Servicios:     camelCase     → talentoService
-Constantes:    UPPER_SNAKE   → ROLES, ESTADOS_SOLICITUD
+Constantes:    UPPER_SNAKE   → ROLES, ESTADOS_INTERMEDIACION
 Archivos CSS:  kebab-case    → animations.css
 ```
 
