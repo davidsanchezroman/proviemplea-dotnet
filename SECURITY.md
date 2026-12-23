@@ -42,4 +42,4 @@ Los informes completos quedan en `tests/seguridad/resultados/` y `tests/carga/re
 | La CSP de la interfaz permite estilos en línea | Lo exigen componentes de la interfaz heredada | Al migrar esos estilos a clases |
 | Política de privacidad y textos de consentimiento provisorios | Los debe entregar la OMIL con su área jurídica; producción no arranca con ellos | Antes de la instalación municipal |
 | Sin verificación de correo para empresas | No hay servidor de correo; la OMIL valida cada empresa a mano | Cuando la municipalidad entregue un servidor de correo |
-| Instalación en IIS sin probar | No hubo acceso a la nube privada IFX ([guía](docs/instalacion-servidor-municipal.md)) | Cuando TI entregue un entorno de pruebas |
+| Instalación en IIS sin probar en el servidor municipal | No hubo acceso a la nube privada IFX. Se probó en un equipo local con IIS 10 Express ([guía](docs/instalacion-servidor-municipal.md)) | Cuando TI entregue un entorno de pruebas |
