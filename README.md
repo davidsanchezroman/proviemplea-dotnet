@@ -164,7 +164,7 @@ Algunas decisiones que conviene conocer antes de tocar el código:
 
 ### Diagramas
 
-Los diez diagramas están en [`docs/diagramas/`](docs/diagramas/README.md), en PNG y en su fuente HTML. El índice de esa carpeta explica qué muestra cada uno.
+Los diez diagramas están en [`docs/diagramas/`](docs/diagramas/README.md), en PNG. El índice de esa carpeta explica qué muestra cada uno.
 
 | Tema | Diagramas |
 |---|---|
