@@ -108,6 +108,8 @@ Set-VariableApi "Cors__AllowedOrigins__0" "https://<dominio público>"
 Set-VariableApi "ASPNETCORE_FORWARDEDHEADERS_ENABLED" "true"
 ```
 
+Con la misma función hay que definir las variables `Privacidad__*` y `Almacenamiento__*` de la tabla. Sin ellas la API no arranca en `Production`.
+
 Los valores no pueden llevar comillas simples ni dobles. Después de cambiar una variable hay que reciclar el grupo de aplicaciones.
 
 | Variable | Para qué |
@@ -118,7 +120,7 @@ Los valores no pueden llevar comillas simples ni dobles. Después de cambiar una
 | `AllowedHosts` | El dominio público y `localhost`, separados por punto y coma, sin `*`. `localhost` es necesario porque ARR llama a la API con ese nombre: sin él, todo `/api/` responde 400 |
 | `Cors__AllowedOrigins__0` | El origen público con `https://` |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | Detrás del proxy, para que el límite de 10 inicios de sesión por minuto cuente la IP real de cada persona y no la del proxy |
-| `Privacidad__EsProvisional`, `Privacidad__Version`, `Privacidad__UrlPolitica`, `Privacidad__TextoConsentimiento*` | Política definitiva (ver bloqueos) |
+| `Privacidad__EsProvisional`, `Privacidad__Version`, `Privacidad__UrlPolitica`, `Privacidad__TextoConsentimientoDatos`, `Privacidad__TextoConsentimientoInclusion`, `Privacidad__TextoConsentimientoContacto` | Política definitiva (ver bloqueos) |
 | `Almacenamiento__Proveedor`, `Almacenamiento__RutaComprobantes` | Carpeta de comprobantes y logos (ver bloqueos). Dar permiso de escritura solo a `IIS AppPool\ProviEmpleaApi`: `icacls <carpeta> /grant "IIS AppPool\ProviEmpleaApi:(OI)(CI)M"` |
 | `AdminInicial__Email`, `AdminInicial__Password`, `AdminInicial__Run`, `AdminInicial__NombreCompleto` | Opcional: crea la primera cuenta de la OMIL al iniciar. Quitar las variables después del primer arranque |
 
@@ -143,6 +145,8 @@ $appcmd = "$env:windir\system32\inetsrv\appcmd.exe"
 & $appcmd set config -section:system.webServer/proxy /enabled:true /arrResponseHeader:false /commit:apphost
 & $appcmd set config -section:system.webServer/httpProtocol "/-customHeaders.[name='X-Powered-By']" /commit:apphost
 ```
+
+Si se repite el segundo comando, `appcmd` avisa que no encuentra el elemento: la cabecera ya estaba quitada y se puede seguir.
 
 Crear el sitio `ProviEmplea` apuntando a `C:\inetpub\proviemplea`, con un enlace HTTPS al dominio público y su certificado, y otro HTTP (puerto 80) que solo redirige. Agregar en esa carpeta este `web.config`, que cumple el papel de `frontend/nginx.conf`:
 
@@ -226,7 +230,8 @@ La regla `HTTPS` lleva a la dirección segura a quien entra por HTTP. La regla `
 | Tildes mal escritas en comunas o rubros | Las migraciones se aplicaron sin `-f 65001`. Borrar la base vacía y repetir el paso 1 |
 | `/api/` responde 404.4 | El proxy de ARR está apagado |
 | `/api/` responde 400 *Bad Request* | Falta `localhost` en `AllowedHosts` |
-| La API responde 500.21 | Falta el módulo de ASP.NET Core: instalar o reparar el Hosting Bundle |
+| La API responde 500.19 (0x8007000d) o 500.21 | Falta el módulo de ASP.NET Core: instalar o reparar el Hosting Bundle |
+| El sitio web responde 500.19 (0x8007000d) | Falta URL Rewrite |
 | La API responde 500.30 | La API no pudo arrancar: el Visor de eventos indica qué variable falta |
 
 ## Respaldos
@@ -241,7 +246,7 @@ Prueba del 23/12/2026 en Windows 11, con IIS 10 Express, URL Rewrite, ARR 3, el 
 |---|---|
 | Migraciones con el PowerShell del paso 1 | 27 aplicadas en una base vacía, nivel 150 y tildes correctas, en Windows PowerShell 5.1 y PowerShell 7. Al repetirlo no aplica nada |
 | Cuenta `proviemplea_api` | La API funcionó solo con lectura y escritura |
-| Comandos `appcmd` de los pasos 2 y 3 | Funcionan en ambas versiones de PowerShell y se pueden repetir |
+| Comandos `appcmd` de los pasos 2 y 3 | Escriben la configuración correcta en ambas versiones de PowerShell |
 | API en modo `Production` | Arranca con una política de prueba y almacenamiento `AzureBlob` sin conexión real. Swagger responde 404 |
 | Bloqueos de arranque | Con `AllowedHosts` en `*` o almacenamiento `Local` no arranca (500.30) y el Visor de eventos muestra el motivo |
 | Sitio web y proxy | Rutas de React, redirección a HTTPS, cabeceras, errores de la API y límite de ingresos por IP |
@@ -252,6 +257,7 @@ La E2E se ejecutó por HTTP y en modo `Development`, porque el almacenamiento lo
 Falta comprobar en el servidor municipal:
 
 - La instalación de IIS, el Hosting Bundle y los módulos en Windows Server 2019. En la prueba se usaron sus archivos sin instalarlos.
+- Que la API reciba las variables desde el grupo de aplicaciones. En la prueba se entregaron directamente al proceso.
 - El enlace HTTPS con el certificado real.
 - La conexión `-E` con una cuenta de Windows administradora de SQL Server. En la prueba se usó una cuenta SQL.
 - Los permisos de `IIS AppPool\ProviEmpleaApi` sobre la carpeta de comprobantes y el arranque en producción con almacenamiento local, cuando se habilite.
