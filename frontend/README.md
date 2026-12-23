@@ -2,7 +2,18 @@
 
 Aplicación de una sola página (React 19, Vite 8, Tailwind 3, React Router 7 y Axios) para los tres roles de ProviEmplea: vecino, empresa y funcionario de la OMIL. Consume la API .NET 8 descrita en el [README principal](../README.md) y en [`docs/api/openapi.json`](../docs/api/openapi.json).
 
-La interfaz parte del portal del proyecto anterior (rama `frontend/nicol` de [GreudyInoa/proviemplea](https://github.com/GreudyInoa/proviemplea)). Aquí se adaptó a la identidad gráfica municipal y se conectó a la API nueva. El PDF que documentaba esa versión está en [`docs/antecedentes/`](../docs/antecedentes/).
+La interfaz parte del portal del proyecto anterior (rama `frontend/nicol` de [GreudyInoa/proviemplea](https://github.com/GreudyInoa/proviemplea)). Aquí se adaptó a la identidad gráfica municipal y se conectó a la API nueva. El PDF que documentaba esa versión está en [`docs/antecedentes/`](../docs/antecedentes/). Se conserva como referencia del origen y ya no describe la interfaz actual.
+
+## Documentación de la interfaz
+
+| Tema | Dónde está |
+|---|---|
+| Instalación, conexión con la API, rutas por rol, estructura y producción | Este documento |
+| Colores, tipografía, componentes, diseño móvil, accesibilidad y convenciones de código | [Guía de diseño](README-DISENO.md) |
+| Pantallas y flujos de cada rol, con capturas | [Manual de usuario](../docs/documentacion/Manual_Usuario_ProviEmplea.pdf) |
+| Controles de seguridad y riesgos abiertos | [`SECURITY.md`](../SECURITY.md) |
+| Arquitectura | [Diagramas](../docs/diagramas/README.md) |
+| Decisiones del proyecto y resultados de las pruebas | [Informe final](../docs/documentacion/Informe_Final_ProviEmplea.pdf) |
 
 ## Puesta en marcha
 
