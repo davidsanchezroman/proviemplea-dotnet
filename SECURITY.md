@@ -29,7 +29,7 @@ Solo la rama principal del repositorio. El piloto en Azure contiene únicamente 
 | 08/12/2026 | Endurecimiento para producción (PB_20, fase A) | Forwarded headers, HSTS, `AllowedHosts`, rechazo de tokens de cuentas inactivas, nginx sin root |
 | 08/12/2026 | Carga con k6: 50 usuarios, 5.000 perfiles (`tests/carga/run-carga.sh`) | p95 de 251 ms (meta: 1,2 s) y 0 % de errores en 6.941 peticiones |
 | 19/12/2026 | OWASP ZAP, segunda corrida en el stack aislado | Sin alertas altas. Interfaz: 1 media (la misma de `style-src`, aceptada), 1 baja y 4 informativas. API: sin fallos y 2 avisos |
-| 19/12/2026 | Carga con k6, mismas condiciones, con el equipo dedicado a la prueba | p95 de 265 ms y 0 % de errores en 6.896 peticiones. En dos corridas anteriores del mismo día, con la demo y otras tareas en el mismo equipo, el p95 fue de 1,4 s y no cumplió la meta |
+| 19/12/2026 | Carga con k6, mismas condiciones, con el equipo dedicado a la prueba | p95 de 265 ms y 0 % de errores en 6.896 peticiones. Ese día, con la demo y otras tareas en el mismo equipo, una corrida dio 771 ms y dos dieron 1,4 s, sobre la meta |
 
 Los informes completos quedan en `tests/seguridad/resultados/` y `tests/carga/resultados/`, que no se versionan.
 
