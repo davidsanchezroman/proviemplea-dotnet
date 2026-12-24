@@ -6,6 +6,8 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 
 **Piloto en línea (solo datos ficticios):** <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io>. Las cuentas de prueba se entregan aparte; no se publican en este repositorio.
 
+**Video de presentación y demostración (18 min):** <https://youtu.be/nqxJLWSH-fY>
+
 | Capa | Tecnología |
 |---|---|
 | Interfaz web | React 19, Vite 8, Tailwind 3, servida con nginx sin root |
@@ -19,6 +21,7 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 | Documento | Para quién |
 |---|---|
 | [Informe ejecutivo](docs/documentacion/Informe_Ejecutivo_ProviEmplea.pdf) (PDF, 2 páginas) | Directivos: problema, solución e impacto, sin lenguaje técnico |
+| [Video de presentación y demostración](https://youtu.be/nqxJLWSH-fY) (YouTube, 18 min) | Todos: el problema, un caso completo, las funciones de cada perfil y cómo está construido |
 | [Manual de usuario](docs/documentacion/Manual_Usuario_ProviEmplea.pdf) (PDF) | Vecinos, empresas y funcionarias de la OMIL: cada pantalla, paso a paso |
 | [Informe final](docs/documentacion/Informe_Final_ProviEmplea.pdf) (PDF) | Comisión evaluadora: las tres entregas, con pruebas y evidencia |
 | [Diagramas](docs/diagramas/README.md) | Arquitectura, modelo entidad-relación, casos de uso, secuencia y estados |
