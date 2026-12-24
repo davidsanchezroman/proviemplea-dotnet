@@ -4,7 +4,7 @@ Portal de empleo inverso con currículum ciego para la Oficina Municipal de Inte
 
 Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 
-**Piloto en línea (solo datos ficticios):** <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io>. Las cuentas de prueba del piloto se entregan aparte; no se publican en este repositorio. Hay [datos ficticios y un recorrido](#datos-para-probar-el-sistema) para probarlo.
+**Piloto en línea (solo datos ficticios):** <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io>. Para probarlo: [cuentas del piloto](#cuentas-del-piloto) y [datos ficticios con un recorrido](#datos-para-probar-el-sistema).
 
 **Video de presentación y demostración (18 min):** <https://youtu.be/nqxJLWSH-fY>
 
@@ -24,6 +24,7 @@ Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 | [Video de presentación y demostración](https://youtu.be/nqxJLWSH-fY) (YouTube, 18 min) | Todos: el problema, un caso completo, las funciones de cada perfil y cómo está construido |
 | [Manual de usuario](docs/documentacion/Manual_Usuario_ProviEmplea.pdf) (PDF) | Vecinos, empresas y funcionarias de la OMIL: cada pantalla, paso a paso |
 | [Informe final](docs/documentacion/Informe_Final_ProviEmplea.pdf) (PDF) | Comisión evaluadora: las tres entregas, con pruebas y evidencia |
+| [Acceso y datos de prueba](docs/documentacion/Acceso_y_Datos_de_Prueba_ProviEmplea.pdf) (PDF, 3 páginas) | Comisión evaluadora: cuentas, datos para copiar y recorridos |
 | [Diagramas](docs/diagramas/README.md) | Arquitectura, modelo entidad-relación, casos de uso, secuencia y estados |
 | [Contrato de la API](docs/api/openapi.json) (OpenAPI 3.0) | Desarrolladores que integren o revisen la API |
 | [Instalación en un servidor municipal](docs/instalacion-servidor-municipal.md) | Equipo técnico de la Municipalidad |
@@ -134,6 +135,31 @@ Tarda cerca de un minuto y medio, porque respeta el límite de 10 inicios de ses
 | Empresa | `rrhh@andesdemo.cl` (Andes Servicios Demo SpA) | `Demo2026!` | Aprobada |
 | Vecinos | 6 perfiles aprobados, uno pendiente y uno rechazado | `Demo2026!` | Para mostrar la vitrina y la validación |
 | OMIL | La definida en `ADMIN_EMAIL` | La de `ADMIN_PASSWORD` | Administrador |
+
+### Cuentas del piloto
+
+Solo para el [piloto en línea](https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io/login), que tiene datos ficticios; en local rigen las de la tabla anterior. La misma información está en el documento [Acceso y datos de prueba](docs/documentacion/Acceso_y_Datos_de_Prueba_ProviEmplea.pdf).
+
+| Perfil | Correo | Contraseña |
+|---|---|---|
+| OMIL | `omil.prueba@demo.invalid` | `Omil-af165cb88146fa12` |
+| Empresa (Empresa Reunion Demo SpA) | `rrhh@reunion.cl` | `Reunion-e8ebd2db676b` |
+| Vecina (Ana Reunión, `TAL-000009`) | `ana.reunion@demo.cl` | `Reunion-e8ebd2db676b` |
+
+Las cuentas son compartidas: no hay que cambiar sus contraseñas ni pedir su anonimización. La primera carga puede tardar cerca de un minuto y hay un límite de 10 inicios de sesión por minuto.
+
+Datos cargados al 24/12/2026: 8 vecinos aprobados (7 en la vitrina y Ana, que figura como contratada), 2 empresas aprobadas, 1 pendiente (Clínica Los Aromos SpA) y 1 caso terminado en colocación. Las cantidades cambian con el uso.
+
+Recorrido corto con Ana, de unos 10 minutos, que se puede repetir:
+
+1. **Vecina:** en **Dashboard**, pulsar **Volver a publicar mi perfil**. Si el botón no aparece, ya está publicada.
+2. **Empresa:** en **Vitrina**, buscar "Analista de integración" y pulsar **Solicitar intermediación OMIL**.
+3. **OMIL:** en **Intermediación OMIL**, pulsar **Gestionar caso**, elegir **En gestión OMIL**, escribir una observación y guardar.
+4. **Empresa:** en **Seguimiento**, pulsar **Ver CV ciego**: muestra empleadores y funciones, sin nombre ni contacto.
+5. **OMIL:** elegir **Derivada a empresa** y guardar. Ana ya autorizó compartir su contacto.
+6. **Empresa:** en **Seguimiento**, pulsar **Ver datos de contacto**.
+7. **Vecina:** en **Avisos** y **Mis procesos**, ver que se compartió su contacto y con qué empresa.
+8. **OMIL:** elegir **Colocada** y guardar. Suben las estadísticas y Ana sale de la vitrina.
 
 ### Datos para probar el sistema
 
