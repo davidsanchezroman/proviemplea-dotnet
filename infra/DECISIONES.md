@@ -43,7 +43,7 @@ Cómo ejecutar el despliegue: README, sección "Despliegue en Azure". Estado de 
 - **Descartado:** SQL Server 2019 en una máquina virtual, por costo y administración.
 - **Adaptación:** Azure SQL no admite `USE` para cambiar de base; `database/migrate.sh` lo omite al ejecutar, sin modificar los scripts originales.
 - **Riesgo:** Azure SQL no es exactamente SQL Server 2019. El entorno local sigue usando la versión 2019 para comprobar la compatibilidad.
-- **Nivel de compatibilidad:** la base se creó en 170 (valor por defecto de Azure; medido el 17/12/2026). Se baja a 150, el de SQL Server 2019, después del 18/12, para que el piloto rechace el mismo T-SQL que el servidor municipal y su optimizador se comporte igual (`ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 150`; se revierte con 170).
+- **Nivel de compatibilidad:** la base se creó en 170 (valor por defecto de Azure; medido el 17/12/2026) y el 24/12/2026 se bajó a 150, el de SQL Server 2019, para que el piloto rechace el mismo T-SQL que el servidor municipal y su optimizador se comporte igual (`ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 150`; se revierte con 170).
 
 ### D5. Región
 - **Decisión:** Sudáfrica Norte, la única región permitida por la cuenta que crea Azure SQL con la oferta gratuita.
@@ -135,6 +135,8 @@ Container Apps, almacenamiento y logs dependen del uso; se espera un gasto míni
 | 13/12/2026 | Cuenta OMIL ficticia para las pruebas de la OMIL | Creada con `ADMIN_*`, que luego se vaciaron y retiraron de Azure (`apps`, misma versión); clave en `infra/secretos.env` |
 | 15/12/2026 | `apps`, versión `25d3690` | Sin migraciones; integra `develop-gm` (PR #1): arreglos de móvil, mensajes de error en español y diagramas; salud `Healthy` |
 | 17/12/2026 | `apps`, versión `c88691e` | Sin migraciones; integra `develop-gm` (PR #2 y commits posteriores): derivar solo con contacto autorizado, sin la página Historial de procesos, documentación y manual; salud `Healthy` |
+| 24/12/2026 | `apps`, código de `fb3b517` | Sin migraciones; corrige el campo de renta esperada y un texto de Ayuda (comprobado en el JavaScript publicado); salud `Healthy` |
+| 24/12/2026 | Nivel de compatibilidad de la base: de 170 a 150 | Correcto; `sys.databases` devuelve 150 |
 
 ## Pruebas en Azure (12/12/2026)
 
