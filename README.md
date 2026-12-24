@@ -4,7 +4,7 @@ Portal de empleo inverso con currículum ciego para la Oficina Municipal de Inte
 
 Proyecto del Taller de Integración Profesional (IPSS, Grupo 7, Sección 51).
 
-**Piloto en línea (solo datos ficticios):** <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io>. Las cuentas de prueba se entregan aparte; no se publican en este repositorio.
+**Piloto en línea (solo datos ficticios):** <https://proviemplea.whiteground-2aa21a8f.southafricanorth.azurecontainerapps.io>. Las cuentas de prueba del piloto se entregan aparte; no se publican en este repositorio. Hay [datos ficticios y un recorrido](#datos-para-probar-el-sistema) para probarlo.
 
 **Video de presentación y demostración (18 min):** <https://youtu.be/nqxJLWSH-fY>
 
@@ -76,6 +76,17 @@ Los comandos se ejecutan en una terminal (en Windows, Git Bash).
    | `ASPNETCORE_ENVIRONMENT` | `Development` para trabajar en local (habilita Swagger) |
    | `ALLOWED_HOSTS` | Dominios que atiende la API. En `Production` no se acepta `*` |
 
+   Para una prueba local, este comando genera las tres claves y muestra la cuenta de la OMIL:
+
+   ```bash
+   sed -i -e "s|^MSSQL_SA_PASSWORD=.*|MSSQL_SA_PASSWORD=Pe_$(openssl rand -hex 12)Aa1|" \
+          -e "s|^JWT_KEY=.*|JWT_KEY=$(openssl rand -base64 48 | tr -d '\n')|" \
+          -e "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=Omil-$(openssl rand -hex 8)|" .env
+   grep -E '^ADMIN_(EMAIL|PASSWORD)=' .env
+   ```
+
+   Hay que ejecutarlo solo antes del primer arranque: SQL Server y la cuenta de la OMIL conservan las claves con que se crearon.
+
 3. Levantar el stack. El contenedor `db-init` aplica las migraciones antes de que arranque la API:
 
    ```bash
@@ -124,7 +135,58 @@ Tarda cerca de un minuto y medio, porque respeta el límite de 10 inicios de ses
 | Vecinos | 6 perfiles aprobados, uno pendiente y uno rechazado | `Demo2026!` | Para mostrar la vitrina y la validación |
 | OMIL | La definida en `ADMIN_EMAIL` | La de `ADMIN_PASSWORD` | Administrador |
 
-Otros scripts de `demo/`:
+### Datos para probar el sistema
+
+Son datos ficticios para copiar en los formularios. Sirven en local y en el piloto. Cada RUN, RUT y correo se puede registrar una sola vez por base: si ya está ocupado, hay que usar otro. No se deben ingresar datos ni documentos reales.
+
+| Campo | Vecina (para aprobar) | Vecino (para rechazar) | Empresa |
+|---|---|---|---|
+| RUN | `98765432-5` | `98765321-3` | `98764321-8` (representante) |
+| Nombre | Elisa Montt Prueba | Tomás Vial Prueba | Marta Leiva Prueba |
+| Correo | `elisa.montt@prueba.invalid` | `tomas.vial@prueba.invalid` | `rrhh@empresaprueba.invalid` |
+| Teléfono | `+56 9 0000 0001` | `+56 9 0000 0002` | `+56 9 0000 0003` |
+| Dirección | Calle Ficticia 100 | Calle Ficticia 200 | No se pide |
+| Comuna | Providencia | Providencia | Providencia |
+| Contraseña | `Prueba2026!` | `Prueba2026!` | `Prueba2026!` |
+| Comprobante | [`demo/comprobante-demo.pdf`](demo/comprobante-demo.pdf) | El mismo | No se pide |
+| Datos de la empresa | | | RUT `88888888-8`, Empresa Ficticia de Prueba SpA, rubro Comercio y retail, tipo Pequeña |
+
+Perfil laboral de la vecina:
+
+| Campo | Valor |
+|---|---|
+| Carrera u ocupación | Contadora auditora |
+| Nivel educacional | Universitaria |
+| Años de experiencia | 7 |
+| Pretensión de renta | `1250000` |
+| Competencias | Contabilidad, Remuneraciones, Excel avanzado |
+| Resumen | Experiencia en contabilidad general, remuneraciones y cierre mensual. |
+| Idioma | Inglés, Intermedio |
+
+Recorrido completo, de unos 15 minutos. Conviene abrir cada perfil en una ventana distinta. La empresa es `rrhh@reunion.cl`, que ya está aprobada:
+
+| N.º | Perfil | Qué hacer | Resultado esperado |
+|---|---|---|---|
+| 1 | Vecina | Registrarse con los datos de la tabla | La cuenta queda pendiente de la OMIL |
+| 2 | OMIL | En **Talentos**, revisar el comprobante y aprobarla | La cuenta queda aprobada |
+| 3 | Vecina | Iniciar sesión y guardar el perfil laboral en **Completar Perfil** | El perfil aparece en la vitrina con un código TAL |
+| 4 | Empresa | En **Vitrina**, buscar "Contadora auditora" y pulsar **Solicitar intermediación OMIL** | No se ven nombre, RUN ni contacto |
+| 5 | OMIL | En **Intermediación OMIL**, **Gestionar caso** y pasar a **En gestión OMIL** | La vecina recibe un aviso para autorizar su contacto |
+| 6 | OMIL | Intentar pasar a **Derivada a empresa** | No se puede: falta la autorización de la vecina |
+| 7 | Vecina | En **Privacidad y datos**, pulsar **Aceptar compartir mi contacto** | La autorización queda registrada |
+| 8 | OMIL | Pasar a **Derivada a empresa** | Se entrega el contacto a la empresa |
+| 9 | Empresa | En **Seguimiento**, pulsar **Ver datos de contacto** | Aparecen nombre, correo y teléfono |
+| 10 | OMIL | Pasar a **Colocada** | La vecina sale de la vitrina y suben las estadísticas |
+
+Otras pruebas:
+
+- **Rechazo:** registrar al vecino de la tabla y rechazarlo como OMIL. El sistema exige un motivo de 10 caracteres o más.
+- **Empresa nueva:** registrar la empresa de la tabla. No puede usar la vitrina hasta que la OMIL la aprueba.
+- **Datos personales en el perfil:** escribir un correo o un teléfono en el resumen. El sistema lo rechaza.
+
+### Otros scripts
+
+En `demo/`:
 
 - `bash demo/limpiar-e2e.sh` cuenta los datos que dejan las pruebas de navegador; con `--aplicar` los borra. Conviene correrlo, y después `cargar-demo.sh`, antes de cada presentación.
 - `DEMO_SEED_PASSWORD='<clave de 12 o más>' DEMO_SEED_RESET=SI bash demo/cargar-seed-cv.sh` carga 30 talentos, 5 empresas y 2 cuentas OMIL. **Reemplaza los datos operativos de la base local**; conserva el administrador principal, los catálogos y las migraciones.
