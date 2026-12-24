@@ -449,3 +449,29 @@ docker-compose.override.yml
 # ===== Archivos de sistema =====
 .DS_Store
 Thumbs.db
+
+# Configuracion local del editor
+.vscode/
+
+# Comprobantes subidos al ejecutar el backend en local
+backend/uploads/
+
+# Configuración local de Claude Code (no se versiona)
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+.mcp.json
+
+# Artefactos de pruebas (cobertura y E2E con Playwright)
+tests/cobertura/
+e2e/node_modules/
+e2e/playwright-report/
+e2e/test-results/
+# Sesiones guardadas por global-setup: contienen tokens JWT
+e2e/.sesiones/
+
+# Resultados de la prueba de carga y del escaneo (PB_19)
+tests/carga/resultados/
+
+# Informes de la auditoría de seguridad (claude-code-security-review)
+tests/seguridad/resultados/

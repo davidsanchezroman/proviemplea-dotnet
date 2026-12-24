@@ -1,0 +1,102 @@
+@baseUrl = http://localhost:5000
+@titularToken = reemplazar-por-token-del-titular
+@adminToken = reemplazar-por-token-AdminOMIL
+@solicitudId = 1
+
+### Declaraciones y aviso provisional de privacidad (publico)
+GET {{baseUrl}}/api/privacidad/consentimientos
+
+### Iniciar sesion como titular; usar el token devuelto en las solicitudes siguientes
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "vecino@example.invalid",
+  "password": "reemplazar"
+}
+
+### Consultar decisiones de consentimiento propias
+GET {{baseUrl}}/api/consentimientos/me
+Authorization: Bearer {{titularToken}}
+
+### Consultar historial propio y texto exacto de cada decision
+GET {{baseUrl}}/api/consentimientos/me/historial
+Authorization: Bearer {{titularToken}}
+
+### Aceptar el tratamiento general de datos personales
+PUT {{baseUrl}}/api/consentimientos/me/datos-personales
+Authorization: Bearer {{titularToken}}
+Content-Type: application/json
+
+{
+  "acepta": true
+}
+
+### Revocar el tratamiento general; el perfil deja de aparecer en la vitrina
+PUT {{baseUrl}}/api/consentimientos/me/datos-personales
+Authorization: Bearer {{titularToken}}
+Content-Type: application/json
+
+{
+  "acepta": false
+}
+
+### Otorgar consentimiento opcional y separado para inclusion laboral
+PUT {{baseUrl}}/api/consentimientos/me/inclusion-laboral
+Authorization: Bearer {{titularToken}}
+Content-Type: application/json
+
+{
+  "acepta": true
+}
+
+### Consultar datos propios
+GET {{baseUrl}}/api/usuarios/me
+Authorization: Bearer {{titularToken}}
+
+### Rectificar datos propios (requiere confirmar la contrasena actual)
+PUT {{baseUrl}}/api/usuarios/me
+Authorization: Bearer {{titularToken}}
+Content-Type: application/json
+
+{
+  "run": "12.345.678-5",
+  "nombreCompleto": "Nombre Apellido",
+  "email": "titular@example.invalid",
+  "telefono": "+56912345678",
+  "direccion": "Direccion actual",
+  "comunaId": 1,
+  "passwordActual": "reemplazar"
+}
+
+### Descargar exportacion de los datos propios
+GET {{baseUrl}}/api/usuarios/me/exportacion
+Authorization: Bearer {{titularToken}}
+
+### Solicitar bloqueo y anonimización para revision OMIL
+POST {{baseUrl}}/api/usuarios/me/anonimizacion
+Authorization: Bearer {{titularToken}}
+
+### Listar solicitudes pendientes (solo AdminOMIL)
+GET {{baseUrl}}/api/admin/anonimizaciones
+Authorization: Bearer {{adminToken}}
+
+### Completar anonimización tras revisar obligaciones y procesos activos
+PATCH {{baseUrl}}/api/admin/anonimizaciones/{{solicitudId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "completar": true,
+  "motivo": "Solicitud revisada y sin procesos activos."
+}
+
+### Rechazar solicitud con motivo (solo AdminOMIL)
+PATCH {{baseUrl}}/api/admin/anonimizaciones/{{solicitudId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "completar": false,
+  "motivo": "Se rechaza tras la revision administrativa."
+}

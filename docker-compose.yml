@@ -1,0 +1,92 @@
+services:
+  # 1. Base de Datos SQL Server 2019
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    container_name: proviemplea-db
+    restart: always
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD:?Definir MSSQL_SA_PASSWORD en .env}
+      - MSSQL_PID=Developer
+    ports:
+      - "127.0.0.1:1433:1433"   # solo local: con la clave de sa nadie de la red entra a la base
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - proviemplea-net
+
+  # 2. Migraciones del esquema: aplica los V*.sql pendientes y termina
+  db-init:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    container_name: proviemplea-db-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      - DB_HOST=sqlserver
+      - DB_NAME=ProviEmpleaDB
+      - DB_USER=sa
+      - DB_PASSWORD=${MSSQL_SA_PASSWORD:?Definir MSSQL_SA_PASSWORD en .env}
+      - DB_CREATE_IF_MISSING=true
+      - SQLCMD_TRUST_SERVER_CERTIFICATE=true
+    volumes:
+      - ./database:/scripts:ro   # en local, usar siempre los scripts del repo sin reconstruir la imagen
+    networks:
+      - proviemplea-net
+
+  # 3. Backend .NET 8
+  backend:
+    build:
+      context: ./backend
+    container_name: proviemplea-backend
+    restart: always
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+      # Production exige el dominio publicado (p. ej. proviemplea.providencia.cl); "*" no arranca.
+      - AllowedHosts=${ALLOWED_HOSTS:-*}
+      - ConnectionStrings__DefaultConnection=Server=proviemplea-db,1433;Database=ProviEmpleaDB;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=true;
+      - Almacenamiento__RutaComprobantes=/app/uploads/comprobantes
+      - Jwt__Key=${JWT_KEY:?Definir JWT_KEY en .env (openssl rand -base64 48)}
+      # Primer administrador OMIL (opcional): se crea al iniciar si el correo no existe.
+      - AdminInicial__Email=${ADMIN_EMAIL:-}
+      - AdminInicial__Password=${ADMIN_PASSWORD:-}
+      - AdminInicial__Run=${ADMIN_RUN:-}
+      - AdminInicial__NombreCompleto=${ADMIN_NOMBRE:-Administrador OMIL}
+    volumes:
+      - comprobantes_data:/app/uploads
+    ports:
+      - "5000:8080"
+    networks:
+      - proviemplea-net
+
+  # 4. Frontend (Nginx base hasta que exista el código React/Vite)
+  frontend:
+    build:
+      context: ./frontend
+    container_name: proviemplea-frontend
+    restart: always
+    ports:
+      - "3000:8080"   # nginx sin root escucha en 8080
+    networks:
+      - proviemplea-net
+
+networks:
+  proviemplea-net:
+    driver: bridge
+
+volumes:
+  sqlserver_data:
+    driver: local
+  comprobantes_data:
+    driver: local

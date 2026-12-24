@@ -1,0 +1,14 @@
+{
+  "name": "proviemplea-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Pruebas end-to-end de ProviEmplea (frontend React + API .NET) con Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "reporte": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2"
+  }
+}

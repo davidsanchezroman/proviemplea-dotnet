@@ -1,0 +1,49 @@
+@baseUrl = http://localhost:5000
+@token = reemplazar-por-el-token-del-vecino
+@cursoId = reemplazar-por-el-id-del-curso
+
+### Crear o actualizar el perfil ciego, incluidos resumen e idiomas con nivel
+PUT {{baseUrl}}/api/vecinos/me/perfil
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "carreraOcupacion": "Analista programador",
+  "resumenLaboral": "Experiencia en desarrollo de servicios web",
+  "nivelEducacional": "Universitaria",
+  "anosExperiencia": 4,
+  "pretensionRenta": 950000,
+  "competencias": ["C#", "SQL Server"],
+  "idiomas": [
+    { "nombre": "Inglés", "nivel": "Intermedio" }
+  ],
+  "discapacidadLey21015": false
+}
+
+### Agregar curso complementario
+POST {{baseUrl}}/api/vecinos/me/perfil/cursos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Análisis de datos con SQL",
+  "anioObtencion": 2024
+}
+
+### Listar cursos complementarios propios
+GET {{baseUrl}}/api/vecinos/me/perfil/cursos
+Authorization: Bearer {{token}}
+
+### Actualizar curso complementario
+PUT {{baseUrl}}/api/vecinos/me/perfil/cursos/{{cursoId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Análisis avanzado de datos con SQL",
+  "anioObtencion": 2025
+}
+
+### Eliminar curso complementario
+DELETE {{baseUrl}}/api/vecinos/me/perfil/cursos/{{cursoId}}
+Authorization: Bearer {{token}}
