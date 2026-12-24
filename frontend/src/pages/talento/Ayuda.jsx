@@ -29,7 +29,7 @@ const categorias = [
             },
             {
                 q: '¿Cómo activo mi cuenta?',
-                a: 'Sube tu certificado de residencia en la sección "Mis Archivos". Una vez aprobado por la OMIL, tu cuenta quedará activa y aparecerás en la vitrina de empresas.',
+                a: 'El comprobante de residencia se adjunta al crear la cuenta. Una vez aprobado por la OMIL, tu cuenta quedará activa y aparecerás en la vitrina de empresas. Si la OMIL lo rechaza, podrás subir uno nuevo desde el inicio de sesión.',
             },
             {
                 q: '¿Qué documentos necesito subir?',
